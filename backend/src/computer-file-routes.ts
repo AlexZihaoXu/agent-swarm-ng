@@ -17,6 +17,7 @@ import {
   type GuestPiece,
   type UploadMode,
 } from './computer-files';
+import { audioType, detectFile } from './files/file-kind';
 
 const FILE_WAIT_MS = 3000;
 /** Uploads and downloads in flight: per computer and overall. Listings and previews have their own, smaller pool. */
@@ -29,6 +30,17 @@ const CONFLICT = 'A file with that name already exists.';
  */
 const PIECE = 16 * 1024 * 1024;
 const SLICE = 1024 * 1024;
+/** Enough of a file's start to tell its media type. */
+const HEAD = 4096;
+/** Who may load a media preview: the file browser's players and image (and its PDF reader, a fetch). */
+const MEDIA_DESTINATIONS = new Set(['video', 'audio', 'image', 'empty']);
+/** The inline type for a media preview, from the file's first bytes; null for anything else (text, HTML, SVG …). */
+function mediaType(head: Uint8Array) {
+  const audio = audioType(head);
+  if (audio) return audio;
+  const { kind, mime } = detectFile('', head);
+  return kind === 'image' || kind === 'video' || kind === 'pdf' ? mime : null;
+}
 
 const GuestPath = Type.String({ minLength: 1, maxLength: 4096, pattern: '^/[^\\u0000]*$' });
 /** One name in the folder being viewed: never a path. */
@@ -137,81 +149,114 @@ export function registerComputerFileRoutes(
   }
 
   // Downloads of any size: the guest file in bounded pieces, written to the browser as it takes them (the response
-  // socket's back-pressure paces the reads). One byte range (Range/If-Range) lets browsers resume.
-  app.get<{ Params: { id: string }; Querystring: { path: string } }>(
-    '/api/computers/:id/download',
-    {
-      onRequest: noStore,
-      schema: {
-        operationId: 'downloadComputerFile',
-        params: Params,
-        querystring: Type.Object({ path: GuestPath }, { additionalProperties: false }),
-        response: { 200: Type.String({ format: 'binary' }), 206: Type.String({ format: 'binary' }), ...errors },
+  // socket's back-pressure paces the reads). One byte range (Range/If-Range) lets browsers resume. `/media` serves
+  // the same bytes for the file browser's players and PDF reader: inline under the type its first bytes show (never
+  // its name), only for a known media type, and only to a media element or fetch, never as a page or frame.
+  for (const mode of ['download', 'media'] as const) {
+    app.get<{ Params: { id: string }; Querystring: { path: string } }>(
+      `/api/computers/:id/${mode}`,
+      {
+        onRequest: noStore,
+        schema: {
+          operationId: mode === 'download' ? 'downloadComputerFile' : 'previewComputerMedia',
+          params: Params,
+          querystring: Type.Object({ path: GuestPath }, { additionalProperties: false }),
+          response: {
+            200: Type.String({ format: 'binary' }),
+            206: Type.String({ format: 'binary' }),
+            ...errors,
+            ...(mode === 'media' ? { 415: errorSchema } : {}),
+          },
+        },
       },
-    },
-    async (request, reply) => {
-      const { id } = request.params;
-      const { path } = request.query;
-      const signal = transfer(id, reply);
-      if (!signal) return reply.code(429).send({ message: 'Too many transfers are running. Retry when one finishes.' });
-      try {
-        if (!(await running(id, reply))) return reply;
-        const download = controller?.download?.bind(controller);
-        if (!download) throw new ComputerFileError(503, 'File transfer is unavailable.');
-        if (Buffer.byteLength(path) > 4096) throw new ComputerFileError(400, 'Guest path is too long.');
-        const range = parseRange(request.headers.range);
-        // The first piece also says the file's size and validators; a ranged request reads one byte for them.
-        const first = await download(id, { path, start: 0, end: range ? 0 : PIECE - 1 }, signal);
-        const { size, etag, modified } = first;
-        const ifRange = request.headers['if-range'];
-        let start = 0,
-          end = size - 1;
-        const partial = Boolean(
-          range && size > 0 && (ifRange === undefined || ifRange === etag || ifRange === modified),
-        );
-        if (range && partial) {
-          if ('suffix' in range) start = Math.max(0, size - range.suffix);
-          else {
-            start = range.start;
-            end = Math.min(range.end ?? end, end);
+      async (request, reply) => {
+        const { id } = request.params;
+        const { path } = request.query;
+        const destination = request.headers['sec-fetch-dest'];
+        if (mode === 'media' && destination !== undefined && !MEDIA_DESTINATIONS.has(String(destination)))
+          return reply.code(400).send({ message: 'Media previews open only in the file browser.' });
+        const signal = transfer(id, reply);
+        if (!signal)
+          return reply.code(429).send({ message: 'Too many transfers are running. Retry when one finishes.' });
+        try {
+          if (!(await running(id, reply))) return reply;
+          const download = controller?.download?.bind(controller);
+          if (!download) throw new ComputerFileError(503, 'File transfer is unavailable.');
+          if (Buffer.byteLength(path) > 4096) throw new ComputerFileError(400, 'Guest path is too long.');
+          const range = parseRange(request.headers.range);
+          // The first piece also says the file's size and validators (and, for media, its type from the first
+          // bytes); a ranged request reads only what that needs.
+          const first = await download(
+            id,
+            { path, start: 0, end: range ? (mode === 'media' ? HEAD - 1 : 0) : PIECE - 1 },
+            signal,
+          );
+          const { size, etag, modified } = first;
+          let type = 'application/octet-stream';
+          if (mode === 'media') {
+            const media = mediaType(first.data.subarray(0, HEAD));
+            if (!media) throw new ComputerFileError(415, 'This file cannot be previewed. Download it instead.');
+            // A PDF is drawn by the dashboard's own reader (fetch), never by the browser's PDF viewer.
+            if (media === 'application/pdf' && destination !== undefined && destination !== 'empty')
+              return reply.code(400).send({ message: 'PDF previews open only in the file browser.' });
+            type = media;
           }
-          if (start >= size || ('suffix' in range && range.suffix === 0))
-            throw new ComputerFileError(416, 'The requested range is not available.', size);
-        }
-        const length = size === 0 ? 0 : end - start + 1;
-        const piece = (offset: number) =>
-          download(id, { path, start: offset, end: Math.min(offset + PIECE - 1, end), match: etag }, signal);
-        async function* bytes() {
-          let offset = start;
-          let current: Promise<GuestPiece> | null =
-            offset === 0 && first.length >= Math.min(PIECE, length) ? Promise.resolve(first) : piece(offset);
-          while (current && offset <= end && length > 0) {
-            const nextOffset = offset + PIECE;
-            const next = nextOffset <= end ? piece(nextOffset) : null;
-            next?.catch(() => {}); // awaited below, unless the browser went away first
-            const { data } = await current;
-            for (let at = 0; at < data.byteLength; at += SLICE)
-              yield Buffer.from(data.buffer, data.byteOffset + at, Math.min(SLICE, data.byteLength - at));
-            offset = nextOffset;
-            current = next;
+          const ifRange = request.headers['if-range'];
+          let start = 0,
+            end = size - 1;
+          const partial = Boolean(
+            range && size > 0 && (ifRange === undefined || ifRange === etag || ifRange === modified),
+          );
+          if (range && partial) {
+            if ('suffix' in range) start = Math.max(0, size - range.suffix);
+            else {
+              start = range.start;
+              end = Math.min(range.end ?? end, end);
+            }
+            if (start >= size || ('suffix' in range && range.suffix === 0))
+              throw new ComputerFileError(416, 'The requested range is not available.', size);
           }
+          const length = size === 0 ? 0 : end - start + 1;
+          const piece = (offset: number) =>
+            download(id, { path, start: offset, end: Math.min(offset + PIECE - 1, end), match: etag }, signal);
+          async function* bytes() {
+            let offset = start;
+            let current: Promise<GuestPiece> | null =
+              offset === 0 && first.length >= Math.min(PIECE, length) ? Promise.resolve(first) : piece(offset);
+            while (current && offset <= end && length > 0) {
+              const nextOffset = offset + PIECE;
+              const next = nextOffset <= end ? piece(nextOffset) : null;
+              next?.catch(() => {}); // awaited below, unless the browser went away first
+              const { data } = await current;
+              // The first piece can hold more than a short range asked for (a media read covers the head).
+              const take = Math.min(data.byteLength, end - offset + 1);
+              for (let at = 0; at < take; at += SLICE)
+                yield Buffer.from(data.buffer, data.byteOffset + at, Math.min(SLICE, take - at));
+              offset = nextOffset;
+              current = next;
+            }
+          }
+          reply
+            .code(partial ? 206 : 200)
+            .type(type)
+            .header('Content-Disposition', fileAttachment(path, mode === 'media' ? 'inline' : 'attachment'))
+            .header('Content-Length', String(length))
+            .header('Accept-Ranges', 'bytes')
+            .header('ETag', etag)
+            .header('Last-Modified', modified);
+          if (mode === 'media')
+            reply
+              .header('Content-Security-Policy', "default-src 'none'; sandbox")
+              .header('Cross-Origin-Resource-Policy', 'same-origin');
+          if (partial) reply.header('Content-Range', `bytes ${start}-${end}/${size}`);
+          // A failure after the headers ends the response early: the browser sees an incomplete download.
+          return reply.send(Readable.from(bytes(), { objectMode: false, highWaterMark: SLICE }));
+        } catch (error) {
+          return failed(reply, error, 'File transfer is unavailable.');
         }
-        reply
-          .code(partial ? 206 : 200)
-          .type('application/octet-stream')
-          .header('Content-Disposition', fileAttachment(path))
-          .header('Content-Length', String(length))
-          .header('Accept-Ranges', 'bytes')
-          .header('ETag', etag)
-          .header('Last-Modified', modified);
-        if (partial) reply.header('Content-Range', `bytes ${start}-${end}/${size}`);
-        // A failure after the headers ends the response early: the browser sees an incomplete download.
-        return reply.send(Readable.from(bytes(), { objectMode: false, highWaterMark: SLICE }));
-      } catch (error) {
-        return failed(reply, error, 'File transfer is unavailable.');
-      }
-    },
-  );
+      },
+    );
+  }
 
   app.post<{ Params: { id: string }; Body: { path: string; name: string } }>(
     '/api/computers/:id/folders',

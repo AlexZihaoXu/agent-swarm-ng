@@ -68,3 +68,62 @@ export async function downloadComputerFile(id: string, file: ComputerFile, signa
   link.click();
   link.remove();
 }
+
+/** What the file browser can show of a file besides text. */
+export type MediaKind = 'video' | 'audio' | 'image' | 'pdf';
+const mediaExtensions: Record<string, MediaKind> = {
+  mp4: 'video',
+  m4v: 'video',
+  mov: 'video',
+  webm: 'video',
+  mp3: 'audio',
+  m4a: 'audio',
+  aac: 'audio',
+  ogg: 'audio',
+  oga: 'audio',
+  opus: 'audio',
+  wav: 'audio',
+  flac: 'audio',
+  png: 'image',
+  jpg: 'image',
+  jpeg: 'image',
+  gif: 'image',
+  webp: 'image',
+  pdf: 'pdf',
+};
+/** A guess from the name, only to pick which preview to try: the server decides from the file's own bytes. */
+export function mediaKindOf(name: string): MediaKind | null {
+  return mediaExtensions[name.toLowerCase().match(/\.([a-z0-9]{1,5})$/)?.[1] ?? ''] ?? null;
+}
+export function computerMediaUrl(id: string, path: string) {
+  return `/api/computers/${encodeURIComponent(id)}/media?${new URLSearchParams({ path })}`;
+}
+export class MediaPreviewError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+/**
+ * Checks a file can be previewed with a one-byte range, as a download does. The answer's type comes from the file's
+ * first bytes (a renamed text file is refused with 415), and it picks the player.
+ */
+export async function checkComputerMedia(id: string, path: string, signal: AbortSignal): Promise<MediaKind> {
+  const response = await fetch(computerMediaUrl(id, path), {
+    signal,
+    cache: 'no-store',
+    headers: { Range: 'bytes=0-0' },
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new MediaPreviewError(error?.message ?? 'Could not preview this file.', response.status);
+  }
+  await response.body?.cancel().catch(() => {});
+  const type = response.headers.get('content-type') ?? '';
+  if (type === 'application/pdf') return 'pdf';
+  const kind = type.split('/')[0];
+  if (kind === 'video' || kind === 'audio' || kind === 'image') return kind;
+  throw new MediaPreviewError('Could not preview this file.', 415);
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import {
   fileBreadcrumbs,
   fileSize,
   listComputerFiles,
+  mediaKindOf,
   previewComputerFile,
   type ComputerFile,
 } from '@/lib/computer-files';
@@ -20,6 +21,7 @@ import { droppedFiles } from '@/lib/computer-uploads';
 import type { Computer } from './computer-card';
 import { plural, useDropZone } from './file-drop-zone';
 import { UploadList, useComputerUploads } from './computer-uploads';
+import { ComputerMediaPreview } from './computer-media-preview';
 
 // Agents keep their work in the home folder (the Desktop and its projects), so the browser opens there.
 const home = '/home/agent';
@@ -49,6 +51,11 @@ export function ComputerFileBrowser({
     [pathDraft, setPathDraft] = useState(home);
   const pathInput = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<ComputerFile | null>(null);
+  // Videos, audio, images and PDFs get a player or reader; a file whose bytes say otherwise falls back to text.
+  const [notMedia, setNotMedia] = useState<string | null>(null);
+  const media = selected && selected.path !== notMedia ? mediaKindOf(selected.name) : null;
+  const selectedPath = selected?.path;
+  const showAsText = useCallback(() => setNotMedia(selectedPath ?? null), [selectedPath]);
   const [downloading, setDownloading] = useState<string | null>(null),
     [downloadError, setDownloadError] = useState('');
   const [downloadNotice, setDownloadNotice] = useState('');
@@ -69,7 +76,7 @@ export function ComputerFileBrowser({
   const preview = useQuery({
     queryKey: ['computer-files', computer.id, 'preview', selected?.path],
     queryFn: ({ signal }) => previewComputerFile(computer.id, selected!.path, signal),
-    enabled: open && available && selected !== null,
+    enabled: open && available && selected !== null && media === null,
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -209,7 +216,8 @@ export function ComputerFileBrowser({
               </Dialog.Close>
             </div>
             <Dialog.Description className="mt-1 text-xs text-muted-foreground">
-              Files on this computer. Browse, preview text, download, and upload into the folder you are viewing.
+              Files on this computer. Browse, preview text, images, PDFs, video and audio, download, and upload into the
+              folder you are viewing.
             </Dialog.Description>
           </header>
           <div className="shrink-0 space-y-2 border-b border-border px-3 py-2 sm:px-5">
@@ -304,12 +312,18 @@ export function ComputerFileBrowser({
                   <div className="min-w-0 space-y-3 motion-safe:animate-[fade-in_120ms_ease-out]">
                     <div className="flex min-w-0 justify-end">{downloadButton(selected)}</div>
                     <h3 className="break-all text-sm font-medium">{selected.name}</h3>
-                    {preview.isPending && (
+                    {media && (
+                      <>
+                        <p className="text-xs text-muted-foreground">{fileSize(selected.size)} · Read-only</p>
+                        <ComputerMediaPreview computerId={computer.id} file={selected} onNotMedia={showAsText} />
+                      </>
+                    )}
+                    {!media && preview.isPending && (
                       <p role="status" className="text-sm text-muted-foreground">
                         Loading preview…
                       </p>
                     )}
-                    {preview.isError && (
+                    {!media && preview.isError && (
                       <p role="alert" className="text-sm text-red-400">
                         {preview.error.message}{' '}
                         <button
@@ -321,7 +335,7 @@ export function ComputerFileBrowser({
                         </button>
                       </p>
                     )}
-                    {preview.data && (
+                    {!media && preview.data && (
                       <>
                         <p className="text-xs text-muted-foreground">
                           {fileSize(preview.data.size)} · Read-only

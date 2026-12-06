@@ -295,7 +295,8 @@ export async function fetchComputerFile(
   return result as ComputerFiles | ComputerFilePreview;
 }
 
-export function fileAttachment(path: string) {
+/** A Content-Disposition for a guest file: a download (`attachment`), or shown in the page (`inline`, media previews). */
+export function fileAttachment(path: string, disposition: 'attachment' | 'inline' = 'attachment') {
   const name = (path.split('/').pop() || 'download').replace(/[\u0000-\u001f\u007f/\\]/g, '_').slice(0, 255);
-  return `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
+  return `${disposition}; filename="download"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
 }

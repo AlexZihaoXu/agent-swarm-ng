@@ -40,6 +40,25 @@ function videoType(head: Uint8Array) {
   return null;
 }
 
+/**
+ * An audio file's media type from its first bytes: MP3 (an ID3 tag or an MPEG audio frame), AAC (ADTS), M4A (ISO
+ * media audio brands), Ogg, FLAC and WAV. Null for anything else (videos, including their audio-only uses, included).
+ */
+export function audioType(head: Uint8Array) {
+  if (starts(head, ascii('ID3'))) return 'audio/mpeg';
+  if (head[0] === 0xff && head.length > 1) {
+    // A frame sync (11 set bits), then the layer: 00 is AAC in ADTS, anything else MPEG audio (MP3, MP2).
+    if ((head[1]! & 0xf6) === 0xf0) return 'audio/aac';
+    if ((head[1]! & 0xe0) === 0xe0 && (head[1]! & 0x06) !== 0) return 'audio/mpeg';
+  }
+  if (starts(head, ascii('ftyp'), 4) && /^(M4A |M4B |M4P )$/.test(String.fromCharCode(...head.subarray(8, 12))))
+    return 'audio/mp4';
+  if (starts(head, ascii('OggS'))) return 'audio/ogg';
+  if (starts(head, ascii('fLaC'))) return 'audio/flac';
+  if (starts(head, ascii('RIFF')) && starts(head, ascii('WAVE'), 8)) return 'audio/wav';
+  return null;
+}
+
 /** Looks like UTF-8 text: no NUL bytes and valid UTF-8 (a character cut at the end of the sample is fine). */
 function isText(head: Uint8Array) {
   if (head.includes(0)) return false;

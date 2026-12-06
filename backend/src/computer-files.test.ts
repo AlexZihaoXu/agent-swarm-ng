@@ -475,3 +475,85 @@ it('lets a second request for the same computer wait for the first instead of fa
     await app.close();
   }
 });
+
+/** A fake controller serving pieces of the given bytes. */
+function serves(fetcher: ReturnType<typeof vi.fn>, file: Uint8Array) {
+  fetcher.mockImplementation(async (url: URL) => {
+    const start = Number(url.searchParams.get('start')),
+      end = Math.min(Number(url.searchParams.get('end')), file.length - 1);
+    const data = file.slice(start, end + 1);
+    return new Response(data, { headers: downloadHeaders(file.length, start, data.length) });
+  });
+}
+const withHead = (head: number[] | string, size = 6000) => {
+  const bytes = new Uint8Array(size).fill(7);
+  bytes.set(typeof head === 'string' ? [...head].map(c => c.charCodeAt(0)) : head);
+  return bytes;
+};
+const mp4 = withHead([0, 0, 0, 0x20, ...[...'ftypisom'].map(c => c.charCodeAt(0))]);
+
+it('previews media inline by its bytes, never as a page, and refuses other files', async () => {
+  const { app, fetcher } = await routeFixture();
+  try {
+    const cases: [Uint8Array, string, string][] = [
+      [mp4, 'video', 'video/mp4'],
+      [withHead('ID3\u0004'), 'audio', 'audio/mpeg'],
+      [withHead([0xff, 0xfb, 0x90]), 'audio', 'audio/mpeg'],
+      [withHead([0, 0, 0, 0x20, ...[...'ftypM4A '].map(c => c.charCodeAt(0))]), 'audio', 'audio/mp4'],
+      [withHead('OggS'), 'audio', 'audio/ogg'],
+      [withHead('fLaC'), 'audio', 'audio/flac'],
+      [withHead('RIFF\u0000\u0000\u0000\u0000WAVE'), 'audio', 'audio/wav'],
+      [withHead([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image', 'image/png'],
+      [withHead('%PDF-1.7'), 'empty', 'application/pdf'],
+    ];
+    for (const [bytes, destination, mime] of cases) {
+      serves(fetcher, bytes);
+      // The name says nothing: the type comes from the bytes.
+      const response = await app.inject({
+        url: '/api/computers/id/media?path=/home/agent/file.txt',
+        headers: { 'sec-fetch-dest': destination },
+      });
+      expect([response.statusCode, response.headers['content-type']]).toEqual([200, mime]);
+      expect(response.headers).toMatchObject({
+        'content-length': String(bytes.length),
+        'content-disposition': fileAttachment('/home/agent/file.txt').replace(/^attachment/, 'inline'),
+        'content-security-policy': "default-src 'none'; sandbox",
+        'cross-origin-resource-policy': 'same-origin',
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store',
+        'accept-ranges': 'bytes',
+      });
+      expect(response.rawPayload.equals(Buffer.from(bytes))).toBe(true);
+    }
+    // Players seek with ranges; the type is still known (the first read covers the head).
+    serves(fetcher, mp4);
+    const first = await app.inject({ url: '/api/computers/id/media?path=/v', headers: { range: 'bytes=0-0' } });
+    expect([first.statusCode, first.headers['content-type'], first.rawPayload.length]).toEqual([206, 'video/mp4', 1]);
+    const middle = await app.inject({ url: '/api/computers/id/media?path=/v', headers: { range: 'bytes=5000-5009' } });
+    expect([middle.statusCode, middle.headers['content-range']]).toEqual([206, 'bytes 5000-5009/6000']);
+    expect(middle.rawPayload.equals(Buffer.from(mp4.slice(5000, 5010)))).toBe(true);
+    // Text, HTML or SVG never gets an inline type.
+    for (const other of ['<svg onload=alert(1)>', '<html><script>', 'hello']) {
+      serves(fetcher, withHead(other, other.length));
+      const refused = await app.inject('/api/computers/id/media?path=/home/agent/x.mp4');
+      expect(refused.statusCode).toBe(415);
+    }
+    // Opened as a page or frame, nothing is served; a PDF goes only to the dashboard's own reader (fetch).
+    serves(fetcher, mp4);
+    for (const destination of ['document', 'iframe', 'embed', 'object']) {
+      const page = await app.inject({
+        url: '/api/computers/id/media?path=/v',
+        headers: { 'sec-fetch-dest': destination },
+      });
+      expect(page.statusCode).toBe(400);
+    }
+    serves(fetcher, withHead('%PDF-1.7'));
+    const pdfAsVideo = await app.inject({
+      url: '/api/computers/id/media?path=/p',
+      headers: { 'sec-fetch-dest': 'video' },
+    });
+    expect(pdfAsVideo.statusCode).toBe(400);
+  } finally {
+    await app.close();
+  }
+});
