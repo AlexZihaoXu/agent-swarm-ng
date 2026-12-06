@@ -7,7 +7,7 @@
 # believes only its CF-Connecting-IP (the visitor's address for sign-in limits and the access log).
 services:
   cloudflared:
-    image: cloudflare/cloudflared:2026.10.7@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
     command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run", "--token-file", "/run/tunnel-token"]
     # The token file is the operator's (mode 600); reading it as that user keeps it private on the host.
     user: "${CLOUDFLARED_USER:-1000:1000}"

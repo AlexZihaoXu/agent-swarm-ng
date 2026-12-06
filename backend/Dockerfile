@@ -1,4 +1,7 @@
 FROM oven/bun:1.3.14 AS base
+# The bun image is rebuilt only with each Bun release; Debian's security updates (perl, util-linux, apt, OpenSSL...)
+# come from upgrading here instead.
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY frontend/package.json frontend/package.json

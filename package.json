@@ -26,6 +26,9 @@
   },
   "overrides": {
     "react-is": "^19.2.0",
-    "undici": "8.12.1"
+    "undici": "8.12.4",
+    "cross-spawn": "7.1.2",
+    "effect": "3.22.6",
+    "ws": "8.23.1"
   }
 }
