@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,12 @@ import { ComputerMediaPreview } from './computer-media-preview';
 
 // Agents keep their work in the home folder (the Desktop and its projects), so the browser opens there.
 const home = '/home/agent';
+/**
+ * The folder being viewed is listed again this often while the page is visible, so files an agent adds, removes or
+ * grows show up without reopening the browser; a folder past the scan limit (slow to list) less often.
+ */
+const REFRESH_MS = 4000;
+const REFRESH_LARGE_MS = 15_000;
 const inputClass =
   'h-10 min-w-0 rounded-md border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 function modified(time: number | null) {
@@ -61,6 +67,7 @@ export function ComputerFileBrowser({
   const [downloadNotice, setDownloadNotice] = useState('');
   const download = useRef<AbortController | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const available = connected && computer.state === 'running';
   const uploads = useComputerUploads(computer.id, () => {
@@ -71,7 +78,9 @@ export function ComputerFileBrowser({
     queryFn: ({ signal }) => listComputerFiles(computer.id, location.path, location.offset, appliedFilter, signal),
     enabled: open && available && selected === null,
     retry: false,
-    refetchOnWindowFocus: false,
+    // Hidden pages do not poll (React Query's default); coming back refreshes at once.
+    refetchInterval: query => (query.state.data?.truncated ? REFRESH_LARGE_MS : REFRESH_MS),
+    refetchOnWindowFocus: true,
   });
   const preview = useQuery({
     queryKey: ['computer-files', computer.id, 'preview', selected?.path],
@@ -81,7 +90,9 @@ export function ComputerFileBrowser({
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const busy = listing.isFetching || preview.isFetching || downloading !== null;
+  // A background refresh keeps the current list usable: it neither disables controls nor shows its failure (the next
+  // refresh tries again).
+  const busy = (listing.isFetching && !listing.isRefetching) || preview.isFetching || downloading !== null;
   const path = listing.data?.path ?? location.path;
   const crumbs = fileBreadcrumbs(path);
   // Uploads go into the folder being viewed (also while one of its files is previewed).
@@ -112,6 +123,11 @@ export function ComputerFileBrowser({
     }, 250);
     return () => clearTimeout(timer);
   }, [filter, appliedFilter, busy]);
+  // Each folder, page and file opens at its top (a long PDF scrolled down must not leave the folder scrolled out of
+  // view); a background refresh of the same folder keeps the position.
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [selectedPath, location.path, location.offset]);
   useEffect(() => {
     if (editingPath) {
       pathInput.current?.focus();
@@ -300,7 +316,7 @@ export function ComputerFileBrowser({
             )}
           </div>
           <div className="flex min-h-0 min-w-0 flex-1">
-            <ScrollArea label="Computer files" className="min-h-0 min-w-0 flex-1">
+            <ScrollArea label="Computer files" viewportRef={scroller} className="min-h-0 min-w-0 flex-1">
               <div className="min-w-0 p-3 sm:p-4">
                 {!available ? (
                   <p role="status" className="text-sm text-muted-foreground">
@@ -363,7 +379,7 @@ export function ComputerFileBrowser({
                         Loading folder…
                       </p>
                     )}
-                    {listing.isError && (
+                    {listing.isLoadingError && (
                       <p role="alert" className="text-sm text-red-400">
                         {listing.error.message}{' '}
                         <button

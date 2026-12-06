@@ -58,7 +58,9 @@ export function ComputerMediaPreview({
   return (
     <Suspense fallback={loading}>
       {check.data === 'video' ? (
-        <div className="overflow-hidden rounded-lg border border-border bg-black">
+        // Narrow enough that the whole 16:9 player, controls included, fits in the dialog (its height less header, path,
+        // footer and file rows) without scrolling.
+        <div className="mx-auto w-full max-w-[calc(max(10rem,min(85dvh,48rem)-25rem)*16/9)] overflow-hidden rounded-lg border border-border bg-black">
           <ChatVideoPlayer
             src={src}
             name={file.name}
