@@ -13,6 +13,31 @@ PY
 # Only an isolated, gateway-less bridge is attached to the computer. There is
 # no unfiltered default route; the gateway sidecar filters outside this namespace.
 ip route replace default via "$gateway"
+# DNS that survives lost replies (docs/computers.md#dns). Docker's embedded
+# resolver (127.0.0.11) waits 4 s per upstream and sets IP Don't-Fragment on
+# every query; on the deployment network, DF-flagged UDP to 1.1.1.1 regularly
+# goes unanswered for ~60 s at a time, failing whole lookups. Clear DF in this
+# namespace, and list the upstreams Docker was given directly after 127.0.0.11
+# (which alone resolves Docker names) in reverse order with a 1 s timeout, so
+# glibc and Chrome move to the other provider after 1 s. Docker regenerates
+# both on every start; resolv.conf is a bind mount, so it is written in place.
+sysctl -qw net.ipv4.ip_no_pmtu_disc=1 || echo "start-computer: could not clear DNS Don't-Fragment" >&2
+# Only Docker's freshly generated file is rewritten (it records the upstreams).
+if grep -q '^# ExtServers: ' /etc/resolv.conf; then
+    upstreams=
+    for server in $(sed -n 's/^# ExtServers: \[\(.*\)\]$/\1/p' /etc/resolv.conf); do
+        case $server in *[!0-9.]*|127.*) ;; *) upstreams="$server $upstreams" ;; esac
+    done
+    {
+        echo '# Rewritten by /opt/swarm/start-computer.sh on every start (docs/computers.md#dns).'
+        echo 'nameserver 127.0.0.11'
+        for server in $upstreams; do echo "nameserver $server"; done | head -n 2
+        grep '^search ' /etc/resolv.conf || true
+        echo 'options edns0 trust-ad ndots:0 timeout:1 attempts:2'
+    } > /run/resolv.conf.new
+    cat /run/resolv.conf.new > /etc/resolv.conf
+    rm -f /run/resolv.conf.new
+fi
 # The operator chooses the guest clock; it is never inherited from the host.
 # Only a real zoneinfo entry is linked, and traversal or absolute paths keep the
 # image default, so a bad setting cannot point /etc/localtime at host files.

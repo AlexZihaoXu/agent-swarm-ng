@@ -717,7 +717,7 @@ it('puts the derived hostname and every grant in one desktop create body', () =>
     MemorySwap: 12 * 1024 ** 3,
     PidsLimit: 1024,
     RestartPolicy: { Name: 'no' },
-    Dns: ['1.1.1.1'],
+    Dns: ['1.1.1.1', '8.8.8.8'],
   });
   expect(body.User).toBe('root');
   expect(body.Cmd).toEqual(['/opt/swarm/start-computer.sh']);

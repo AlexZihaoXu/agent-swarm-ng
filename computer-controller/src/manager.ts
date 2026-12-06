@@ -180,7 +180,10 @@ export function desktopCreateBody(input: {
     HostConfig: {
       Runtime: 'sysbox-runc',
       NetworkMode: input.privateNetwork,
-      Dns: ['1.1.1.1'],
+      // Two providers: Docker's resolver tries them in order, and the guest also
+      // lists them directly with a 1 s timeout (start-computer.sh), so a lost
+      // reply from one costs ~1 s instead of failing the lookup.
+      Dns: ['1.1.1.1', '8.8.8.8'],
       CapDrop: ['ALL'],
       SecurityOpt: [`seccomp=${input.seccomp}`],
       Init: true,
