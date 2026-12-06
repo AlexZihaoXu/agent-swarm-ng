@@ -43,6 +43,7 @@
     "highlight.js": "^11.12.0",
     "motion": "^13.4.4",
     "openapi-fetch": "^0.15.0",
+    "pdfjs-dist": "^6.3.289",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-is": "^19.2.0",

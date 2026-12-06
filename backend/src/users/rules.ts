@@ -216,6 +216,7 @@ export const RULES: Record<string, Rule> = {
   'GET /api/computers/:id/files': computer,
   'GET /api/computers/:id/file-preview': computer,
   'GET /api/computers/:id/download': computer,
+  'GET /api/computers/:id/media': computer,
   'PUT /api/computers/:id/upload': computer,
   'DELETE /api/computers/:id/upload': computer,
   'POST /api/computers/:id/folders': computer,

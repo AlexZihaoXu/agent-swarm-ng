@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import {
   fileBreadcrumbs,
   fileSize,
   listComputerFiles,
+  mediaKindOf,
   previewComputerFile,
   type ComputerFile,
 } from '@/lib/computer-files';
@@ -20,9 +21,16 @@ import { droppedFiles } from '@/lib/computer-uploads';
 import type { Computer } from './computer-card';
 import { plural, useDropZone } from './file-drop-zone';
 import { UploadList, useComputerUploads } from './computer-uploads';
+import { ComputerMediaPreview } from './computer-media-preview';
 
 // Agents keep their work in the home folder (the Desktop and its projects), so the browser opens there.
 const home = '/home/agent';
+/**
+ * The folder being viewed is listed again this often while the page is visible, so files an agent adds, removes or
+ * grows show up without reopening the browser; a folder past the scan limit (slow to list) less often.
+ */
+const REFRESH_MS = 4000;
+const REFRESH_LARGE_MS = 15_000;
 const inputClass =
   'h-10 min-w-0 rounded-md border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 function modified(time: number | null) {
@@ -49,11 +57,17 @@ export function ComputerFileBrowser({
     [pathDraft, setPathDraft] = useState(home);
   const pathInput = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<ComputerFile | null>(null);
+  // Videos, audio, images and PDFs get a player or reader; a file whose bytes say otherwise falls back to text.
+  const [notMedia, setNotMedia] = useState<string | null>(null);
+  const media = selected && selected.path !== notMedia ? mediaKindOf(selected.name) : null;
+  const selectedPath = selected?.path;
+  const showAsText = useCallback(() => setNotMedia(selectedPath ?? null), [selectedPath]);
   const [downloading, setDownloading] = useState<string | null>(null),
     [downloadError, setDownloadError] = useState('');
   const [downloadNotice, setDownloadNotice] = useState('');
   const download = useRef<AbortController | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const available = connected && computer.state === 'running';
   const uploads = useComputerUploads(computer.id, () => {
@@ -64,17 +78,21 @@ export function ComputerFileBrowser({
     queryFn: ({ signal }) => listComputerFiles(computer.id, location.path, location.offset, appliedFilter, signal),
     enabled: open && available && selected === null,
     retry: false,
-    refetchOnWindowFocus: false,
+    // Hidden pages do not poll (React Query's default); coming back refreshes at once.
+    refetchInterval: query => (query.state.data?.truncated ? REFRESH_LARGE_MS : REFRESH_MS),
+    refetchOnWindowFocus: true,
   });
   const preview = useQuery({
     queryKey: ['computer-files', computer.id, 'preview', selected?.path],
     queryFn: ({ signal }) => previewComputerFile(computer.id, selected!.path, signal),
-    enabled: open && available && selected !== null,
+    enabled: open && available && selected !== null && media === null,
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const busy = listing.isFetching || preview.isFetching || downloading !== null;
+  // A background refresh keeps the current list usable: it neither disables controls nor shows its failure (the next
+  // refresh tries again).
+  const busy = (listing.isFetching && !listing.isRefetching) || preview.isFetching || downloading !== null;
   const path = listing.data?.path ?? location.path;
   const crumbs = fileBreadcrumbs(path);
   // Uploads go into the folder being viewed (also while one of its files is previewed).
@@ -105,6 +123,11 @@ export function ComputerFileBrowser({
     }, 250);
     return () => clearTimeout(timer);
   }, [filter, appliedFilter, busy]);
+  // Each folder, page and file opens at its top (a long PDF scrolled down must not leave the folder scrolled out of
+  // view); a background refresh of the same folder keeps the position.
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [selectedPath, location.path, location.offset]);
   useEffect(() => {
     if (editingPath) {
       pathInput.current?.focus();
@@ -195,7 +218,9 @@ export function ComputerFileBrowser({
               ?.focus();
           }}
           {...drop.handlers}
-          className="fixed left-1/2 top-1/2 z-50 flex h-[min(85dvh,48rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-5xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background ao-card shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]"
+          // Full screen on phones (narrow, or short in landscape), with the notch and home bar kept clear; a centered
+          // dialog on larger screens.
+          className="fixed inset-0 z-50 flex min-w-0 flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] [@media(min-width:40rem)_and_(min-height:32rem)]:inset-auto [@media(min-width:40rem)_and_(min-height:32rem)]:left-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:top-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:h-[min(85dvh,48rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:w-[calc(100%-2rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:max-w-5xl [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-x-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-y-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:rounded-xl [@media(min-width:40rem)_and_(min-height:32rem)]:border [@media(min-width:40rem)_and_(min-height:32rem)]:border-border [@media(min-width:40rem)_and_(min-height:32rem)]:ao-card [@media(min-width:40rem)_and_(min-height:32rem)]:shadow-xl [@media(min-width:40rem)_and_(min-height:32rem)]:p-0 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
         >
           <header className="shrink-0 border-b border-border px-3 py-3 sm:px-5">
             <div className="flex min-w-0 items-center justify-between gap-3">
@@ -208,8 +233,9 @@ export function ComputerFileBrowser({
                 </Button>
               </Dialog.Close>
             </div>
-            <Dialog.Description className="mt-1 text-xs text-muted-foreground">
-              Files on this computer. Browse, preview text, download, and upload into the folder you are viewing.
+            <Dialog.Description className="mt-1 text-xs text-muted-foreground max-sm:sr-only [@media(max-height:32rem)]:sr-only">
+              Files on this computer. Browse, preview text, images, PDFs, video and audio, download, and upload into the
+              folder you are viewing.
             </Dialog.Description>
           </header>
           <div className="shrink-0 space-y-2 border-b border-border px-3 py-2 sm:px-5">
@@ -292,7 +318,7 @@ export function ComputerFileBrowser({
             )}
           </div>
           <div className="flex min-h-0 min-w-0 flex-1">
-            <ScrollArea label="Computer files" className="min-h-0 min-w-0 flex-1">
+            <ScrollArea label="Computer files" viewportRef={scroller} className="min-h-0 min-w-0 flex-1">
               <div className="min-w-0 p-3 sm:p-4">
                 {!available ? (
                   <p role="status" className="text-sm text-muted-foreground">
@@ -302,14 +328,22 @@ export function ComputerFileBrowser({
                   </p>
                 ) : selected ? (
                   <div className="min-w-0 space-y-3 motion-safe:animate-[fade-in_120ms_ease-out]">
-                    <div className="flex min-w-0 justify-end">{downloadButton(selected)}</div>
-                    <h3 className="break-all text-sm font-medium">{selected.name}</h3>
-                    {preview.isPending && (
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <h3 className="min-w-0 break-all pt-2.5 text-sm font-medium">{selected.name}</h3>
+                      {downloadButton(selected)}
+                    </div>
+                    {media && (
+                      <>
+                        <p className="text-xs text-muted-foreground">{fileSize(selected.size)} · Read-only</p>
+                        <ComputerMediaPreview computerId={computer.id} file={selected} onNotMedia={showAsText} />
+                      </>
+                    )}
+                    {!media && preview.isPending && (
                       <p role="status" className="text-sm text-muted-foreground">
                         Loading preview…
                       </p>
                     )}
-                    {preview.isError && (
+                    {!media && preview.isError && (
                       <p role="alert" className="text-sm text-red-400">
                         {preview.error.message}{' '}
                         <button
@@ -321,7 +355,7 @@ export function ComputerFileBrowser({
                         </button>
                       </p>
                     )}
-                    {preview.data && (
+                    {!media && preview.data && (
                       <>
                         <p className="text-xs text-muted-foreground">
                           {fileSize(preview.data.size)} · Read-only
@@ -349,7 +383,7 @@ export function ComputerFileBrowser({
                         Loading folder…
                       </p>
                     )}
-                    {listing.isError && (
+                    {listing.isLoadingError && (
                       <p role="alert" className="text-sm text-red-400">
                         {listing.error.message}{' '}
                         <button
@@ -491,7 +525,8 @@ export function ComputerFileBrowser({
                     ? `Preparing download: ${downloading}`
                     : downloadNotice || `${listing.data?.entries.length ?? 0} items on this page`}
               </p>
-              <p className="mt-1 text-[10px]">
+              {/* Phones cannot drop files; the hint would only take room from the files. */}
+              <p className="mt-1 text-[10px] max-sm:hidden [@media(max-height:32rem)]:hidden">
                 No size limit · Drop files or folders here · Files may change while in use.
               </p>
             </div>
