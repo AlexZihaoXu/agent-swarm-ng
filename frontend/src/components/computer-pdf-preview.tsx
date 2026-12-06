@@ -107,7 +107,12 @@ function PdfPage({
   useEffect(() => {
     const element = holder.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setNear(entry!.isIntersecting), { rootMargin: '800px 0px' });
+    // Measured against the scrolling pane, not the window: the pane clips what is outside it before a window margin
+    // could apply, so pages would only be drawn once on screen instead of ahead of time.
+    const observer = new IntersectionObserver(([entry]) => setNear(entry!.isIntersecting), {
+      root: element.closest('[data-radix-scroll-area-viewport]'),
+      rootMargin: '800px 0px',
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

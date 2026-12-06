@@ -218,7 +218,9 @@ export function ComputerFileBrowser({
               ?.focus();
           }}
           {...drop.handlers}
-          className="fixed left-1/2 top-1/2 z-50 flex h-[min(85dvh,48rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-5xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background ao-card shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]"
+          // Full screen on phones (narrow, or short in landscape), with the notch and home bar kept clear; a centered
+          // dialog on larger screens.
+          className="fixed inset-0 z-50 flex min-w-0 flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] [@media(min-width:40rem)_and_(min-height:32rem)]:inset-auto [@media(min-width:40rem)_and_(min-height:32rem)]:left-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:top-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:h-[min(85dvh,48rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:w-[calc(100%-2rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:max-w-5xl [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-x-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-y-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:rounded-xl [@media(min-width:40rem)_and_(min-height:32rem)]:border [@media(min-width:40rem)_and_(min-height:32rem)]:border-border [@media(min-width:40rem)_and_(min-height:32rem)]:ao-card [@media(min-width:40rem)_and_(min-height:32rem)]:shadow-xl [@media(min-width:40rem)_and_(min-height:32rem)]:p-0 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
         >
           <header className="shrink-0 border-b border-border px-3 py-3 sm:px-5">
             <div className="flex min-w-0 items-center justify-between gap-3">
@@ -231,7 +233,7 @@ export function ComputerFileBrowser({
                 </Button>
               </Dialog.Close>
             </div>
-            <Dialog.Description className="mt-1 text-xs text-muted-foreground">
+            <Dialog.Description className="mt-1 text-xs text-muted-foreground max-sm:sr-only [@media(max-height:32rem)]:sr-only">
               Files on this computer. Browse, preview text, images, PDFs, video and audio, download, and upload into the
               folder you are viewing.
             </Dialog.Description>
@@ -326,8 +328,10 @@ export function ComputerFileBrowser({
                   </p>
                 ) : selected ? (
                   <div className="min-w-0 space-y-3 motion-safe:animate-[fade-in_120ms_ease-out]">
-                    <div className="flex min-w-0 justify-end">{downloadButton(selected)}</div>
-                    <h3 className="break-all text-sm font-medium">{selected.name}</h3>
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <h3 className="min-w-0 break-all pt-2.5 text-sm font-medium">{selected.name}</h3>
+                      {downloadButton(selected)}
+                    </div>
                     {media && (
                       <>
                         <p className="text-xs text-muted-foreground">{fileSize(selected.size)} · Read-only</p>
@@ -521,7 +525,8 @@ export function ComputerFileBrowser({
                     ? `Preparing download: ${downloading}`
                     : downloadNotice || `${listing.data?.entries.length ?? 0} items on this page`}
               </p>
-              <p className="mt-1 text-[10px]">
+              {/* Phones cannot drop files; the hint would only take room from the files. */}
+              <p className="mt-1 text-[10px] max-sm:hidden [@media(max-height:32rem)]:hidden">
                 No size limit · Drop files or folders here · Files may change while in use.
               </p>
             </div>
