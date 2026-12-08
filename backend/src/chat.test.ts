@@ -483,6 +483,108 @@ describe('Pi chat and platform channel boundary', () => {
     }
   }, 15000);
 
+  it('with parallel triage off, adds a message to the context when the current step ends, with no fork', async () => {
+    behavior = 'tool';
+    captured = [];
+    let release!: () => void;
+    argumentGate = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const app = await testApp();
+    try {
+      const agent = (await app.inject({ method: 'POST', url: '/api/agents', payload: configuration })).json();
+      const off = await app.inject({
+        method: 'PATCH',
+        url: `/api/agents/${agent.id}`,
+        payload: { parallelTriage: false },
+      });
+      expect(off.json().parallelTriage).toBe(false);
+      const first = await app.inject({
+        method: 'POST',
+        url: '/api/chat',
+        headers: { prefer: 'respond-async' },
+        payload: chatPayload(agent, 'Original request'),
+      });
+      await vi.waitFor(() => expect(captured).toHaveLength(1), { timeout: 8000 });
+      const next = await app.inject({
+        method: 'POST',
+        url: '/api/chat',
+        headers: { prefer: 'respond-async' },
+        payload: chatPayload(agent, 'Second request'),
+      });
+      expect(next.json().run.runId).toBe(first.json().run.runId);
+      // Well past the quiet period: nothing runs beside the work while the step is still under way.
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      expect(captured).toHaveLength(1);
+      release();
+      await vi.waitFor(
+        async () =>
+          expect(
+            (await app.inject(`/api/channels/${agent.channelId}/messages`))
+              .json()
+              .messages.filter((m: any) => m.role === 'assistant'),
+          ).toHaveLength(2),
+        { timeout: 8000 },
+      );
+      expect(captured.some(body => body.tools?.some(tool => tool.function.name === 'triage_decision'))).toBe(false);
+      // The second call continues the same turn: the first step's tool result, then the new message.
+      const continued = JSON.stringify(captured[1]!.messages);
+      expect(continued).toContain('Second request');
+      expect(continued.indexOf('Second request')).toBeGreaterThan(continued.indexOf('Original request'));
+      expect(captured[1]!.messages.some(message => message.role === 'tool')).toBe(true);
+      expect(captured).toHaveLength(2);
+    } finally {
+      release();
+      argumentGate = undefined;
+      await app.close();
+    }
+  }, 20000);
+
+  it('interrupts at once for an @mention, without a fork, and shows what the agent was doing', async () => {
+    behavior = 'tool';
+    captured = [];
+    let release!: () => void;
+    argumentGate = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const app = await testApp();
+    try {
+      const agent = (await app.inject({ method: 'POST', url: '/api/agents', payload: configuration })).json();
+      await app.inject({
+        method: 'POST',
+        url: '/api/chat',
+        headers: { prefer: 'respond-async' },
+        payload: chatPayload(agent, 'Original request'),
+      });
+      await vi.waitFor(() => expect(captured).toHaveLength(1), { timeout: 8000 });
+      await app.inject({
+        method: 'POST',
+        url: '/api/chat',
+        headers: { prefer: 'respond-async' },
+        payload: chatPayload(agent, '@chat TEST stop, look at this instead'),
+      });
+      const history = async () =>
+        (await app.inject(`/api/channels/${agent.channelId}/messages`)).json().messages as any[];
+      await vi.waitFor(
+        async () => expect((await history()).find(m => m.text.startsWith('@chat'))?.interruptedWhile).toBe('replying'),
+        { timeout: 8000 },
+      );
+      release();
+      await vi.waitFor(async () => expect((await history()).filter(m => m.role === 'assistant')).toHaveLength(1), {
+        timeout: 8000,
+      });
+      expect(captured.some(body => body.tools?.some(tool => tool.function.name === 'triage_decision'))).toBe(false);
+      const continued = JSON.stringify(captured.at(-1)!.messages);
+      expect(continued).toContain('Interrupted: the human called you by name (@Chat test) while you were replying');
+      expect(continued).toContain('look at this instead');
+      expect(captured).toHaveLength(2);
+    } finally {
+      release();
+      argumentGate = undefined;
+      await app.close();
+    }
+  }, 20000);
+
   it('grants history tools and retrieves older context after a prompt acknowledgment', async () => {
     behavior = 'history';
     captured = [];

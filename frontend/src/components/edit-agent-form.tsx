@@ -18,6 +18,7 @@ import { AgentModelSettings } from '@/components/agent-model-settings';
 import { AgentInstructionsSettings } from '@/components/agent-instructions-settings';
 import { AgentHeartbeatSettings } from '@/components/agent-heartbeat-settings';
 import { AgentTimeNoteSettings } from '@/components/agent-time-note-settings';
+import { AgentTriageSettings } from '@/components/agent-triage-settings';
 import { AgentTimerSettings } from '@/components/agent-timer-settings';
 import { AgentTicketSettings } from '@/components/agent-ticket-settings';
 import { defaultAvatar, sameAvatar, type AvatarAppearance } from '@/lib/agent-avatar';
@@ -291,6 +292,14 @@ export function EditAgentForm({
             {agent.real && (
               <AgentTimeNoteSettings
                 key={`time-notes:${agent.id}`}
+                agent={{ ...agent, real: agent.real }}
+                onSaved={onModelSaved}
+                register={register}
+              />
+            )}
+            {agent.real && (
+              <AgentTriageSettings
+                key={`parallel-triage:${agent.id}`}
                 agent={{ ...agent, real: agent.real }}
                 onSaved={onModelSaved}
                 register={register}

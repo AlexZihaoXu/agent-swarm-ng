@@ -147,6 +147,10 @@ export class DmBroker {
   setTimeNoteMinutes(agentId: string, minutes: number) {
     this.timeNoteMinutes.set(agentId, minutes);
   }
+  private readonly parallelTriage = new Map<string, boolean>();
+  setParallelTriage(agentId: string, on: boolean) {
+    this.parallelTriage.set(agentId, on);
+  }
   /** Every agent's private scratchpad of text files. */
   readonly scratch: Scratchpad;
   /** Settings → Swarm (file and scratchpad limits). */
@@ -1305,6 +1309,16 @@ ${preview.text}`
           secrets: chain.flatMap(item => [item.connection?.apiKey ?? '', item.connection?.accessKey ?? '']),
         },
         sessionStore: this.sessions,
+        parallelTriage: () => this.parallelTriage.get(agentId) ?? agent.parallelTriage,
+        // Shown on the human's message in the agent's own chat (other channels show it in Activity only).
+        interrupted: async (message, doing) => {
+          if (message.source || !message.id) return;
+          await this.database.client.message.updateMany({
+            where: { id: message.id, channelId: channel.id },
+            data: { interruptedWhile: doing },
+          });
+          context.emit({ type: 'message_interrupted', channelId: channel.id, id: message.id, interruptedWhile: doing });
+        },
         timeNotes: {
           zone,
           minutes: () => this.timeNoteMinutes.get(agentId) ?? agent.timeNoteMinutes,

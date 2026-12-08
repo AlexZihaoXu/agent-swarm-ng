@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEntry } from '@/use-chat';
-import { describeDoing, describeTool } from './agent-doing';
+import { describeDoing, describeInterrupted, describeTool } from './agent-doing';
 
 const entry = (kind: string, label: string, timestamp: number, runId = 'run-1') =>
   ({ id: `${label}-${timestamp}`, runId, channelId: 'c', kind, label, text: '', timestamp }) as ActivityEntry;
@@ -37,5 +37,13 @@ describe('what an agent is doing', () => {
     expect(describeDoing(entries, 1500)).toBe('checking whether to resume after a restart');
     entries.push(entry('status', 'Restart check: resuming', 2000), entry('tool_call', 'use_computer', 2100));
     expect(describeDoing(entries, 2200)).toBe('using a computer');
+  });
+});
+describe('describeInterrupted', () => {
+  it('names what an @mention interrupted in the typing status words', () => {
+    expect(describeInterrupted('tool:web_search')).toBe('browsing the web');
+    expect(describeInterrupted('tool:make_widget')).toBe('running make_widget');
+    expect(describeInterrupted('replying')).toBe('writing a reply');
+    expect(describeInterrupted('thinking')).toBe('thinking');
   });
 });

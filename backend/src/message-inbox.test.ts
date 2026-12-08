@@ -150,4 +150,51 @@ describe('message admission and interruption races', () => {
       }
     }
   });
+  it('queue mode never evaluates; the runner drains what arrived when a step ends', async () => {
+    const inbox = new MessageInbox(0);
+    const evaluate = vi.fn();
+    const interrupt = vi.fn();
+    const work = deferred<void>();
+    const during = inbox.during(() => work.promise, evaluate, interrupt, new AbortController().signal, {
+      mode: () => 'queue',
+    });
+    inbox.add(message('one'));
+    inbox.add(message('two'));
+    await Promise.resolve();
+    expect(inbox.drain().map(m => m.text)).toEqual(['one', 'two']);
+    expect(inbox.hasPending()).toBe(false);
+    work.resolve();
+    expect(await during).toBe(false);
+    expect(evaluate).not.toHaveBeenCalled();
+    expect(interrupt).not.toHaveBeenCalled();
+  });
+  it.each(['triage', 'queue'] as const)(
+    'an @mention interrupts at once in %s mode, cancelling a fork, and its note starts the next batch',
+    async mode => {
+      const inbox = new MessageInbox(0);
+      const work = deferred<void>();
+      let forkSignal: AbortSignal | undefined;
+      const evaluate = vi.fn((_: unknown, signal: AbortSignal) => {
+        forkSignal = signal;
+        return new Promise<TriageDecision>((_, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true }),
+        );
+      });
+      const interrupt = vi.fn(async () => work.resolve());
+      const during = inbox.during(() => work.promise, evaluate, interrupt, new AbortController().signal, {
+        mode: () => mode,
+        urgent: m => m.text.includes('@Sam'),
+        mentioned: async m => `mentioned by ${m.text}`,
+      });
+      inbox.add(message('plain'));
+      inbox.add(message('@Sam now'));
+      expect(await during).toBe(true);
+      expect(interrupt).toHaveBeenCalledTimes(1);
+      if (mode === 'triage') expect(forkSignal?.aborted).toBe(true);
+      else expect(evaluate).not.toHaveBeenCalled();
+      const next = await inbox.take(new AbortController().signal);
+      expect(next.note).toBe('mentioned by @Sam now');
+      expect(next.messages.map(m => m.text)).toEqual(['plain', '@Sam now']);
+    },
+  );
 });

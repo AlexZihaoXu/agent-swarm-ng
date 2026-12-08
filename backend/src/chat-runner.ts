@@ -80,7 +80,21 @@ export type InboxHooks = {
     last: () => string | undefined;
     given: (window: string) => void;
   };
+  /**
+   * Parallel triage (docs/message-interruption.md#parallel-triage), read at every arrival so a change applies
+   * mid-work. Off: no fork runs beside the work; new messages join the context when the current step ends.
+   */
+  parallelTriage?: () => boolean;
+  /** A message @mentioning the agent interrupted it while it was `doing` (a tool:<name>, thinking or replying). */
+  interrupted?: (message: ChannelMessage, doing: string) => Promise<void>;
 };
+
+/** Whether a human message calls the agent by name (@Name), which interrupts its work at once. */
+export function mentions(message: ChannelMessage, name: string) {
+  if (message.source && !message.source.human) return false;
+  const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return Boolean(escaped) && new RegExp(`(^|[^\\w@])@${escaped}(?![\\w])`, 'iu').test(message.text);
+}
 
 export async function runChat(
   { runId, signal, emit, inbox, active }: RunContext,
@@ -369,6 +383,13 @@ export async function runChat(
       };
     }
     hooks.session?.(() => forkBasis(live), false);
+    /** Tool calls executing now (id → name) and what the model is streaming: what an @mention interrupts. */
+    const running = new Map<string, string>();
+    let streaming = 'thinking';
+    const doing = () => {
+      const tools = [...running.values()].filter(name => name !== 'send_message');
+      return tools.length ? `tool:${tools.at(-1)}` : running.size ? 'replying' : streaming;
+    };
     signal.addEventListener('abort', abort, { once: true });
     signal.throwIfAborted();
     phase = 'running';
@@ -377,6 +398,19 @@ export async function runChat(
       activity.record('status', 'Context usage', formatContextUsage(session!.getContextUsage()), 'context-usage');
     reportContext();
     const detachSession = session.subscribe(event => {
+      // What it is doing right now, for an @mention interrupting it.
+      if (event.type === 'tool_execution_start') running.set(event.toolCallId, event.toolName);
+      else if (event.type === 'tool_execution_end') running.delete(event.toolCallId);
+      else if (event.type === 'message_update') {
+        // Plain text is internal (replies go through send_message): only a tool call being written is named.
+        const last = event.message.role === 'assistant' ? event.message.content.at(-1) : undefined;
+        streaming =
+          last?.type === 'toolCall' && last.name
+            ? last.name === 'send_message'
+              ? 'replying'
+              : `tool:${last.name}`
+            : 'thinking';
+      } else if (event.type === 'turn_start') streaming = 'thinking';
       if (event.type === 'message_end') {
         memory?.cues.advance(channel.agentId, estimateTokens(event.message));
         // Recovery can remove truncated/error responses from working context.
@@ -542,6 +576,64 @@ export async function runChat(
           );
       }
     };
+    /** Each input as the model reads it, with the memories and Knowledge it brings to mind. */
+    const formatInputs = async (messages: ChannelMessage[]) => {
+      const inputs: string[] = [];
+      for (const item of messages) {
+        const hits = await cue(item.text, CUE_LIMITS.input);
+        const pointer =
+          memory && cued < CUE_LIMITS.turn ? memory.cues.knowledgeCue(channel.agentId, item.text, windowTokens) : null;
+        if (pointer) cued++;
+        inputs.push(
+          `${channelInput(channel.id, item.text, item)}${hits.length ? `\n${inputReminder(hits)}` : ''}${pointer ? `\n${knowledgeReminder(pointer)}` : ''}`,
+        );
+      }
+      return inputs;
+    };
+    const parallel = () => hooks.parallelTriage?.() ?? true;
+    /** The batch being worked on: messages queued into it mid-work join it (and finish with it). */
+    let current: ChannelMessage[] = [];
+    let peerOnly = true;
+    // Parallel triage off: messages that arrived during a step join the context as soon as it ends, before the next
+    // model call (Pi's steering), unless the run is ending anyway (then they start the next prompt as usual).
+    {
+      const finish = live.agent.finishTurn;
+      live.agent.finishTurn = async (turn, turnSignal) => {
+        const decision = (await finish?.(turn, turnSignal)) || undefined;
+        if (
+          decision?.action === 'end' ||
+          parallel() ||
+          signal.aborted ||
+          !inbox.hasPending() ||
+          ['error', 'aborted'].includes(turn.message.stopReason)
+        )
+          return decision;
+        let messages = inbox.drain();
+        if (hooks.prepare) messages = await hooks.prepare(messages);
+        if (!messages.length) return decision;
+        if (heartbeat && messages.some(item => item.source?.platform !== kind)) promote('a new message arrived');
+        current.push(...messages);
+        if (messages.some(item => !item.source)) peerOnly = false;
+        const inputs = await formatInputs(messages);
+        const noted = timeNote();
+        if (noted) inputs.unshift(noted);
+        if (promotionNotice) {
+          inputs.unshift(promotionNotice);
+          promotionNotice = undefined;
+        }
+        activity.record(
+          'status',
+          'Messages added',
+          `${messages.length} new message(s) joined the context after the current step (parallel triage is off).`,
+        );
+        live.agent.steer({
+          role: 'user',
+          content: [{ type: 'text', text: inputs.join('\n\n') }],
+          timestamp: Date.now(),
+        });
+        return decision;
+      };
+    }
     while (inbox.hasPending() && !signal.aborted) {
       const batch = await inbox.take(signal);
       // A summary finished since the last prompt (or while idle): this prompt's first model call already uses it.
@@ -551,22 +643,14 @@ export async function runChat(
       if (!batch.messages.length) continue;
       // A real message (even one that arrived before the heartbeat started) makes it a real turn before it is read.
       if (heartbeat && batch.messages.some(item => item.source?.platform !== kind)) promote('a new message arrived');
-      const peerOnly = batch.messages.every(item => item.source);
+      current = batch.messages;
+      peerOnly = batch.messages.every(item => item.source);
       published = 0;
       finalPublished = false;
       lastStopReason = undefined;
       // Every input of the batch (messages and non-chat events alike) is a cue; a turn has a ceiling of reminders.
       cued = 0;
-      const inputs: string[] = [];
-      for (const item of batch.messages) {
-        const hits = await cue(item.text, CUE_LIMITS.input);
-        const pointer =
-          memory && cued < CUE_LIMITS.turn ? memory.cues.knowledgeCue(channel.agentId, item.text, windowTokens) : null;
-        if (pointer) cued++;
-        inputs.push(
-          `${channelInput(channel.id, item.text, item)}${hits.length ? `\n${inputReminder(hits)}` : ''}${pointer ? `\n${knowledgeReminder(pointer)}` : ''}`,
-        );
-      }
+      const inputs = await formatInputs(batch.messages);
       const noted = timeNote();
       if (noted) inputs.unshift(noted);
       if (batch.note)
@@ -667,6 +751,20 @@ export async function runChat(
           await main.abort();
         },
         signal,
+        {
+          mode: () => (parallel() ? 'triage' : 'queue'),
+          urgent: item => mentions(item, config.name),
+          mentioned: async item => {
+            const was = doing();
+            activity.record(
+              'status',
+              'Interrupted by mention',
+              `@${config.name} while ${was}: it reads the new message(s) now.`,
+            );
+            await hooks.interrupted?.(item, was).catch(() => {});
+            return `Interrupted: the human called you by name (@${config.name}) while you were ${was.replace(/^tool:/, 'running ')}. Read the new message(s) now; they come first. Preserve completed work; cancellation does not undo effects. Do not blindly repeat unfinished side-effecting operations.`;
+          },
+        },
       );
       clearTyping();
       reportContext();
@@ -681,7 +779,7 @@ export async function runChat(
           message:
             'The agent could not finish its response. It may have been stopped, timed out, or encountered a model error.',
         });
-      await hooks.complete?.(batch.messages, signal.aborted || ['error', 'aborted'].includes(stopReason() ?? ''));
+      await hooks.complete?.(current, signal.aborted || ['error', 'aborted'].includes(stopReason() ?? ''));
       const missingFinal =
         !peerOnly && !interrupted && published > 0 && !finalPublished && !signal.aborted && stopReason() === 'stop';
       if (missingFinal)

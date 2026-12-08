@@ -12,6 +12,16 @@
 - Backend ownership: admission, pending messages, revision checks, cancellation, and continuation. The triage module only advises.
 - Explicit Stop stops the whole current run including debounce, triage, and queued continuations. Already accepted messages remain saved; they are not automatically resumed after Stop or a backend restart.
 
+## Parallel triage
+
+Agent settings → **Messages while it works** → *Decide in parallel whether to interrupt* (`Agent.parallelTriage`, default on). On, messages arriving during work are triaged by the fork above. Off, for models that cannot serve two requests at once (many local models), nothing runs beside the work: a message joins the context as soon as the current step (one model call and its tool calls) ends, before the next model call, the way Pi's own harness steers. It is claimed (`prepare`) and finished with the batch it joined. If the step ends the run anyway (a final `send_message`, an error, Stop), it starts the next prompt as before. The setting applies from the next arriving message, mid-work too (`PATCH /api/agents/:id` with `parallelTriage`; exported with the agent).
+
+Other model calls beside the work are not changed by it: reaction triage, Discord "when it seems relevant" admission checks and background compaction still run when they are due.
+
+## Mentions
+
+In either mode, a human message containing `@<agent name>` (whole name, any case; `chat-runner.ts` `mentions`) interrupts at once, without a fork: a running triage is cancelled, the main generation aborted, and the continuation starts with a note saying the human called it by name while it was doing what (a tool being run or written, writing a reply through `send_message`, or thinking). Messages from other agents and apps never interrupt this way. Activity records `Interrupted by mention`. In the agent's own chat the human's message saves what it interrupted (`Message.interruptedWhile`: `tool:<name>`, `replying` or `thinking`; live as `message_interrupted`), and the chat shows "Interrupted <agent> while browsing the web" under it, in the typing status's words (`describeInterrupted`). Groups, DMs and Discord show it in Activity only.
+
 ## Implementation notes
 
 - This is an in-memory conversational fork, not a Git branch and not Pi's session-replacement operation (which would tear down the working main session).

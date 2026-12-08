@@ -11,6 +11,8 @@ export type ChatMessage = {
   files?: ChatFile[];
   /** Who wrote a human message (docs/users.md#in-chats); absent: the owner, before there were users. */
   writer?: string;
+  /** It @mentioned the agent and interrupted its work: what the agent was doing then (backend form). */
+  interruptedWhile?: string;
   /** Client-side only: uploaded files going with a message being sent. */
   fileIds?: string[];
 };

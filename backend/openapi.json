@@ -26589,6 +26589,7 @@
                           "organizationId",
                           "paused",
                           "timeNoteMinutes",
+                          "parallelTriage",
                           "ticketTools",
                           "todos"
                         ],
@@ -27349,6 +27350,9 @@
                                       }
                                     }
                                   },
+                                  "interruptedWhile": {
+                                    "type": "string"
+                                  },
                                   "author": {
                                     "type": "object",
                                     "required": [
@@ -27478,6 +27482,9 @@
                           },
                           "timeNoteMinutes": {
                             "type": "integer"
+                          },
+                          "parallelTriage": {
+                            "type": "boolean"
                           },
                           "ticketTools": {
                             "type": "array",
@@ -27914,6 +27921,7 @@
                     "organizationId",
                     "paused",
                     "timeNoteMinutes",
+                    "parallelTriage",
                     "ticketTools",
                     "todos"
                   ],
@@ -28674,6 +28682,9 @@
                                 }
                               }
                             },
+                            "interruptedWhile": {
+                              "type": "string"
+                            },
                             "author": {
                               "type": "object",
                               "required": [
@@ -28803,6 +28814,9 @@
                     },
                     "timeNoteMinutes": {
                       "type": "integer"
+                    },
+                    "parallelTriage": {
+                      "type": "boolean"
                     },
                     "ticketTools": {
                       "type": "array",
@@ -29317,6 +29331,9 @@
                               }
                             }
                           },
+                          "interruptedWhile": {
+                            "type": "string"
+                          },
                           "author": {
                             "type": "object",
                             "required": [
@@ -29594,6 +29611,9 @@
                       }
                     ]
                   },
+                  "parallelTriage": {
+                    "type": "boolean"
+                  },
                   "ticketTools": {
                     "maxItems": 5,
                     "uniqueItems": true,
@@ -29790,6 +29810,7 @@
                     "organizationId",
                     "paused",
                     "timeNoteMinutes",
+                    "parallelTriage",
                     "ticketTools",
                     "todos"
                   ],
@@ -30550,6 +30571,9 @@
                                 }
                               }
                             },
+                            "interruptedWhile": {
+                              "type": "string"
+                            },
                             "author": {
                               "type": "object",
                               "required": [
@@ -30679,6 +30703,9 @@
                     },
                     "timeNoteMinutes": {
                       "type": "integer"
+                    },
+                    "parallelTriage": {
+                      "type": "boolean"
                     },
                     "ticketTools": {
                       "type": "array",
@@ -31002,6 +31029,7 @@
                     "organizationId",
                     "paused",
                     "timeNoteMinutes",
+                    "parallelTriage",
                     "ticketTools",
                     "todos"
                   ],
@@ -31762,6 +31790,9 @@
                                 }
                               }
                             },
+                            "interruptedWhile": {
+                              "type": "string"
+                            },
                             "author": {
                               "type": "object",
                               "required": [
@@ -31891,6 +31922,9 @@
                     },
                     "timeNoteMinutes": {
                       "type": "integer"
+                    },
+                    "parallelTriage": {
+                      "type": "boolean"
                     },
                     "ticketTools": {
                       "type": "array",
@@ -32435,6 +32469,9 @@
                               }
                             }
                           }
+                        },
+                        "interruptedWhile": {
+                          "type": "string"
                         },
                         "author": {
                           "type": "object",
@@ -44908,6 +44945,7 @@
                         "organizationId",
                         "paused",
                         "timeNoteMinutes",
+                        "parallelTriage",
                         "ticketTools",
                         "todos"
                       ],
@@ -45668,6 +45706,9 @@
                                     }
                                   }
                                 },
+                                "interruptedWhile": {
+                                  "type": "string"
+                                },
                                 "author": {
                                   "type": "object",
                                   "required": [
@@ -45797,6 +45838,9 @@
                         },
                         "timeNoteMinutes": {
                           "type": "integer"
+                        },
+                        "parallelTriage": {
+                          "type": "boolean"
                         },
                         "ticketTools": {
                           "type": "array",

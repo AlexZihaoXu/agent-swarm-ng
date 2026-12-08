@@ -8807,6 +8807,7 @@ export interface operations {
                                         path: string;
                                     };
                                 }[];
+                                interruptedWhile?: string;
                                 author?: {
                                     userId: string;
                                     name: string;
@@ -8831,6 +8832,7 @@ export interface operations {
                             organizationId: string;
                             paused: boolean;
                             timeNoteMinutes: number;
+                            parallelTriage: boolean;
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;
@@ -8958,6 +8960,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            interruptedWhile?: string;
                             author?: {
                                 userId: string;
                                 name: string;
@@ -8982,6 +8985,7 @@ export interface operations {
                         organizationId: string;
                         paused: boolean;
                         timeNoteMinutes: number;
+                        parallelTriage: boolean;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
@@ -9078,6 +9082,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            interruptedWhile?: string;
                             author?: {
                                 userId: string;
                                 name: string;
@@ -9204,6 +9209,7 @@ export interface operations {
                         checklist?: string;
                     };
                     timeNoteMinutes?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 10 | 12 | 15 | 20 | 30 | 60;
+                    parallelTriage?: boolean;
                     ticketTools?: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                     instructions?: string;
                     models?: {
@@ -9301,6 +9307,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            interruptedWhile?: string;
                             author?: {
                                 userId: string;
                                 name: string;
@@ -9325,6 +9332,7 @@ export interface operations {
                         organizationId: string;
                         paused: boolean;
                         timeNoteMinutes: number;
+                        parallelTriage: boolean;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
@@ -9471,6 +9479,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            interruptedWhile?: string;
                             author?: {
                                 userId: string;
                                 name: string;
@@ -9495,6 +9504,7 @@ export interface operations {
                         organizationId: string;
                         paused: boolean;
                         timeNoteMinutes: number;
+                        parallelTriage: boolean;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
@@ -9603,6 +9613,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            interruptedWhile?: string;
                             author?: {
                                 userId: string;
                                 name: string;
@@ -14496,6 +14507,7 @@ export interface operations {
                                         path: string;
                                     };
                                 }[];
+                                interruptedWhile?: string;
                                 author?: {
                                     userId: string;
                                     name: string;
@@ -14520,6 +14532,7 @@ export interface operations {
                             organizationId: string;
                             paused: boolean;
                             timeNoteMinutes: number;
+                            parallelTriage: boolean;
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;

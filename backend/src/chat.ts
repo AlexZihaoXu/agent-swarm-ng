@@ -72,6 +72,11 @@ const Message = Type.Object({
     Type.Null(),
   ]),
   files: Type.Optional(Type.Array(FileSchema)),
+  /**
+   * This human message @mentioned the agent and interrupted its work: what it was doing (tool:<name>, thinking or
+   * replying; docs/message-interruption.md#mentions). Live changes come as message_interrupted events.
+   */
+  interruptedWhile: Type.Optional(Type.String()),
   /** Who wrote a human message (docs/users.md#in-chats); absent on older messages, written by the owner. */
   author: Type.Optional(Type.Object({ userId: Type.String(), name: Type.String() })),
 });
@@ -138,6 +143,8 @@ const Agent = Type.Object(
     paused: Type.Boolean(),
     /** Minutes per clock window with one time note while it works (0: off; docs/agent-time.md#time-notes). */
     timeNoteMinutes: Type.Integer(),
+    /** Messages during work are judged by a parallel fork; off, they wait for the current step (docs/message-interruption.md). */
+    parallelTriage: Type.Boolean(),
     /** The ticket tools its owner granted (docs/tickets.md); none by default. */
     ticketTools: Type.Array(TicketTool),
     /** Its todo list (todo_write, docs/agent-todos.md); live changes come as todos_updated events. */
@@ -183,6 +190,7 @@ const messageView = (message: Awaited<ReturnType<PlatformStore['appendMessage']>
   timestamp: message.createdAt.getTime(),
   replyTo: channelReply(message),
   ...(files?.length ? { files } : {}),
+  ...(message.interruptedWhile ? { interruptedWhile: message.interruptedWhile } : {}),
   ...(message.authorUserId && message.authorName
     ? { author: { userId: message.authorUserId, name: message.authorName } }
     : {}),
@@ -209,6 +217,7 @@ function agentView(
     paused: agent.paused,
     todos: parseTodos(agent.todos),
     timeNoteMinutes: agent.timeNoteMinutes,
+    parallelTriage: agent.parallelTriage,
     ticketTools: parseGrant(agent.ticketTools) as TicketToolName[],
     heartbeat: {
       enabled: agent.heartbeatEnabled,
@@ -564,6 +573,7 @@ export function registerChat(
       compaction?: Partial<Static<typeof Compaction>>;
       heartbeat?: Partial<Static<typeof Heartbeat>>;
       timeNoteMinutes?: number;
+      parallelTriage?: boolean;
       ticketTools?: TicketToolName[];
       instructions?: string;
       models?: Static<typeof ModelChoice>[];
@@ -584,6 +594,8 @@ export function registerChat(
             heartbeat: Type.Optional(Type.Partial(Heartbeat)),
             /** Minutes per clock window with one time note while working (0: off; docs/agent-time.md#time-notes). */
             timeNoteMinutes: Type.Optional(Type.Union(TIME_NOTE_CHOICES.map(value => Type.Literal(value)))),
+            /** Parallel triage of messages during work (docs/message-interruption.md); applies at once, mid-work too. */
+            parallelTriage: Type.Optional(Type.Boolean()),
             /** The ticket tools granted (docs/tickets.md), the whole list; they apply from its next turn. */
             ticketTools: Type.Optional(Type.Array(TicketTool, { maxItems: TICKET_TOOLS.length, uniqueItems: true })),
             instructions: Type.Optional(Type.String({ maxLength: 20000 })),
@@ -603,7 +615,16 @@ export function registerChat(
       // policy alone can change at any time (it is read when the next summary starts).
       // Instructions and the name too: the next turn reads them; a running turn keeps the ones it started with.
       const identity = Object.keys(request.body).some(
-        key => !['compaction', 'instructions', 'heartbeat', 'timeNoteMinutes', 'ticketTools', 'name'].includes(key),
+        key =>
+          ![
+            'compaction',
+            'instructions',
+            'heartbeat',
+            'timeNoteMinutes',
+            'parallelTriage',
+            'ticketTools',
+            'name',
+          ].includes(key),
       );
       if (active.has(id) || (identity && runs.has(id)))
         return reply
@@ -651,6 +672,8 @@ export function registerChat(
           return reply.code(400).send({ message: 'Set both heartbeat hours, or neither for all day.' });
         // A running agent's time notes follow the new setting from its next model call.
         if (request.body.timeNoteMinutes !== undefined) broker.setTimeNoteMinutes(id, request.body.timeNoteMinutes);
+        // So does parallel triage, from the next message that arrives.
+        if (request.body.parallelTriage !== undefined) broker.setParallelTriage(id, request.body.parallelTriage);
         return agentView(
           await database.updateAgent(id, {
             ...next,
@@ -664,6 +687,7 @@ export function registerChat(
             heartbeatTo: to,
             heartbeatChecklist: beat.checklist?.trim() ?? record.heartbeatChecklist,
             timeNoteMinutes: request.body.timeNoteMinutes ?? record.timeNoteMinutes,
+            parallelTriage: request.body.parallelTriage ?? record.parallelTriage,
             ticketTools: request.body.ticketTools ? JSON.stringify(request.body.ticketTools) : record.ticketTools,
           }),
           connections.chains,

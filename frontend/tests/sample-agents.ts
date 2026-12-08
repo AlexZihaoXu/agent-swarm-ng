@@ -82,6 +82,7 @@ export const sampleAgents: RealAgent[] = samples.map(agent => ({
   activeModel: 0,
   todos: [],
   timeNoteMinutes: 15,
+  parallelTriage: true,
   ticketTools: [],
   organizationId: 'personal',
   compaction: { atPercent: 65, idleMinutes: 30, idlePercent: 50 },

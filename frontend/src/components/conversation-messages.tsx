@@ -13,6 +13,7 @@ import type { ChatMessage } from '@/chat-types';
 import { MessageReactions, useMessageReactions, ReactionLoadError } from '@/components/message-reactions';
 import { MessageReply } from '@/components/message-reply';
 import { MessageFiles } from '@/components/message-files';
+import { describeInterrupted } from '@/lib/agent-doing';
 
 export function ConversationMessages({
   messages,
@@ -188,6 +189,11 @@ export function ConversationMessages({
                   content
                 )}
               </div>
+              {message.author === 'user' && message.interruptedWhile && (
+                <p className="mt-1 text-right text-xs text-muted-foreground">
+                  Interrupted {agentName} while {describeInterrupted(message.interruptedWhile)}
+                </p>
+              )}
             </li>
           );
         })}

@@ -58,6 +58,7 @@ const asMessage = (message: SavedMessage): ChatMessage => ({
   replyTo: message.replyTo,
   ...(message.files?.length ? { files: message.files } : {}),
   ...(message.author ? { writer: message.author.name } : {}),
+  ...(message.interruptedWhile ? { interruptedWhile: message.interruptedWhile } : {}),
 });
 export const asAgent = (real: RealAgent): ChatAgent => ({
   avatar: real.avatar ?? defaultAvatar(real.id),
@@ -346,6 +347,24 @@ export function useChat() {
 
   function applyEvent(event: Record<string, any>) {
     if (event.type === 'heartbeat') return;
+    // An @mention interrupted the agent: the human's message says what it stopped doing.
+    if (
+      event.type === 'message_interrupted' &&
+      typeof event.channelId === 'string' &&
+      typeof event.id === 'string' &&
+      typeof event.interruptedWhile === 'string'
+    ) {
+      const { channelId, id, interruptedWhile } = event;
+      setConversations(current =>
+        current[channelId]?.some(item => item.id === id)
+          ? {
+              ...current,
+              [channelId]: current[channelId]!.map(item => (item.id === id ? { ...item, interruptedWhile } : item)),
+            }
+          : current,
+      );
+      return;
+    }
     // An agent's todo list changed (todo_write): shown live (docs/agent-todos.md).
     if (event.type === 'todos_updated' && typeof event.agentId === 'string' && Array.isArray(event.todos)) {
       const todos = event.todos as RealAgent['todos'];

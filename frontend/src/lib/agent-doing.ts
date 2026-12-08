@@ -27,6 +27,17 @@ const phrases: [RegExp, string][] = [
 export function describeTool(name: string) {
   return phrases.find(([pattern]) => pattern.test(name))?.[1] ?? null;
 }
+/**
+ * What an agent was doing when an @mention interrupted it (the backend's tool:<name>, thinking or replying), in the
+ * same words as its typing status.
+ */
+export function describeInterrupted(doing: string) {
+  if (doing.startsWith('tool:')) {
+    const tool = doing.slice(5);
+    return describeTool(tool) ?? `running ${tool}`;
+  }
+  return doing === 'replying' ? 'writing a reply' : 'thinking';
+}
 /** Unnamed work shorter than this keeps the last named activity on screen. */
 export const DOING_HOLD_MS = 5000;
 
