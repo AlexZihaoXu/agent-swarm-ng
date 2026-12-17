@@ -36,12 +36,14 @@ RUN mkdir -p /srv/selkies
 
 FROM trusted-selkies-client-${COMPUTER_VIEWER} AS trusted-selkies-client
 
-# Caddy is rebuilt from source so its Go dependencies can be raised past the release binary's: x/net v0.62.0 (HTTP/2
-# and HTML DoS fixes) and go-jose v4.1.6 (CVE-2026-116587, JWK RSA parameter DoS). The builder image's toolchain is
-# at least Go 1.27.3 (the October 2026 net/http and crypto/x509 fixes). Bump the pins together and re-run
+# Caddy is rebuilt from source so its Go dependencies can be raised past the release binary's: x/net v0.64.0
+# (CVE-2026-97044 IDNA length and CVE-2026-97047 HTTP/2 trailer DoS), klauspost/compress v1.20.2 (CVE-2026-116591,
+# zstd DoS) and go-jose v4.1.6 (CVE-2026-116587, JWK RSA parameter DoS). The builder image's toolchain is at least
+# Go 1.27.5 (the December 2026 net/http, mime, IDNA and crypto/tls fixes). Bump the pins together and re-run
 # `govulncheck -mode=binary` (or the vulnerability scan) on the result.
-FROM caddy:2.11.9-builder-alpine@sha256:86e132d1d6db8850352b2dbc15f82a4cb25363ac305ee41e11405873e5931f37 AS caddy-build
-RUN xcaddy build v2.11.9 --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
+FROM caddy:2.11.9-builder-alpine@sha256:9b3b78b3c3217d80a9c3b1ed0bef225f88a08b13b6ab49d2acb9c25236ce2d8b AS caddy-build
+RUN xcaddy build v2.11.9 --replace golang.org/x/net=golang.org/x/net@v0.64.0 \
+  --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2 \
   --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6 --output /usr/bin/caddy
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS production
