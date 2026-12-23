@@ -284,7 +284,7 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
             defineTool({
               name: 'discord_set_status',
               label: 'Set Discord status',
-              description: `Your bot's status and custom status text, shown to everyone on Discord. status: "auto" (online while you work, idle after 10 minutes without you changing anything; the default), "idle" or "dnd" (do not disturb), kept until you change it. Bots cannot be invisible. text: your custom status (at most ${STATUS_TEXT_MAX} characters), or "" to clear it. Either may be left out to keep it.`,
+              description: `Your bot's status and custom status text, shown to everyone on Discord. status: "auto" (online while you work, idle after 10 minutes without a new message or you changing anything; the default), "idle" or "dnd" (do not disturb), kept until you change it. Bots cannot be invisible. text: your custom status (at most ${STATUS_TEXT_MAX} characters), or "" to clear it. Either may be left out to keep it.`,
               parameters: Type.Object(
                 {
                   status: Type.Optional(Type.Union(PRESENCE_MODES.map(mode => Type.Literal(mode)))),

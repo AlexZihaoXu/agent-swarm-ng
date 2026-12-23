@@ -1316,7 +1316,7 @@ ${preview.text}`
           stoppedOn: () => this.todoStoppedOn.get(agentId),
           stopped: list => this.todoStoppedOn.set(agentId, list),
         },
-        wrote: () => this.discord?.presence?.wrote(agentId),
+        wrote: () => this.discord?.presence?.active(agentId),
         // A heartbeat leaves last night's note for the next real turn (a dropped branch would lose it).
         memory: {
           cues: this.cues,
@@ -1388,6 +1388,10 @@ ${preview.text}`
           inputs = admitted;
           inherited = sources[0]?.chainId;
           for (const source of sources) threads.set(source.channelId, source);
+          // Its Discord status turns online as it starts thinking. A heartbeat's own prompt is not a message to it.
+          const prompt = branch?.kind;
+          if (admitted.some(message => !prompt || message.source?.platform !== prompt))
+            this.discord?.presence?.active(agentId);
           return admitted;
         },
         complete: async (messages, failed) => {

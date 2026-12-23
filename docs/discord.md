@@ -90,9 +90,10 @@ attachments into their chat files. Never @everyone, roles, moderation, webhooks 
 your channel allow-list.
 
 **Status.** `discord_set_status({status?, text?})` sets the bot's status and custom status text (Gateway presence,
-op 3, sent again when a session identifies; `backend/src/discord/presence.ts`). `auto` (the default) shows online while
-the agent works and idle after 10 minutes without write activity (any `w` or `rw` tool call, counted where tool calls
-are checked in the run); `idle` and `dnd` are forced until the agent changes them. There is no invisible: bots may not
+op 3, sent again when a session identifies; `backend/src/discord/presence.ts`). `auto` (the default) turns online
+as soon as a message starts a turn, before the agent's first step, and idle after 10 minutes without a new message or
+write activity (any `w` or `rw` tool call, counted where tool calls are checked in the run). A heartbeat that changes
+nothing leaves it as it was; `idle` and `dnd` are forced until the agent changes them. There is no invisible: bots may not
 hide their presence. The text is at most 128 characters. The choice is kept in `DiscordBot` (`presenceMode`,
 `statusText`) and shown in Agent settings → Channels → Discord beside the connection state.
 

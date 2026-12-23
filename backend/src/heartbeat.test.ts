@@ -7,6 +7,7 @@ import { EndpointStore } from './endpoint-store';
 import { CodexProvider } from './codex-provider';
 import { AgentRuns } from './agent-runs';
 import { DmBroker } from './dm-broker';
+import type { DiscordPresence } from './discord/presence';
 import { createNoteTool, HeartbeatScheduler, inHours, type HeartbeatBranch } from './heartbeat';
 
 type Message = { role: string; content: unknown; tool_calls?: { function: { name: string } }[] };
@@ -99,6 +100,13 @@ async function fixture(script: {
   const runs = new AgentRuns();
   const broker = new DmBroker(database, endpoints, new CodexProvider(), runs);
   await broker.ready();
+  // The agent's Discord status: each time it would turn (or stay) online.
+  const online = vi.fn();
+  broker.discord = {
+    store: {},
+    connections: { status: () => ({ state: 'off' }) },
+    presence: { active: online } as unknown as DiscordPresence,
+  } as unknown as DmBroker['discord'];
   const idle = () => vi.waitFor(() => expect(runs.snapshot()).toHaveLength(0), { timeout: 30000 });
   const saved = async () => JSON.stringify((await broker.sessions.load(agent.id))?.getEntries() ?? []);
   const labels = async () =>
@@ -116,7 +124,7 @@ async function fixture(script: {
   /** Until a restart check has ended (it starts just after start-up). */
   const checked = () =>
     vi.waitFor(async () => expect((await labels()).join('\n')).toContain('Restart check ended'), { timeout: 30000 });
-  return { database, agent, runs, broker, idle, saved, labels, close, asked, checked, endpoints };
+  return { database, agent, runs, broker, idle, saved, labels, close, asked, checked, endpoints, online };
 }
 
 it('drops a quiet heartbeat from the saved context, keeping only the note it chose to leave', async () => {
@@ -132,6 +140,7 @@ it('drops a quiet heartbeat from the saved context, keeping only the note it cho
     expect(log).toContain('Heartbeat ended');
     expect(log).toContain('Heartbeat dropped: Nothing changed. Note kept in its context: Build still running');
     expect(await f.database.client.message.count()).toBe(0);
+    expect(f.online).not.toHaveBeenCalled();
     // Without a note nothing is kept at all.
     const before = await f.saved();
     const next = await fixture({ first: 'help' });
@@ -190,6 +199,7 @@ it('promotes a heartbeat when a real message arrives during it', async () => {
       'Heartbeat promoted: It became a real turn: a new message arrived.',
     );
     expect((await f.database.client.message.findMany()).map(message => message.text)).toContain('Answer.');
+    expect(f.online).toHaveBeenCalled();
   } finally {
     await f.close();
   }

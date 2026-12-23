@@ -20,6 +20,8 @@ let model: Server;
 let modelUrl = '';
 const prompts: string[] = [];
 const checks: { text: string; tools: string[] }[] = [];
+/** The bot's status while the model thinks about its first step, before it has called any tool. */
+let statusWhileThinking: string | undefined;
 beforeAll(async () => {
   model = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
@@ -64,6 +66,12 @@ beforeAll(async () => {
       chunk({}, 'tool_calls');
       response.end('data: [DONE]\n\n');
       return;
+    }
+    if (!answered) {
+      await vi
+        .waitFor(() => expect(discord.presences.at(-1)?.status).toBe('online'), { timeout: 1000 })
+        .catch(() => {});
+      statusWhileThinking = discord.presences.at(-1)?.status;
     }
     const channel = /reply channel: (discord:\d+)/.exec(text)?.[1];
     if (
@@ -181,6 +189,8 @@ it('your Discord DM reaches the agent as you, and its reply comes back through i
     const prompt = prompts.find(text => text.includes('Can you look at the deploy?'))!;
     expect(prompt).toContain(`reply channel: discord:${DM}`);
     expect(prompt).toContain(String.raw`[your owner] \"Alex\"`);
+    // The message woke it: its bot showed online while it was still thinking, not from its first write on.
+    expect(statusWhileThinking).toBe('online');
     // It wrote a reply there: Discord showed it typing (only while writing, not while reading).
     expect(discord.requests.some(request => request.path === `/channels/${DM}/typing`)).toBe(true);
   } finally {

@@ -4,17 +4,17 @@ import type { DiscordStore } from './store';
 /** What an agent chooses: auto (online, idle after a quiet spell), or a forced idle or do-not-disturb. */
 export type PresenceMode = 'auto' | 'idle' | 'dnd';
 export const PRESENCE_MODES: PresenceMode[] = ['auto', 'idle', 'dnd'];
-/** Auto turns idle after this long without the agent changing anything (a w or rw tool call). */
+/** Auto turns idle this long after the agent last got a message or changed anything (a w or rw tool call). */
 export const IDLE_AFTER_MS = 10 * 60_000;
 export const STATUS_TEXT_MAX = 128;
 
 /**
- * Each agent's Discord status. Auto shows online while the agent works and idle after ten minutes without write
- * activity; idle and dnd are forced. Bots may not hide, so there is no invisible. Kept in DiscordBot and sent to
+ * Each agent's Discord status. Auto shows online from the message that wakes the agent, and idle after ten minutes
+ * without a new message or write activity; idle and dnd are forced. Bots may not hide, so there is no invisible. Kept in DiscordBot and sent to
  * Discord when the bot connects, when it changes, and as auto crosses the ten minutes.
  */
 export class DiscordPresence {
-  private lastWrite = new Map<string, number>();
+  private lastActive = new Map<string, number>();
   private timer?: ReturnType<typeof setInterval>;
   constructor(
     private store: DiscordStore,
@@ -30,14 +30,14 @@ export class DiscordPresence {
   close() {
     if (this.timer) clearInterval(this.timer);
   }
-  /** The agent changed something (a w or rw tool call): auto shows online again at once. */
-  wrote(agentId: string) {
+  /** A message woke the agent, or it changed something (a w or rw tool call): auto shows online again at once. */
+  active(agentId: string) {
     const quiet = this.quiet(agentId);
-    this.lastWrite.set(agentId, this.now());
+    this.lastActive.set(agentId, this.now());
     if (quiet && this.connections.status(agentId).state !== 'off') void this.apply(agentId).catch(() => {});
   }
   private quiet(agentId: string) {
-    const last = this.lastWrite.get(agentId);
+    const last = this.lastActive.get(agentId);
     return last === undefined || this.now() - last >= IDLE_AFTER_MS;
   }
   shown(agentId: string, mode: string): BotStatus {

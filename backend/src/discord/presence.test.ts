@@ -35,7 +35,7 @@ it('shows auto as online while the agent works and idle after ten quiet minutes;
     await connections.restart(agent.id);
     // Connected without any write activity yet: auto shows idle.
     await vi.waitFor(() => expect(last()).toMatchObject({ status: 'idle', activities: [] }), { timeout: 5000 });
-    presence.wrote(agent.id);
+    presence.active(agent.id);
     await vi.waitFor(() => expect(last().status).toBe('online'));
     expect(await presence.set(agent.id, { text: '  Building   the dashboard ' })).toEqual({
       mode: 'auto',
@@ -54,7 +54,7 @@ it('shows auto as online while the agent works and idle after ten quiet minutes;
     // Forced modes do not follow activity.
     await presence.set(agent.id, { mode: 'dnd' });
     await vi.waitFor(() => expect(last().status).toBe('dnd'));
-    presence.wrote(agent.id);
+    presence.active(agent.id);
     await presence.tick();
     expect(last().status).toBe('dnd');
     await presence.set(agent.id, { mode: 'auto', text: '' });
