@@ -153,6 +153,22 @@ COPY audio/60-swarm-output.conf /etc/pipewire/pipewire.conf.d/60-swarm-output.co
 COPY audio/80-swarm-no-bluetooth.lua /etc/wireplumber/bluetooth.lua.d/80-swarm-no-bluetooth.lua
 RUN glib-compile-schemas /usr/share/glib-2.0/schemas
 
+# Security updates for the bundled JavaScript tools, a late layer so the cached desktop and browser layers stay:
+# VS Code from its signed repo (1.150 bundles shell-quote 1.12), npm's current release (no longer bundles
+# cross-spawn), and cross-spawn 7.1.2 in place of the 7.0.6 Pi's npm-shrinkwrap pins (same API and
+# dependencies; npm overrides do not apply to global installs). Before the storage layer moves node.
+RUN set -eu \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade code \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g --ignore-scripts --no-audit --no-fund npm@12.2.3 \
+    && pi_modules=/usr/local/lib/node_modules/@earendil-works/pi-coding-agent/node_modules \
+    && npm pack --silent --pack-destination /tmp cross-spawn@7.1.2 \
+    && rm -rf "$pi_modules/cross-spawn" && mkdir "$pi_modules/cross-spawn" \
+    && tar -xzf /tmp/cross-spawn-7.1.2.tgz --no-same-owner --strip-components=1 -C "$pi_modules/cross-spawn" \
+    && rm -rf /tmp/cross-spawn-7.1.2.tgz /root/.npm \
+    && dpkg-query -W code && npm --version && pi --version
+
 # Keep/Cache storage (computer-storage*.sh): /usr/local is a kept folder, so the image's own tools live in
 # /usr/lib/agent-swarm and are linked from /usr/bin; global npm installs go to /usr/local, npm's cache to
 # ~/.cache. apt keeps downloaded packages (the Cache folder's archive makes reinstalling fast) and records what a
