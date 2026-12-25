@@ -36,8 +36,12 @@ export default function (pi: ExtensionAPI) {
       return '';
     }
   };
-  pi.on('session_start', async (event: any, ctx: any) => emit('session_start', event?.reason ?? 'startup', session(ctx), process.cwd()));
-  pi.on('session_shutdown', async (event: any, ctx: any) => emit('session_end', event?.reason ?? 'quit', session(ctx), process.cwd()));
+  pi.on('session_start', async (event: any, ctx: any) =>
+    emit('session_start', event?.reason ?? 'startup', session(ctx), process.cwd()),
+  );
+  pi.on('session_shutdown', async (event: any, ctx: any) =>
+    emit('session_end', event?.reason ?? 'quit', session(ctx), process.cwd()),
+  );
   pi.on('message_end', async (event: any) => {
     const message = event?.message;
     if (message?.role !== 'assistant') return;
@@ -45,7 +49,9 @@ export default function (pi: ExtensionAPI) {
     if (text.trim()) lastText = text;
     if (message.stopReason === 'error') failed = message.errorMessage || 'model error';
   });
-  pi.on('ui_prompt_start', async (event: any, ctx: any) => emit('question', event?.title ?? event?.kind ?? '', session(ctx), process.cwd()));
+  pi.on('ui_prompt_start', async (event: any, ctx: any) =>
+    emit('question', event?.title ?? event?.kind ?? '', session(ctx), process.cwd()),
+  );
   // Settled: Pi will not continue on its own (no retry, compaction or queued follow-up left).
   pi.on('agent_settled', async (_event: any, ctx: any) => {
     if (failed) emit('failure', failed, session(ctx), process.cwd());

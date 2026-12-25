@@ -46,9 +46,7 @@ async function mocks(page: Page) {
   );
 }
 
-test('Ctrl+K opens Portal, prefixes narrow it, Enter floats and Shift+Enter goes to the page', async ({
-  page,
-}) => {
+test('Ctrl+K opens Portal, prefixes narrow it, Enter floats and Shift+Enter goes to the page', async ({ page }) => {
   await mocks(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/chat/agents/avery');
