@@ -21,6 +21,7 @@ const emit = (page: Page, value: object) =>
   );
 /** Steps show a one-line preview; their full text (and paging) opens on demand. */
 async function expandSteps(panel: ReturnType<Page['getByRole']>) {
+  await expect(panel.locator('button[data-disclosure]').first()).toBeVisible(); // The activity has loaded.
   for (let i = 0; i < 12; i++) {
     const closed = panel.locator('button[data-disclosure][aria-expanded="false"]');
     if (!(await closed.count())) return;

@@ -439,9 +439,9 @@ test('a session resized elsewhere reshapes its floating window without a reload'
   await expect(floating).toContainText('120 × 36');
   const wide = (await floating.boundingBox())!;
   // Another client (or an agent) resizes the session; its viewer stream restarts at the new size.
-  size = { columns: 80, rows: 24 };
+  size = { columns: 80, rows: 40 }; // Another shape too: 80 × 24 has that of 120 × 36.
   for (const socket of sockets.splice(0)) socket.close();
-  await expect(floating).toContainText('80 × 24');
+  await expect(floating).toContainText('80 × 40');
   await expect(floating).toHaveCSS('transition-property', /width/);
   await expect
     .poll(async () => {

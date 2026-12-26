@@ -1,10 +1,40 @@
-import { test as base } from '@playwright/test';
+import { test as base, type Locator, type Page } from '@playwright/test';
 import { sampleAgents, sampleHistory } from './sample-agents';
-export { expect, type Page } from '@playwright/test';
+export { expect, type Locator, type Page } from '@playwright/test';
+
+/**
+ * Measures an element where it comes to rest: a box read while its dialog or panel still eases in is a few pixels off
+ * on a slow machine. Only animations that end, on the element or around it, are waited for.
+ */
+function measureAtRest(page: Page) {
+  const locators = Object.getPrototypeOf(page.locator('body')) as Locator & { measuresAtRest?: true };
+  if (locators.measuresAtRest) return;
+  locators.measuresAtRest = true;
+  const boundingBox = locators.boundingBox;
+  locators.boundingBox = async function (this: Locator, options) {
+    await this.evaluate(
+      async element => {
+        const easing = document.getAnimations().filter(animation => {
+          const effect = animation.effect as KeyframeEffect | null;
+          return (
+            animation.playState === 'running' &&
+            Number.isFinite(effect?.getComputedTiming().endTime) &&
+            effect?.target?.contains(element)
+          );
+        });
+        await Promise.allSettled(easing.map(animation => animation.finished));
+      },
+      undefined,
+      options,
+    );
+    return boundingBox.call(this, options);
+  };
+}
 
 // All sample agents live behind test-only API mocks, never in the application.
 export const test = base.extend({
   page: async ({ page }, use) => {
+    measureAtRest(page);
     // Exercise notification wiring without playing sounds on the developer's speakers.
     await page.addInitScript(() => {
       const stats = { starts: 0, decodes: 0 };

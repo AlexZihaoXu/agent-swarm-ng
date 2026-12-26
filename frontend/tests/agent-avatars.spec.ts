@@ -1,4 +1,4 @@
-import { test, expect, chooseAgent, openCreateAgent, type Page } from './fixtures';
+import { test, expect, chooseAgent, openCreateAgent, type Locator, type Page } from './fixtures';
 import { avatarShapes, eyePath, eyePoses, defaultAvatar } from '../src/lib/agent-avatar';
 import { projectEye } from '../src/lib/avatar-perspective';
 async function openCreate(page: Page) {
@@ -64,6 +64,23 @@ test('all silhouettes move; randomization is stable and preserves the state prev
     .screenshot({ path: '../.scratch/agent-avatar-preview-desktop.png', animations: 'disabled' });
 });
 
+/** Sees a transition start however short it is: polling for it can miss it on a busy machine. */
+async function transitions(art: Locator, act: () => Promise<void>) {
+  await art.evaluate(element => {
+    const started = new Promise<void>(resolve => {
+      const observer = new MutationObserver(() => {
+        if (element.getAttribute('data-transition') !== 'running') return;
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(element, { attributes: true, attributeFilter: ['data-transition'] });
+    });
+    Object.assign(window, { transitionStarted: started });
+  });
+  await act();
+  await art.page().evaluate(() => (window as unknown as { transitionStarted: Promise<void> }).transitionStarted);
+}
+
 test('disclosure, shape and eye changes transition; the modal scrollbar is inset', async ({ page }) => {
   // The avatar folds away on phones; wide screens keep it open beside the fields.
   await page.setViewportSize({ width: 400, height: 2000 });
@@ -71,48 +88,51 @@ test('disclosure, shape and eye changes transition; the modal scrollbar is inset
   const toggle = page.getByRole('button', { name: 'Avatar', exact: true });
   const content = page.locator('[data-slot="avatar-disclosure"]');
   const height = (await content.boundingBox())!.height;
-  await content.evaluate(element => {
-    const heights: number[] = [];
-    const observer = new ResizeObserver(() => heights.push(element.getBoundingClientRect().height));
-    observer.observe(element);
-    Object.assign(window, { avatarHeights: heights, avatarResizeObserver: observer });
-  });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(content).toHaveAttribute('inert', '');
-  await expect.poll(async () => (await content.boundingBox())!.height).toBe(0);
-  const heights = await page.evaluate(() => {
-    const scope = window as unknown as { avatarHeights: number[]; avatarResizeObserver: ResizeObserver };
-    scope.avatarResizeObserver.disconnect();
-    return scope.avatarHeights;
-  });
-  expect(heights.some(value => value > 0 && value < height - 1)).toBe(true);
-  await toggle.click();
-  await expect.poll(async () => (await content.boundingBox())!.height).toBeGreaterThan(height - 1);
+  // A busy machine can skip every frame in between, so each change gets a few tries.
+  await expect(async () => {
+    await content.evaluate(element => {
+      const heights: number[] = [];
+      const observer = new ResizeObserver(() => heights.push(element.getBoundingClientRect().height));
+      observer.observe(element);
+      Object.assign(window, { avatarHeights: heights, avatarResizeObserver: observer });
+    });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(content).toHaveAttribute('inert', '');
+    await expect.poll(async () => (await content.boundingBox())!.height).toBe(0);
+    const heights = await page.evaluate(() => {
+      const scope = window as unknown as { avatarHeights: number[]; avatarResizeObserver: ResizeObserver };
+      scope.avatarResizeObserver.disconnect();
+      return scope.avatarHeights;
+    });
+    await toggle.click();
+    await expect.poll(async () => (await content.boundingBox())!.height).toBeGreaterThan(height - 1);
+    expect(heights.some(value => value > 0 && value < height - 1)).toBe(true);
+  }).toPass();
   const art = previewArt(page);
   await page.getByRole('button', { name: 'Preview Pebble', exact: true }).click();
   await expect(art).toHaveAttribute('data-transition', 'idle');
-  await page.getByRole('button', { name: 'Preview Triangle', exact: true }).click();
-  await expect(art).toHaveAttribute('data-transition', 'running');
+  await transitions(art, () => page.getByRole('button', { name: 'Preview Triangle', exact: true }).click());
   await expect(art).toHaveAttribute('data-transition', 'idle');
-  await select(page, 'Eye shape', 'Rounded pills');
-  await expect(art).toHaveAttribute('data-transition', 'idle');
-  await art.locator('[data-slot="avatar-eyes"]').evaluate(element => {
-    const widths: number[] = [];
-    const observer = new MutationObserver(() => widths.push(Number(element.getAttribute('stroke-width'))));
-    observer.observe(element, { attributes: true, attributeFilter: ['stroke-width'] });
-    Object.assign(window, { avatarWidths: widths, avatarWidthObserver: observer });
-  });
-  await select(page, 'Eye shape', 'Circles');
-  await expect(art).toHaveAttribute('data-transition', 'idle');
-  const widths = await page.evaluate(() => {
-    const scope = window as unknown as { avatarWidths: number[]; avatarWidthObserver: MutationObserver };
-    scope.avatarWidthObserver.disconnect();
-    return scope.avatarWidths;
-  });
-  expect(widths.some(value => value > 4.2 && value < 8)).toBe(true);
-  await page.getByRole('button', { name: 'Randomize', exact: true }).click();
-  await expect(art).toHaveAttribute('data-transition', 'running');
+  await expect(async () => {
+    await select(page, 'Eye shape', 'Rounded pills');
+    await expect(art).toHaveAttribute('data-transition', 'idle');
+    await art.locator('[data-slot="avatar-eyes"]').evaluate(element => {
+      const widths: number[] = [];
+      const observer = new MutationObserver(() => widths.push(Number(element.getAttribute('stroke-width'))));
+      observer.observe(element, { attributes: true, attributeFilter: ['stroke-width'] });
+      Object.assign(window, { avatarWidths: widths, avatarWidthObserver: observer });
+    });
+    await select(page, 'Eye shape', 'Circles');
+    await expect(art).toHaveAttribute('data-transition', 'idle');
+    const widths = await page.evaluate(() => {
+      const scope = window as unknown as { avatarWidths: number[]; avatarWidthObserver: MutationObserver };
+      scope.avatarWidthObserver.disconnect();
+      return scope.avatarWidths;
+    });
+    expect(widths.some(value => value > 4.2 && value < 8)).toBe(true);
+  }).toPass();
+  await transitions(art, () => page.getByRole('button', { name: 'Randomize', exact: true }).click());
   await expect(art).toHaveAttribute('data-transition', 'idle');
   await page.setViewportSize({ width: 360, height: 650 });
   const viewport = page.getByRole('region', { name: 'Agent editor', exact: true });

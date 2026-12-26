@@ -453,6 +453,8 @@ test('styled selects support keyboard selection, dismissal, and long lists on mo
   await page.keyboard.type('model-3');
   await expect(page.getByRole('option')).toHaveCount(11);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0); // The closing list is gone; the next one is measured.
+  await expect(model).toBeFocused();
   await page.keyboard.press('Space');
   const menu = await page.getByRole('listbox').boundingBox();
   expect(menu!.x).toBeGreaterThanOrEqual(0);
