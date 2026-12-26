@@ -31,12 +31,13 @@ export function useStickToBottom(viewport: RefObject<HTMLElement | null>, key: u
       if (stuck.current && distance() > 1) root.scrollTop = root.scrollHeight;
     };
     // The sizes the observer last dealt with. A scroll is reported a frame late, so what grew since then (a photo that
-    // just loaded) is not the reader scrolling away: the observer is about to follow it.
+    // just loaded) is not the reader scrolling away: the observer is about to follow it. Only where there was something
+    // to scroll: a chat's placeholder has its top and bottom in one place, which says nothing about the reader.
     let seen = root.scrollHeight;
     let view = root.clientHeight;
     const onScroll = () => {
       const left = Math.min(seen, root.scrollHeight) - root.scrollTop - Math.max(view, root.clientHeight);
-      if (left < NEAR) stuck.current = true;
+      if (distance() < NEAR || (stuck.current && seen - view > NEAR && left < NEAR)) stuck.current = true;
       else if (performance.now() > smoothUntil.current) stuck.current = false;
     };
     let settle: ReturnType<typeof setTimeout> | undefined;

@@ -61,6 +61,34 @@ test('restores paginated history and preserves the reading position when older m
   await expect(history.locator('[data-message-id="saved-120"]')).toHaveCSS('animation-delay', '0.24s');
 });
 
+test('a reader who scrolls up the moment a chat appears stays there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route(/\/api\/agents(?:\?.*)?$/, route =>
+    route.fulfill({
+      json: { agents: [...sampleAgents, { ...agent, lastMessage: messages.at(-1) }], nextCursor: null },
+    }),
+  );
+  await page.route('**/api/channels/saved-channel/messages*', async route => {
+    await new Promise(resolve => setTimeout(resolve, 500)); // The chat shows its placeholder first.
+    await route.fulfill({ json: { messages: messages.slice(-50), nextCursor: null } });
+  });
+  // Scrolls to the top in the very frame the messages arrive, before the browser reports any scroll.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      const last = document.querySelector('[data-message-id="saved-120"]');
+      const history = last?.closest('[aria-label="Chat history"]');
+      if (!history) return;
+      observer.disconnect();
+      history.scrollTop = 0;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/chat/agents/avery');
+  await page.getByRole('button', { name: 'Open conversation with Saved agent' }).click();
+  await expect(page.locator('[data-message-id="saved-71"]')).toBeInViewport();
+  await page.waitForTimeout(500);
+  await expect(page.locator('[data-message-id="saved-71"]')).toBeInViewport();
+});
+
 test('agent pages and history failures can be retried without duplicate cards or browser persistence', async ({
   page,
 }) => {
