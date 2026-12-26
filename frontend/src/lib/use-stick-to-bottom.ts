@@ -30,17 +30,22 @@ export function useStickToBottom(viewport: RefObject<HTMLElement | null>, key: u
     const toBottom = () => {
       if (stuck.current && distance() > 1) root.scrollTop = root.scrollHeight;
     };
+    // The sizes the observer last dealt with. A scroll is reported a frame late, so what grew since then (a photo that
+    // just loaded) is not the reader scrolling away: the observer is about to follow it.
+    let seen = root.scrollHeight;
+    let view = root.clientHeight;
     const onScroll = () => {
-      if (distance() < NEAR) stuck.current = true;
+      const left = Math.min(seen, root.scrollHeight) - root.scrollTop - Math.max(view, root.clientHeight);
+      if (left < NEAR) stuck.current = true;
       else if (performance.now() > smoothUntil.current) stuck.current = false;
     };
     let settle: ReturnType<typeof setTimeout> | undefined;
     let height = content.getBoundingClientRect().height;
-    let view = root.clientHeight;
     let first = true;
     const observer = new ResizeObserver(() => {
       const next = content.getBoundingClientRect().height;
       const nextView = root.clientHeight;
+      seen = root.scrollHeight;
       // A chat area that just appeared (a tab switched back, a window opened) starts at its latest message once it
       // has a size: the app's own scroll may have run while it was still laid out at zero height.
       if (first) {

@@ -330,3 +330,41 @@ test('switching to another tab and back returns to the latest message, without l
   }
   expect(older).toBe(0);
 });
+
+test('a chat still follows when its content grows just before the browser reports its own scroll', async ({ page }) => {
+  const messages = Array.from({ length: 30 }, (_, index) => ({
+    id: `m${index}`,
+    channelId: 'avery',
+    sequence: index + 1,
+    role: index % 2 ? 'assistant' : 'user',
+    text: `Message ${index}: ${'words '.repeat(12)}`,
+    timestamp: Date.now() - (30 - index) * 60_000,
+    replyTo: null,
+  }));
+  await page.route('**/api/channels/avery/messages*', route => route.fulfill({ json: { messages, nextCursor: null } }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/chat/agents/avery');
+  const history = page
+    .getByRole('region', { name: 'Conversation with Avery' })
+    .getByRole('region', { name: 'Chat history' });
+  await expect(history.getByText('Message 29:')).toBeVisible();
+  const fromBottom = () => history.evaluate(root => root.scrollHeight - root.scrollTop - root.clientHeight);
+  await expect.poll(fromBottom).toBeLessThan(8);
+  await page.waitForTimeout(1000); // Any smooth follow is over.
+  // Scroll events come a frame after the scroll: here a photo's height arrives in between.
+  const grow = (scrollBy: number) =>
+    history.evaluate((root, by) => {
+      root.scrollTop += by;
+      const photo = document.createElement('div');
+      photo.style.height = '600px';
+      root.firstElementChild!.append(photo);
+    }, scrollBy);
+  await grow(-10);
+  await expect.poll(fromBottom, { timeout: 3000 }).toBeLessThan(8);
+  // A reader who really scrolled away stays where they are.
+  await history.evaluate(root => (root.scrollTop -= 400));
+  await page.waitForTimeout(300);
+  await grow(0);
+  await page.waitForTimeout(500);
+  expect(await fromBottom()).toBeGreaterThan(900);
+});
