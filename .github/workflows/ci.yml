@@ -28,10 +28,16 @@ jobs:
       - run: bun x playwright install --with-deps chromium
         working-directory: frontend
       - run: bun run test:e2e
+      # Only validates the files, so a placeholder stands in for the token compose requires.
       - run: docker compose config --quiet
+        env:
+          COMPUTER_CONTROLLER_TOKEN: placeholder
       - run: docker compose -f compose.yaml -f compose.dev.yaml config --quiet
+        env:
+          COMPUTER_CONTROLLER_TOKEN: placeholder
       - name: Every supported deployment stack is valid
         env:
+          COMPUTER_CONTROLLER_TOKEN: placeholder
           TAILSCALE_IP: 100.64.0.1
           TAILSCALE_DNS_NAME: host.example.ts.net
           LAN_IP: 192.168.0.10
