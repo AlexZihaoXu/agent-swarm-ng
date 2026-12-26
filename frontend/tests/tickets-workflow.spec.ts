@@ -181,6 +181,8 @@ test('tickets list: a row’s menu archives it too', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   const { state, card } = await seededBoard(page);
   await page.getByRole('radio', { name: 'List' }).click();
+  // The list is in (it alone sorts): a menu opened on the board's card would go with the board.
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toBeVisible();
   await card(1).click({ button: 'right' });
   await page
     .getByRole('menu', { name: 'Actions for HOME-1' })

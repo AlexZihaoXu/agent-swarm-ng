@@ -146,11 +146,9 @@ test('searches a chat with filters, sorts, pages, remembers searches and jumps t
   await expect(panel.getByText('has:', { exact: true })).toBeVisible();
   await field.fill('deploy');
   await expect(panel.getByRole('heading', { name: '60 Results' })).toBeVisible();
-  expect(Object.fromEntries(searches.at(-1)!)).toEqual({
-    q: 'deploy',
-    conversation: 'chat:saved-channel',
-    has: 'link',
-  });
+  await expect
+    .poll(() => Object.fromEntries(searches.at(-1)!))
+    .toEqual({ q: 'deploy', conversation: 'chat:saved-channel', has: 'link' });
   const results = panel.getByRole('list', { name: 'Search results' });
   await expect(results.locator(':scope > li')).toHaveCount(25);
   await expect(results.locator('mark').first()).toHaveText('deploy');
@@ -166,6 +164,8 @@ test('searches a chat with filters, sorts, pages, remembers searches and jumps t
   await panel.getByRole('button', { name: /Previous/ }).click();
   await expect(panel.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
   await panel.getByRole('button', { name: /Previous/ }).click();
+  // The page before stays shown until this one is in.
+  await expect(results.locator(':scope > li').first()).toContainText('Saved message 1 about');
 
   // Jump: older history loads back to the message, which is shown and highlighted.
   await results.locator(':scope > li').nth(4).hover();

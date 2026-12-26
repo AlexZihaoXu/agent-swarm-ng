@@ -69,7 +69,7 @@ async function setup(page: Page, state = 'running') {
     }
     if (url.pathname.endsWith('/file-preview')) {
       const path = url.searchParams.get('path')!,
-        binary = path.endsWith('.png');
+        binary = path.endsWith('.bin');
       return route.fulfill({
         json: {
           path,
@@ -212,7 +212,8 @@ test('text preview remains inert and readonly; download is an actual named file'
     .getByRole('navigation', { name: 'Folder breadcrumbs' })
     .getByRole('button', { name: 'agent', exact: true })
     .click();
-  await panel.getByRole('button', { name: /^image.png/ }).click();
+  // Neither text nor something the browser shows (images, video, audio and PDFs have their own preview).
+  await panel.getByRole('button', { name: /^locked.bin/ }).click();
   await expect(panel).toContainText('No text preview for this file');
 });
 test('a download the computer refuses says why instead of saving an error page', async ({ page }) => {
