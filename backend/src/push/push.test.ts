@@ -199,7 +199,11 @@ describe('push delivery', { timeout: 60_000 }, () => {
     try {
       const add = (name: string, sessionId: string | null = null) =>
         store.subscribe(sam.id, sessionId, { endpoint: `${FCM}${name}`, ...subscriber(), label: name });
-      for (let i = 0; i < MAX_DEVICES + 2; i++) await add(`d${i}`);
+      for (let i = 0; i < MAX_DEVICES + 2; i++) {
+        await add(`d${i}`);
+        // Which is older must be clear: two devices added in one millisecond tie.
+        await new Promise(resolve => setTimeout(resolve, 2));
+      }
       const labels = (await store.devices(sam.id)).map(device => device.label);
       expect(labels).toHaveLength(MAX_DEVICES);
       expect(labels).not.toContain('d0');

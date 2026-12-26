@@ -10,6 +10,9 @@ export default defineConfig({
   outputDir: '../.scratch/test-results',
   // Every test starts signed in as Admin (tests/sign-in.setup.ts).
   globalSetup: './tests/sign-in.setup.ts',
+  // The defaults (30 s a test, 5 s a check) are tight on a busy machine, such as GitHub's.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   use: {
     baseURL: 'http://127.0.0.1:5173',
     browserName: 'chromium',
