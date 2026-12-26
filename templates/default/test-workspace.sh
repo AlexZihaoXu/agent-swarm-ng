@@ -19,6 +19,9 @@ bun --version
 python3 --version
 uv --version
 pi --version
+# pi runs the image's copy and leaves the home alone until `pi update`.
+test ! -e "$HOME/.pi/agent/install"
+test -f /usr/lib/agent-swarm/pi/managed-install.json
 ffmpeg -version | head -1
 # nvm is a sourced shell function, not an executable. Sourcing it must leave
 # the pinned system Node/npm in place until the guest explicitly selects one.

@@ -116,11 +116,6 @@ RUN chmod 0755 /opt/swarm/*.sh && chmod 0644 /opt/swarm/*.py
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
-# Pin the official npm release. --ignore-scripts avoids dependency lifecycle
-# hooks; the package carries npm-shrinkwrap for its transitive dependencies.
-# Install only the CLI, never host Pi settings, sessions, tokens or API keys.
-RUN npm install -g --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@0.87.1 \
-    && pi --version
 # Audited nvm-sh/nvm v0.40.5 (commit 1889911f0841e669de0be5bd02c737a3f1fd20fa).
 # Vendor only nvm.sh, completion and MIT license. Source with --no-use so a
 # fresh shell keeps the preinstalled system Node/npm until the user chooses.
@@ -154,20 +149,15 @@ COPY audio/80-swarm-no-bluetooth.lua /etc/wireplumber/bluetooth.lua.d/80-swarm-n
 RUN glib-compile-schemas /usr/share/glib-2.0/schemas
 
 # Security updates for the bundled JavaScript tools, a late layer so the cached desktop and browser layers stay:
-# VS Code from its signed repo (1.150 bundles shell-quote 1.12), npm's current release (no longer bundles
-# cross-spawn), and cross-spawn 7.1.2 in place of the 7.0.6 Pi's npm-shrinkwrap pins (same API and
-# dependencies; npm overrides do not apply to global installs). Before the storage layer moves node.
+# VS Code from its signed repo (1.150 bundles shell-quote 1.12) and npm's current release (no longer bundles
+# cross-spawn). Before the storage layer moves node.
 RUN set -eu \
     && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade code \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g --ignore-scripts --no-audit --no-fund npm@12.2.3 \
-    && pi_modules=/usr/local/lib/node_modules/@earendil-works/pi-coding-agent/node_modules \
-    && npm pack --silent --pack-destination /tmp cross-spawn@7.1.2 \
-    && rm -rf "$pi_modules/cross-spawn" && mkdir "$pi_modules/cross-spawn" \
-    && tar -xzf /tmp/cross-spawn-7.1.2.tgz --no-same-owner --strip-components=1 -C "$pi_modules/cross-spawn" \
-    && rm -rf /tmp/cross-spawn-7.1.2.tgz /root/.npm \
-    && dpkg-query -W code && npm --version && pi --version
+    && rm -rf /root/.npm \
+    && dpkg-query -W code && npm --version
 
 # Keep/Cache storage (computer-storage*.sh): /usr/local is a kept folder, so the image's own tools live in
 # /usr/lib/agent-swarm and are linked from /usr/bin; global npm installs go to /usr/local, npm's cache to
@@ -177,17 +167,34 @@ RUN set -eu \
     && mkdir -p /usr/lib/agent-swarm/node/bin /usr/lib/agent-swarm/node/lib /usr/lib/agent-swarm/node/etc /usr/lib/agent-swarm/bin \
     && mv /usr/local/bin/node /usr/lib/agent-swarm/node/bin/node \
     && mv /usr/local/lib/node_modules /usr/lib/agent-swarm/node/lib/node_modules \
-    && for tool in npm npx pi; do ln -s "$(readlink /usr/local/bin/$tool)" /usr/lib/agent-swarm/node/bin/$tool && rm /usr/local/bin/$tool; done \
+    && for tool in npm npx; do ln -s "$(readlink /usr/local/bin/$tool)" /usr/lib/agent-swarm/node/bin/$tool && rm /usr/local/bin/$tool; done \
     && mv /usr/local/bin/bun /usr/local/bin/uv /usr/local/bin/uvx /usr/lib/agent-swarm/bin/ \
-    && for tool in node npm npx pi; do ln -s /usr/lib/agent-swarm/node/bin/$tool /usr/bin/$tool; done \
+    && for tool in node npm npx; do ln -s /usr/lib/agent-swarm/node/bin/$tool /usr/bin/$tool; done \
     && for tool in bun uv uvx; do ln -s /usr/lib/agent-swarm/bin/$tool /usr/bin/$tool; done \
     && printf '%s\n' 'prefix=/usr/local' 'cache=${HOME}/.cache/npm' > /usr/lib/agent-swarm/node/etc/npmrc \
     && test -z "$(ls -A /usr/local/bin)" \
-    && node --version && npm --version && pi --version && bun --version && uv --version \
+    && node --version && npm --version && bun --version && uv --version \
     && rm -f /etc/apt/apt.conf.d/docker-clean \
     && printf '%s\n' 'Binary::apt::APT::Keep-Downloaded-Packages "true";' 'APT::Keep-Downloaded-Packages "true";' \
        'DPkg::Post-Invoke { "if [ -x /opt/swarm/computer-storage-record.sh ]; then /opt/swarm/computer-storage-record.sh || true; fi"; };' \
        > /etc/apt/apt.conf.d/90agent-swarm-storage
+
+# Pi, laid out like its official installer does (https://pi.dev/install.sh), so `pi update` works: the release's own
+# package-lock.json pins every dependency, and --ignore-scripts skips lifecycle hooks. /usr/bin/pi (runtime/pi.sh)
+# runs this copy until a user's `pi update` puts a newer one in their home. Only the CLI: never host Pi settings,
+# sessions, tokens or API keys. To ship a newer Pi, raise PI_VERSION and rebuild.
+ARG PI_VERSION=1.12.0
+RUN set -eu \
+    && pi=/usr/lib/agent-swarm/pi release="/usr/lib/agent-swarm/pi/releases/$PI_VERSION" \
+    && mkdir -p "$release" && cd "$release" \
+    && for file in package.json package-lock.json; do \
+         curl -fsSL --retry 3 --max-time 60 "https://pi.dev/api/installer/releases/$PI_VERSION/$file" -o "$file"; done \
+    && npm ci --ignore-scripts --min-release-age=0 --omit=dev --include=optional --no-audit --no-fund \
+    && printf '%s\n' '{"kind":"pi-managed-install","schemaVersion":1,"layout":"releases-v1","entrypoint":{"type":"script","path":"/usr/bin/pi"}}' > "$pi/managed-install.json" \
+    && printf '%s\n' "$PI_VERSION" > "$pi/current-version" \
+    && ln -s /opt/swarm/pi.sh /usr/bin/pi \
+    && rm -rf /root/.npm /root/.cache/npm \
+    && test "$(pi --version)" = "$PI_VERSION"
 
 # Operator-built HTTP/LAN variant uses JPEG/createImageBitmap instead of
 # browser-secure-context WebCodecs; H.264/H.265 builds retain JPEG as a
