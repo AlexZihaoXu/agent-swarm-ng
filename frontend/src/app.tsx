@@ -315,7 +315,9 @@ export function App() {
   }, [location.pathname]);
   useEffect(() => {
     // Agents have no page of their own (their settings open over Chat): the start and `/agents` go to Chat, which
-    // opens the first agent's chat on wider screens and lists the chats on phones.
+    // opens the first agent's chat on wider screens and lists the chats on phones. Navigation renders as a transition:
+    // a click made while the page loads (Settings, another tab) has already moved the address, and must win.
+    if (parseDashboardPath(window.location.pathname).kind !== route.kind) return;
     if (route.kind === 'root' || route.kind === 'agents-list') navigate('/chat', { replace: true });
     else if (!agentsLoading && agents[0] && !isPhone && route.kind === 'chat-list')
       navigate(chatAgentPath(agents[0].id), { replace: true });

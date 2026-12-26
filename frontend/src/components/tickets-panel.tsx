@@ -14,7 +14,7 @@ import { ShortcutsHelp, TicketToolbar } from '@/components/ticket-filters';
 import { TicketContextMenu, useTicketCommands, type TicketCommands } from '@/components/ticket-menu';
 import { takeNewTicketDraft } from '@/components/ticket-refs';
 import { useSignedIn } from '@/lib/auth';
-import { ticketNumber, ticketPath, type DashboardRoute } from '@/lib/dashboard-location';
+import { parseDashboardPath, ticketNumber, ticketPath, type DashboardRoute } from '@/lib/dashboard-location';
 import type { Organization } from '@/lib/organizations';
 import {
   applyFilters,
@@ -92,8 +92,13 @@ export function TicketsPanel({
     onNavigate,
     onDeleted: deleted => deleted === number && onNavigate(backPath),
   });
-  const setFilters = (next: TicketFilters) =>
-    navigate({ pathname: location.pathname, search: filterSearch(next, location.search) }, { replace: true });
+  // From the address as it is now, not as last rendered: navigation renders as a transition, so a quick second choice
+  // would otherwise undo the first.
+  const setFilters = (update: (current: TicketFilters) => TicketFilters) => {
+    const { pathname, search } = window.location;
+    if (parseDashboardPath(pathname).tab !== 'tickets') return;
+    navigate({ pathname, search: filterSearch(update(parseFilters(search)), search) }, { replace: true });
+  };
   // "Create ticket from message…" (a chat message's menu): the dialog opens with it once its organization shows.
   useEffect(() => {
     const draft = enabled && organization ? takeNewTicketDraft(organization.id) : null;
@@ -142,7 +147,7 @@ export function TicketsPanel({
         setHelp(true);
       } else if (key === 'Escape') {
         if (number) onNavigate(backPath);
-        else if (filters.q) setFilters({ ...filters, q: '' });
+        else if (filters.q) setFilters(current => ({ ...current, q: '' }));
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -236,9 +241,7 @@ export function TicketsPanel({
           label="View"
           value={view}
           options={VIEWS}
-          onChange={next =>
-            onNavigate(`${next === 'list' ? '/tickets/list' : ticketPath()}${filterSearch(filters, location.search)}`)
-          }
+          onChange={next => onNavigate(`${next === 'list' ? '/tickets/list' : ticketPath()}${window.location.search}`)}
         />
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-border max-sm:hidden" />
         <TicketToolbar

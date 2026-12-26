@@ -68,7 +68,8 @@ export function TicketToolbar({
   onHelp,
 }: {
   filters: TicketFilters;
-  onChange: (next: TicketFilters) => void;
+  /** Changes the filters from what they are at that moment. */
+  onChange: (update: (current: TicketFilters) => TicketFilters) => void;
   view: 'board' | 'list';
   /** The board's tickets: their labels are the label choices. */
   tickets: TicketSummary[];
@@ -86,12 +87,12 @@ export function TicketToolbar({
   useEffect(() => setText(filters.q), [filters.q]);
   useEffect(() => {
     if (text === latest.current.q) return;
-    const timer = setTimeout(() => onChange({ ...latest.current, q: text }), 250);
+    const timer = setTimeout(() => onChange(current => ({ ...current, q: text })), 250);
     return () => clearTimeout(timer);
   }, [text]);
   const count = filterCount(filters);
   const labels = [...new Set([...tickets.flatMap(ticket => ticket.labels), ...filters.label])].sort();
-  const set = (patch: Partial<TicketFilters>) => onChange({ ...filters, ...patch });
+  const set = (patch: Partial<TicketFilters>) => onChange(current => ({ ...current, ...patch }));
   return (
     <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 sm:basis-auto">
       <div className="relative min-w-0 flex-1 sm:max-w-72">
@@ -111,7 +112,7 @@ export function TicketToolbar({
             if (event.key === 'Escape') {
               event.preventDefault();
               setText('');
-              if (filters.q) onChange({ ...filters, q: '' });
+              if (filters.q) set({ q: '' });
               event.currentTarget.blur();
             }
           }}
@@ -149,7 +150,7 @@ export function TicketToolbar({
                 <Toggle
                   key={state.id}
                   pressed={filters.status.includes(state.id)}
-                  onClick={() => set({ status: toggle(filters.status, state.id) })}
+                  onClick={() => onChange(current => ({ ...current, status: toggle(current.status, state.id) }))}
                 >
                   <StateDot color={state.color} />
                   {state.name}
@@ -166,7 +167,9 @@ export function TicketToolbar({
                 <Toggle
                   key={option.value}
                   pressed={filters.assignee.includes(option.value)}
-                  onClick={() => set({ assignee: toggle(filters.assignee, option.value) })}
+                  onClick={() =>
+                    onChange(current => ({ ...current, assignee: toggle(current.assignee, option.value) }))
+                  }
                 >
                   {option.label}
                 </Toggle>
@@ -177,7 +180,9 @@ export function TicketToolbar({
                 <Toggle
                   key={priority.key}
                   pressed={filters.priority.includes(priority.key)}
-                  onClick={() => set({ priority: toggle(filters.priority, priority.key) })}
+                  onClick={() =>
+                    onChange(current => ({ ...current, priority: toggle(current.priority, priority.key) }))
+                  }
                 >
                   {priority.label}
                 </Toggle>
@@ -189,7 +194,7 @@ export function TicketToolbar({
                   <Toggle
                     key={label}
                     pressed={filters.label.includes(label)}
-                    onClick={() => set({ label: toggle(filters.label, label) })}
+                    onClick={() => onChange(current => ({ ...current, label: toggle(current.label, label) }))}
                   >
                     {label}
                   </Toggle>
@@ -208,18 +213,15 @@ export function TicketToolbar({
               ))}
             </Facet>
             <Facet label="Archive">
-              <Toggle pressed={filters.archived} onClick={() => set({ archived: !filters.archived })}>
+              <Toggle
+                pressed={filters.archived}
+                onClick={() => onChange(current => ({ ...current, archived: !current.archived }))}
+              >
                 Show archived
               </Toggle>
             </Facet>
             <div className="flex justify-between gap-2 border-t border-border pt-3">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={!count}
-                onClick={() => onChange(clearFilters(filters))}
-              >
+              <Button type="button" variant="ghost" size="sm" disabled={!count} onClick={() => onChange(clearFilters)}>
                 Clear filters
               </Button>
               <Popover.Close asChild>
@@ -250,7 +252,7 @@ export function TicketToolbar({
           className="min-h-11 gap-1 text-muted-foreground sm:min-h-8"
           onClick={() => {
             setText('');
-            onChange({ ...clearFilters(filters), q: '' });
+            onChange(current => ({ ...clearFilters(current), q: '' }));
           }}
         >
           <XIcon className="size-3.5" />
