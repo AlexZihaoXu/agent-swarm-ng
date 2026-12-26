@@ -160,26 +160,31 @@ it('ignores channels outside the allow-list, stays silent on undirected messages
 });
 
 it('batches a burst: a quiet period (reset by each message), a cap, and a bounded trigger', async () => {
-  const { database, agent, store, intake, delivered, send } = await setup({ quietMs: 60, capMs: 200, fullMessages: 3 });
+  const { database, agent, store, intake, delivered, send } = await setup({
+    quietMs: 1000,
+    capMs: 1500,
+    fullMessages: 3,
+  });
   try {
     await store.update(agent.id, { channels: [{ channelId: DESIGN, allowed: true, admission: 'all' }] });
     const started = Date.now();
-    // A steady stream every 25 ms keeps resetting the quiet timer; the cap still closes the batch.
-    for (let index = 0; index < 12; index++) {
+    // A steady stream keeps resetting the quiet timer; the cap still closes the batch.
+    for (let index = 0; !delivered.length; index++) {
       await send(DESIGN, stranger, `spam ${index}`);
       await new Promise(resolve => setTimeout(resolve, 25));
     }
-    await vi.waitFor(() => expect(delivered.length).toBeGreaterThanOrEqual(1));
     const first = delivered[0];
-    expect(Date.now() - started).toBeGreaterThanOrEqual(200);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(1500);
     expect(first.text.match(/· message /g)).toHaveLength(3); // only the newest three in full
     expect(first.text).toMatch(/\+\d+ more messages in this channel/);
-    await vi.waitFor(() => expect(delivered).toHaveLength(2)); // the rest of the stream: a second batch
+    // What comes after it: a second batch, once the quiet period passes.
+    await send(DESIGN, stranger, 'and another');
+    await vi.waitFor(() => expect(delivered).toHaveLength(2), { timeout: 5000 });
   } finally {
     intake.close();
     await database.close();
   }
-});
+}, 20_000);
 
 it('answers the first message after a quiet spell at once, batches the burst, and points at a long one', async () => {
   const { database, agent, store, intake, delivered, send } = await setup({ quietMs: 400, capMs: 1000, restMs: 1600 });

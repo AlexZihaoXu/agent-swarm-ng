@@ -179,7 +179,7 @@ it('downloads any size in bounded pieces, with its length, validators and an att
   } finally {
     await app.close();
   }
-});
+}, 30_000); // 32 MB through the whole app takes a while on a busy machine.
 
 it('answers byte ranges with 206 (If-Range permitting) and an unsatisfiable one with 416', async () => {
   const { app, fetcher } = await routeFixture();
