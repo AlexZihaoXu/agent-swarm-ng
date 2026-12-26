@@ -71,18 +71,13 @@ const pointOf = (page: Page, fx: number, fy: number) =>
       },
       [fx, fy],
     );
-const settled = async (page: Page) => {
-  // The zoom eases for 200ms; wait until two reads agree.
-  let previous = '';
-  await expect
-    .poll(async () => {
-      const now = JSON.stringify(await pointOf(page, 0, 0));
-      const same = now === previous;
-      previous = now;
-      return same;
-    })
-    .toBe(true);
-};
+/** The dialog's opening and the zoom ease in: two frames let one that is due start, then every one runs out. */
+const settled = (page: Page) =>
+  page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+    const easing = document.getAnimations().filter(item => Number.isFinite(item.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(easing.map(item => item.finished));
+  });
 
 test('an image opens in a viewer: tap zooms on that point, drag and scroll pan, tap zooms out, arrows page', async ({
   page,
@@ -103,12 +98,12 @@ test('an image opens in a viewer: tap zooms on that point, drag and scroll pan, 
   const viewport = page.viewportSize()!;
   const before = await pointOf(page, 0.35, 0.35);
   await page.mouse.click(before.x, before.y);
+  await expect(image).toHaveCSS('cursor', 'zoom-out'); // The zoom has started.
   await settled(page);
   const zoomed = await pointOf(page, 0.35, 0.35);
   expect(zoomed.width / before.width).toBeCloseTo(2.5, 1);
   expect(Math.abs(zoomed.x - viewport.width / 2)).toBeLessThan(3);
   expect(Math.abs(zoomed.y - viewport.height / 2)).toBeLessThan(3);
-  await expect(image).toHaveCSS('cursor', 'zoom-out');
 
   // Dragging pans (and is not a tap: it stays zoomed).
   await page.mouse.move(640, 360);
@@ -125,9 +120,9 @@ test('an image opens in a viewer: tap zooms on that point, drag and scroll pan, 
 
   // Another tap zooms back out.
   await page.mouse.click(640, 360);
+  await expect(image).toHaveCSS('cursor', 'zoom-in');
   await settled(page);
   expect((await pointOf(page, 0.35, 0.35)).width).toBeCloseTo(before.width, 0);
-  await expect(image).toHaveCSS('cursor', 'zoom-in');
 
   // The arrows and ←/→ page through the message's images, wrapping around.
   await viewer.getByRole('button', { name: 'Next image' }).click();
@@ -197,11 +192,13 @@ test.describe('image viewer on a phone', () => {
     await settled(page);
     const fitted = await pointOf(page, 0.5, 0.5);
     await page.touchscreen.tap(fitted.x, fitted.y);
+    await expect(page.getByRole('dialog').getByRole('img')).toHaveCSS('cursor', 'zoom-out');
     await settled(page);
     expect((await pointOf(page, 0.5, 0.5)).width / fitted.width).toBeCloseTo(2.5, 1);
     await swipe(300, 200, 420);
     await expect(page.getByRole('dialog', { name: 'b.png' })).toBeVisible();
     await page.touchscreen.tap(195, 420);
+    await expect(page.getByRole('dialog').getByRole('img')).toHaveCSS('cursor', 'zoom-in');
     await settled(page);
     expect((await pointOf(page, 0.5, 0.5)).width).toBeCloseTo(fitted.width, 0);
 
