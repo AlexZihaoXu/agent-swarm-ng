@@ -238,15 +238,19 @@ test('invalid resource URLs never silently open another resource', async ({ page
   await page.goto('/computers/missing-computer');
   await expect(page.getByRole('alert')).toContainText('Computer not found.');
   await expect(page).toHaveURL(/\/computers\/missing-computer$/);
-  await page.route('**/api/groups/missing-group', route =>
-    route.fulfill({ status: 404, json: { message: 'Group not found.' } }),
-  );
+  let asked = 0;
+  await page.route('**/api/groups/missing-group', route => {
+    asked++;
+    return route.fulfill({ status: 404, json: { message: 'Group not found.' } });
+  });
   await page.route('**/api/groups/missing-group/messages*', route =>
     route.fulfill({ status: 404, json: { message: 'Group not found.' } }),
   );
   await page.goto('/chat/groups/missing-group');
   await expect(page).toHaveURL(/\/chat(?:\/agents\/avery)?$/);
   await expect(page.getByRole('region', { name: /Group conversation:/ })).toHaveCount(0);
+  // The missing group is not asked for over and over meanwhile (development mounts twice, and it is cleared once).
+  expect(asked).toBeLessThanOrEqual(3);
 });
 
 test('group conversation path restores without opening a different chat', async ({ page }) => {

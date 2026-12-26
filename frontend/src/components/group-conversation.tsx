@@ -72,9 +72,13 @@ export function GroupConversation({
   const { organizations } = useOrganizations();
   const client = useQueryClient();
   const group = useQuery(groupQuery(groupId));
+  // Said once: it clears the group's cached data, so while this is still on screen the group is asked for (and missing)
+  // again, and saying so each time would loop and hold up the way out.
+  const reportedMissing = useRef(false);
   useEffect(() => {
-    if (group.error instanceof GroupNotFoundError)
-      window.dispatchEvent(new CustomEvent('swarm-group-deleted', { detail: groupId }));
+    if (!(group.error instanceof GroupNotFoundError) || reportedMissing.current) return;
+    reportedMissing.current = true;
+    window.dispatchEvent(new CustomEvent('swarm-group-deleted', { detail: groupId }));
   }, [group.error, groupId]);
   const history = useGroupMessages(groupId);
   const messages = history.data?.messages ?? [];
