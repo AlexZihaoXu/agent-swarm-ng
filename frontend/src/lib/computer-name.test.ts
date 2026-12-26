@@ -40,8 +40,10 @@ describe('generateComputerName', () => {
     expect(generateComputerName(taken)).toBeNull();
   });
 
-  it('suggests distinct names for a fresh roster', () => {
-    const names = Array.from({ length: 30 }, () => generateComputerName(['Workspace']));
+  it('suggests distinct names as the roster grows', () => {
+    // Each name joins the roster, as in the app: independent draws would repeat about once in 1,000 runs.
+    const names: (string | null)[] = [];
+    while (names.length < 30) names.push(generateComputerName(['Workspace', ...names.map(String)]));
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) {
       expect(name).toMatch(/^Workspace-NG[A-Z]{4}$/);
