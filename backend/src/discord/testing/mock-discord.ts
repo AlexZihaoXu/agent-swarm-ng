@@ -7,6 +7,8 @@ import { WebSocketServer, type WebSocket } from 'ws';
  * Gateway that performs the real handshake (Hello → Identify → READY → GUILD_CREATE), then lets a test push events.
  */
 export type MockRequest = { method: string; path: string; query: URLSearchParams; body: any; files: string[] };
+/** Where a bot can be held while it connects: before a REST reply, the socket's upgrade, Hello, or READY. */
+type Phase = 'profile' | 'gateway' | 'socket' | 'hello' | 'identify';
 type Handler = (
   request: MockRequest,
 ) => { status?: number; json: unknown; headers?: Record<string, string> } | undefined;
@@ -48,6 +50,18 @@ export class MockDiscord {
     this.handlers.unshift(handler);
   }
 
+  private pauses = new Map<Phase, (resume: () => void) => void>();
+  /** Holds the next bot that gets to `phase`; resolves then, with a function that lets it go on. */
+  pauseAt(phase: Phase) {
+    return new Promise<() => void>(resolve => this.pauses.set(phase, resolve));
+  }
+  private async pass(phase: Phase) {
+    const reached = this.pauses.get(phase);
+    if (!reached) return;
+    this.pauses.delete(phase);
+    await new Promise<void>(resume => reached(resume));
+  }
+
   async start() {
     this.server = createServer(async (request, response) => {
       const url = new URL(request.url ?? '/', 'http://mock');
@@ -76,22 +90,29 @@ export class MockDiscord {
         const result = handler(captured);
         if (result) return reply(result.status ?? 200, result.json, result.headers);
       }
-      if (path === '/users/@me')
+      if (path === '/users/@me') {
+        await this.pass('profile');
         return reply(200, { id: user.id, username: user.username, global_name: null, bot: true });
-      if (path === '/gateway/bot')
+      }
+      if (path === '/gateway/bot') {
+        await this.pass('gateway');
         return reply(200, {
           url: `ws://127.0.0.1:${this.port}`,
           shards: 1,
           session_start_limit: { total: 1000, remaining: 999, reset_after: 86_400_000, max_concurrency: 1 },
         });
+      }
       reply(404, { message: `No mock for ${request.method} ${path}`, code: 0 });
     });
-    this.gateway = new WebSocketServer({ server: this.server });
-    this.gateway.on('connection', socket => {
+    this.gateway = new WebSocketServer({ noServer: true });
+    this.server.on('upgrade', async (request, socket, head) => {
+      await this.pass('socket');
+      this.gateway.handleUpgrade(request, socket, head, client => this.gateway.emit('connection', client, request));
+    });
+    this.gateway.on('connection', async (socket: WebSocket) => {
       this.sockets.add(socket);
       socket.on('close', () => this.sockets.delete(socket));
-      socket.send(JSON.stringify({ op: 10, d: { heartbeat_interval: 41_250 }, s: null, t: null }));
-      socket.on('message', raw => {
+      socket.on('message', async raw => {
         const payload = JSON.parse(String(raw));
         if (payload.op === 1) return socket.send(JSON.stringify({ op: 11 }));
         if (payload.op === 3) return void this.presences.push(payload.d);
@@ -100,6 +121,7 @@ export class MockDiscord {
           return this.send(socket, 'RESUMED', {});
         }
         if (payload.op !== 2) return;
+        await this.pass('identify');
         this.identifies.push({ token: payload.d.token, intents: payload.d.intents, presence: payload.d.presence });
         const user = this.tokens.get(payload.d.token);
         if (!user) return socket.close(4004, 'Authentication failed.');
@@ -115,6 +137,8 @@ export class MockDiscord {
         });
         for (const guild of this.guilds) this.send(socket, 'GUILD_CREATE', guild);
       });
+      await this.pass('hello');
+      socket.send(JSON.stringify({ op: 10, d: { heartbeat_interval: 41_250 }, s: null, t: null }));
     });
     await new Promise<void>(resolve => this.server.listen(0, '127.0.0.1', resolve));
     return this;

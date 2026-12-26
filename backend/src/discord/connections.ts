@@ -1,5 +1,5 @@
 import { REST, DiscordAPIError } from '@discordjs/rest';
-import { WebSocketManager, WebSocketShardEvents } from '@discordjs/ws';
+import { WebSocketManager, WebSocketShardEvents, type SessionInfo } from '@discordjs/ws';
 import { API } from '@discordjs/core/http-only';
 import {
   ActivityType,
@@ -38,6 +38,7 @@ type Connection = {
   api?: API;
   rest?: REST;
   gateway?: WebSocketManager;
+  stopGateway?: () => Promise<void>;
   botUserId?: string;
   retry?: ReturnType<typeof setTimeout>;
   attempts: number;
@@ -165,7 +166,7 @@ export class DiscordConnections implements DiscordConnectionControl {
     this.live.delete(agentId);
     connection.generation++;
     clearTimeout(connection.retry);
-    await Promise.resolve(connection.gateway?.destroy()).catch(() => {});
+    await connection.stopGateway?.();
   }
   async close() {
     this.closing = true;
@@ -192,9 +193,9 @@ export class DiscordConnections implements DiscordConnectionControl {
     const generation = connection.generation;
     const current = () => this.live.get(agentId) === connection && connection.generation === generation;
     // A retry replaces the previous attempt's Gateway, so a late recovery cannot deliver every event twice.
-    const previous = connection.gateway;
-    connection.gateway = undefined;
-    await Promise.resolve(previous?.destroy()).catch(() => {});
+    const stopPrevious = connection.stopGateway;
+    connection.gateway = connection.stopGateway = undefined;
+    await stopPrevious?.();
     const token = await this.tokens.get(agentId);
     if (!current()) return;
     if (!token) return void this.live.delete(agentId);
@@ -230,13 +231,10 @@ export class DiscordConnections implements DiscordConnectionControl {
     connection.rest = rest;
     connection.botUserId = me.id;
     await this.store.identify(agentId, me.id, me.global_name ?? me.username);
-    const gateway = new WebSocketManager({
-      token,
-      intents: INTENTS,
-      rest,
-      initialPresence: connection.presence ?? null,
-    });
+    if (!current()) return;
+    const { gateway, stop } = openGateway({ token, rest, initialPresence: connection.presence ?? null });
     connection.gateway = gateway;
+    connection.stopGateway = stop;
     gateway.on(WebSocketShardEvents.Dispatch, payload => {
       if (!current()) return;
       // A resumed session sends RESUMED instead of READY.
@@ -275,7 +273,7 @@ export class DiscordConnections implements DiscordConnectionControl {
       const message = fatal[error.message];
       if (message) {
         this.fail(connection, message);
-        void Promise.resolve(gateway.destroy()).catch(() => {});
+        void stop();
       }
     });
     gateway.on(WebSocketShardEvents.Closed, code => {
@@ -305,6 +303,42 @@ export class DiscordConnections implements DiscordConnectionControl {
         this.scheduleRetry(agentId, connection, 'The Discord Gateway could not be reached.');
     }
   }
+}
+
+/**
+ * A Gateway that can be stopped at any point of its connection, for good. The library's own destroy() is only safe
+ * once connected: before that it does nothing or takes the stop for a failed attempt and reconnects, and it may never
+ * resolve. So a stopped Gateway closes its socket as soon as it is open, and the library's next attempt, which it only
+ * makes once it is done with the old socket, waits forever at its first step (reading the session).
+ */
+function openGateway(options: { token: string; rest: REST; initialPresence: GatewayPresenceUpdateData | null }) {
+  const sessions = new Map<number, SessionInfo | null>();
+  let stopped = false;
+  let open = false;
+  let retried = () => {};
+  const retry = new Promise<void>(resolve => (retried = resolve));
+  const gateway = new WebSocketManager({
+    ...options,
+    intents: INTENTS,
+    retrieveSessionInfo: shardId => {
+      if (!stopped) return sessions.get(shardId) ?? null;
+      retried();
+      return new Promise<never>(() => {});
+    },
+    updateSessionInfo: (shardId, session) => void sessions.set(shardId, session),
+  });
+  const close = () => Promise.race([retry, Promise.resolve(gateway.destroy()).catch(() => {})]);
+  gateway.on(WebSocketShardEvents.Hello, () => {
+    open = true;
+    if (stopped) void close();
+  });
+  gateway.on(WebSocketShardEvents.Closed, () => (open = false));
+  gateway.on(WebSocketShardEvents.SocketError, () => (open = false));
+  const stop = async () => {
+    stopped = true;
+    if (open) await close();
+  };
+  return { gateway, stop };
 }
 
 /** Channels a bot can see in a server (categories are only grouping, not places to talk). */
