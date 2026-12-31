@@ -1,4 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { mkdir } from 'node:fs/promises';
 import { prepareDatabase } from '../test-database';
@@ -237,6 +239,41 @@ it('saves screenshots of the held computer to the scratchpad or a computer, read
     await scratch.write(a.id, 'copied.jpg', 'now text');
     expect(await scratch.read(a.id, 'copied.jpg')).toMatchObject({ text: 'now text' });
   } finally {
+    await database.close();
+  }
+});
+
+it('reads a Word or Excel file as pages of text, whatever its name, with the access of any file', async () => {
+  const { database, a, b, files, call } = await setup();
+  const server = createServer((request, response) => {
+    request.resume().on('end', () => response.end(JSON.stringify({ kind: 'word', text: '# Terms\n\nPay\n' })));
+  });
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  vi.stubEnv('OFFICE_CONVERTER_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  try {
+    const add = (name: string, source: Uint8Array) =>
+      files.add({ channelKey: chatKey(a.channels[0].id), uploader: { kind: 'human' }, name, source });
+    const { id: fileId } = await add('no-extension', Buffer.from('PK\x03\x04\x00 a document'));
+    expect(text(await call(a, 'read_file', { fileId, limit: 1 }))).toMatchObject({
+      format: 'Word document',
+      text: '# Terms\n',
+      nextOffset: 2,
+      totalLines: 3,
+    });
+    // Converted already, and still not for an agent outside the chat.
+    await expect(call(b, 'read_file', { fileId })).rejects.toThrow('No such file');
+    // Neither the name nor the converter opens anything else.
+    const named = await add('fake.docx', new Uint8Array([0, 1, 2, 3]));
+    await expect(call(a, 'read_file', { fileId: named.id })).rejects.toThrow('is not text, an image, a PDF');
+    const large = Buffer.alloc(32 * 1024 * 1024 + 1);
+    large.write('PK\x03\x04');
+    await expect(call(a, 'read_file', { fileId: (await add('large.xlsx', large)).id })).rejects.toThrow('too large');
+    vi.stubEnv('OFFICE_CONVERTER_URL', '');
+    const down = await add('down.docx', Buffer.from('PK\x03\x04\x00 another'));
+    await expect(call(a, 'read_file', { fileId: down.id })).rejects.toThrow('cannot be opened right now');
+  } finally {
+    vi.unstubAllEnvs();
+    server.close();
     await database.close();
   }
 });

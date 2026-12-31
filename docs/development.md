@@ -34,6 +34,9 @@ agent-swarm-ng/
 ├── computer-controller/
 │   ├── Dockerfile
 │   └── src/
+├── office-converter/
+│   ├── Dockerfile
+│   └── *.go
 ├── templates/
 │   └── default/
 │       ├── template.yaml
@@ -45,6 +48,7 @@ agent-swarm-ng/
 - **`frontend/`** — saved agent creation/chat with paginated history, Settings with API endpoints and ChatGPT subscription sign-in, and PWA setup. The dashboard reconnects to backend-owned runs after refresh; drafts clear, while new operator activity is durably archived with paged history. Only explicitly published agent messages enter chat. Open an agent's settings (Chat → right-click the agent → **Agent settings**) to configure [agent connections](agent-communication.md) and its [animated avatar](agent-avatars.md) in one centered, width-bounded scrolling pane, without section tabs. The visible **Channels → Swarm App** controls manage mutual connections; scroll down to adjust silhouette, color, eye shape and motion variation. Agents has a visible **+** to create an agent; each agent's settings hold its name and ranked models with fallbacks (**Model**, see [Agent models](agent-models.md)), computers, avatar and a Delete action. **Chat** holds human DMs and the **Chat with** selector for read-only agent-to-agent history, plus searchable chats, member-selected groups, Discord-style author grouping and persisted reactions; see [Chat and groups](chat-and-groups.md).
 - **`backend/`** — Pi SDK chat with channel-bound publication/history tools, read-only [Swarm Knowledge](swarm-knowledge.md) exploration, and Pi Web Access search/fetch tools, Prisma/SQLite migrations and history, endpoint preferences, and an OpenAPI contract. No implicit host file/shell access. Assigned-computer tools act only on a claimed guest desktop. Private working-session entries and operator activity persist separately from chat; interrupted runs do not replay. Includes 1.5-second message debounce and temporary-fork interruption triage for follow-ups. See [chat and storage](#pi-agents-and-channels) and [interruption assumptions](message-interruption.md).
 - **`computer-controller/`** — internal Docker-socket service for constrained computer lifecycle, owned volumes, filtered egress, bounded consent previews/input and an opt-in render-node grant. The API/backend has no socket mount.
+- **`office-converter/`** — turns Word and Excel files into text for `read_file`, closed off from everything ([Word and Excel files](agent-files.md#word-and-excel-files)). Go, standard library only; its tests (`go test ./...`) run in the image build, so no Go is needed on the host. A backend outside Compose has no converter and says so to agents.
 - **`templates/default/`** — Ubuntu GNOME image and standalone Compose configuration. The managed runtime boots GNOME/PipeWire, renders passive JPEG previews and serves interactive H.264 behind an isolated media relay.
 - **`docs/`** — [swarm vision](vision.md), development instructions, and reference material. The [local Kibo reference entry guide](references/kibo/README.md) provides pinned source, searchable indexes, and adaptation notes.
 
@@ -316,7 +320,7 @@ The Compose services always run their production builds: the backend's `start` (
 1. **Secrets:** `.env` from `.env.example` with `COMPUTER_CONTROLLER_TOKEN` set (Compose refuses to start without it). Provider keys, tokens and the database stay in `.local/` (mode 0700/0600), never in the repository.
 2. **Network:** publish only loopback and a private interface (Tailscale or a trusted LAN); never publish the dashboard's ports on a public interface. For a public domain, use a reverse proxy on the LAN or tailnet ([README](../README.md#reaching-it-from-a-public-domain)). Set `ALLOWED_HOSTS` if you browse by name.
 3. **Sign-in:** open the dashboard right after the first start and set the Admin password ([login](login.md)); until then anyone who reaches it can. Add your own addresses as trusted in Settings → Security so a lockdown cannot shut you out (`scripts/unlock.ts` lifts one from the host; [login](login.md#known-addresses-and-lockdown)).
-4. **Deploy:** `scripts/compose.sh <stack> build backend frontend computer-controller`, then `scripts/compose.sh <stack> up -d`. Accepted agent runs do not survive a backend restart (they stop with an incomplete status).
+4. **Deploy:** `scripts/compose.sh <stack> build backend frontend computer-controller office-converter`, then `scripts/compose.sh <stack> up -d`. Accepted agent runs do not survive a backend restart (they stop with an incomplete status).
 5. **Logs:** each service keeps at most 5 × 10 MB of Docker logs (`x-logging` in `compose.yaml`). Who did what is in Settings → Audit log, who reached the dashboard in Settings → Access log.
 6. **Backups:** the backend saves one consistent copy of the database a day in `.local/backups/database/` (the newest `DATABASE_BACKUPS`, default 7). Copy `.local/` (database backups, `files/`, secrets) and each computer's Keep folder off the machine; restore by stopping the backend, deleting any `.local/platform.db-wal` and `.local/platform.db-shm`, and putting a copy back as `.local/platform.db`.
 7. **Health:** `GET /api/health` (backend), the controller's `/health` and Caddy's admin API back the Compose health checks; `scripts/compose.sh <stack> ps` shows them.

@@ -47,6 +47,9 @@ it('pages text like the computer read tool and applies exact, unique, disjoint e
   const first = pageText(text);
   expect(first).toMatchObject({ offset: 1, lines: 200, totalLines: 450, nextOffset: 201, prevOffset: null });
   expect(pageText(text, 401)).toMatchObject({ lines: 50, nextOffset: null, prevOffset: 201, truncated: false });
+  // A full page ends at a whole line, and the next page goes on from there.
+  const wide = `${'x'.repeat(999)}\n`.repeat(120);
+  expect(pageText(wide)).toMatchObject({ lines: 50, partialLine: false, truncated: true, nextOffset: 51 });
   const long = pageText('é'.repeat(30_000));
   expect(long).toMatchObject({ partialLine: true, truncated: true, nextOffset: null });
   expect(Buffer.byteLength(long.text)).toBeLessThanOrEqual(50_000);

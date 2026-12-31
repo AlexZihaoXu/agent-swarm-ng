@@ -118,7 +118,7 @@ Uploads go in 32 MiB parts, under Cloudflare's 100 MB request limit.
 
 ## Operating it
 
-- **Update:** `git pull`, rebuild the images that changed (step 2 for computers), then `scripts/compose.sh tailnet-dual up -d --build`. A restart stops agent runs in progress (they end as incomplete); existing computers keep their image until you update them in their settings. When the `lxcfs` service is rebuilt, `free` and `top` fail in running computers for a few seconds until the controller restores them.
+- **Update:** `git pull`, rebuild the images that changed (step 2 for computers), then `scripts/compose.sh tailnet-dual up -d --build`. A restart stops agent runs in progress (they end as incomplete); existing computers keep their image until you update them in their settings. Word and Excel reading is a small service of its own that can be updated alone or left out ([office converter](docs/agent-files.md#word-and-excel-files)). When the `lxcfs` service is rebuilt, `free` and `top` fail in running computers for a few seconds until the controller restores them.
 - **Data:** everything lives in `.local/` (the database, chat files, provider credentials and bot tokens, mode 0700). The backend keeps a daily copy of the database in `.local/backups/database/`; copy `.local/` off the machine regularly.
 - **Computer storage:** each computer keeps its files in a **Keep** folder (code, settings, what it installs; it survives rebuilds) and a **Cache** folder (safe to clear). By default both are Docker volumes. To use a disk of your choice, create and mark the folders on the host, then pick them in **Settings → Computer storage**:
 
