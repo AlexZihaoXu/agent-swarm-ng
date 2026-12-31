@@ -308,7 +308,7 @@ function StateRow({
             sideOffset={4}
             collisionPadding={16}
             aria-label={`Colour of ${state.name}`}
-            className="z-50 w-64 origin-[var(--radix-popover-content-transform-origin)] rounded-lg border border-border bg-background p-3 ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+            className="z-50 w-64 origin-[var(--radix-popover-content-transform-origin)] rounded-lg border border-border bg-popover p-3 ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
           >
             <ColorSwatches
               label={`Colour of ${state.name}`}
@@ -349,7 +349,7 @@ function StateRow({
           aria-label={`Delete ${state.name}`}
           title={deletable ? `Delete ${state.name}` : 'The board keeps at least one state of this category'}
           disabled={busy || !deletable}
-          className="size-10 p-0 text-muted-foreground hover:text-red-400"
+          className="size-10 p-0 text-muted-foreground hover:text-destructive"
           onClick={onDelete}
         >
           <TrashIcon />

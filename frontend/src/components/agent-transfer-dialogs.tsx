@@ -73,7 +73,7 @@ export function ExportAgentDialog({
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
+            <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-warning/40 bg-warning/5 p-3">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <label htmlFor={`${id}-discordToken`} className="text-sm font-medium">
                   Discord bot token
@@ -213,7 +213,7 @@ export function ImportAgentDialog({
             )}
           </button>
           {error && (
-            <p role="alert" className="mt-3 text-sm text-red-400">
+            <p role="alert" className="mt-3 text-sm text-destructive">
               {error}
             </p>
           )}

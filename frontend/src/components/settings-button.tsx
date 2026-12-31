@@ -27,7 +27,7 @@ export function SettingsButton({
         onOpen();
       }}
       className={cn(
-        'group ao-raised flex size-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-muted/60 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-[current=page]:bg-background aria-[current=page]:text-foreground',
+        'group ao-raised flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-sidebar-active hover:text-foreground legacy:border legacy:border-border legacy:bg-muted/60 legacy:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-[current=page]:bg-sidebar-active legacy:aria-[current=page]:bg-background aria-[current=page]:text-foreground',
         className,
       )}
     >

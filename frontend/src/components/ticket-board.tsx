@@ -84,7 +84,7 @@ function useReducedMotion() {
 
 export function Working() {
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-teal-300">
+    <span className="inline-flex items-center gap-1 text-[11px] text-live">
       <span aria-hidden="true" className="size-1.5 rounded-full bg-teal-300 motion-safe:animate-pulse" />
       working
     </span>
@@ -113,7 +113,7 @@ export function BoardMarks({ ticket, today }: { ticket: TicketSummary; today: st
       {ticket.blocked && (
         <span
           title="An open ticket blocks it"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-400/40 bg-red-400/10 px-1.5 text-[11px] font-medium text-red-300"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
         >
           <svg
             aria-hidden="true"
@@ -134,7 +134,7 @@ export function BoardMarks({ ticket, today }: { ticket: TicketSummary; today: st
           title={`${done} of ${total} sub-issues done`}
           className={cn(
             'inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground',
-            done === total && 'text-emerald-300',
+            done === total && 'text-success',
           )}
         >
           <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3 -rotate-90">
@@ -158,8 +158,8 @@ export function BoardMarks({ ticket, today }: { ticket: TicketSummary; today: st
           title={`Due ${ticket.due}${due === 'overdue' ? ' (overdue)' : ''}`}
           className={cn(
             'inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground',
-            due === 'today' && 'text-amber-300',
-            due === 'overdue' && 'font-medium text-red-300',
+            due === 'today' && 'text-warning',
+            due === 'overdue' && 'font-medium text-destructive',
           )}
         >
           <span className="sr-only">{due === 'overdue' ? 'Overdue, was due' : 'Due'} </span>
@@ -489,7 +489,7 @@ export function Board({
       {error && (
         <p
           role="alert"
-          className="mx-4 mt-3 flex items-start gap-3 rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-300 motion-safe:animate-[view-in_200ms_ease-out] md:mx-6"
+          className="mx-4 mt-3 flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive motion-safe:animate-[view-in_200ms_ease-out] md:mx-6"
         >
           <span className="flex-1">{error}</span>
           <button type="button" className="cursor-pointer text-xs underline" onClick={() => setError('')}>

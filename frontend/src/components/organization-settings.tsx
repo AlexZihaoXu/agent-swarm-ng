@@ -8,7 +8,7 @@ import { useOrganizations, type Organization } from '@/lib/organizations';
 
 // Shared with the Organization tab (organization-page.tsx), which edits the one in view.
 export const organizationField =
-  'h-11 min-w-0 flex-1 rounded-lg border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-9 sm:text-sm';
+  'h-11 min-w-0 flex-1 rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-9 sm:text-sm';
 export const describeOrganization = (org: Organization) =>
   `${org.agents} agent${org.agents === 1 ? '' : 's'} · ${org.computers} computer${org.computers === 1 ? '' : 's'} · ${org.groups} group${org.groups === 1 ? '' : 's'}`;
 const failure = (error: unknown, fallback: string) =>
@@ -166,7 +166,7 @@ export function OrganizationSettings({ card }: { card: string }) {
                   size="sm"
                   disabled={busy || Boolean(blocked)}
                   title={blocked}
-                  className="min-h-11 text-red-400 sm:min-h-0"
+                  className="min-h-11 text-destructive sm:min-h-0"
                   onClick={() => setDeleting(org)}
                 >
                   Delete

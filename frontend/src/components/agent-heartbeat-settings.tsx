@@ -13,7 +13,7 @@ const draftOf = (agent: RealAgent): Beat => {
   return { enabled, minutes: String(minutes), from, to, checklist };
 };
 const fieldClass =
-  'h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
+  'h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
 
 /**
  * Agent settings → Heartbeat: a periodic wake-up. The agent reads freely in a branch; its first change makes it a real
@@ -85,7 +85,7 @@ export function AgentHeartbeatSettings({
           makes it a normal turn. Use Save changes at the bottom.
         </p>
       </div>
-      <div className="space-y-4 rounded-lg border border-border bg-sidebar/30 ao-card p-4">
+      <div className="space-y-4 rounded-lg border border-border bg-card ao-card p-4">
         <div className="flex items-center justify-between gap-4">
           <label htmlFor={`${id}-on`} className="cursor-pointer text-sm font-medium">
             Wake up periodically
@@ -136,12 +136,12 @@ export function AgentHeartbeatSettings({
               rows={4}
               onChange={event => change({ checklist: event.target.value })}
               placeholder="For example: Check the nightly build on Desk. Tell me if a pull request needs review."
-              className="w-full resize-y rounded-lg border border-border bg-sidebar px-3 py-2 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="w-full resize-y rounded-lg border border-input bg-field px-3 py-2 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
           </div>
         </fieldset>
         {problem && (
-          <p role="alert" className="text-xs text-red-400">
+          <p role="alert" className="text-xs text-destructive">
             {problem}
           </p>
         )}

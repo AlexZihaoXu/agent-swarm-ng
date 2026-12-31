@@ -261,7 +261,7 @@ export function TicketsPanel({
         </p>
       )}
       {board.isError && !board.data && (
-        <p role="alert" className="px-4 py-3 text-sm text-red-400 md:px-6">
+        <p role="alert" className="px-4 py-3 text-sm text-destructive md:px-6">
           {board.error.message}{' '}
           <button type="button" className="cursor-pointer underline" onClick={() => void board.refetch()}>
             Retry
@@ -334,7 +334,7 @@ function List({
               <section
                 key={state.id}
                 aria-label={state.name}
-                className="overflow-hidden rounded-lg border border-border bg-sidebar/30 ao-card"
+                className="overflow-hidden rounded-lg border border-border bg-card ao-card"
               >
                 <h3 className="flex items-center gap-2 bg-foreground/5 px-3 py-2 text-sm font-semibold">
                   <StateDot color={state.color} />

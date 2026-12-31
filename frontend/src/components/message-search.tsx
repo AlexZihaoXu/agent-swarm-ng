@@ -124,7 +124,7 @@ export function ConversationMoreMenu({
             event.preventDefault();
             action(trigger.current);
           }}
-          className="z-50 w-52 rounded-lg border border-border bg-background p-1 text-sm ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="z-50 w-52 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
         >
           <DropdownMenu.Item className={item} onSelect={() => (chosen.current = onSearch)}>
             <SearchIcon className="size-4 text-muted-foreground" />
@@ -547,7 +547,7 @@ export function MessageSearchPanel({
                 <div
                   // Choosing with the mouse must not blur the field (which would close this list first).
                   onMouseDown={event => event.preventDefault()}
-                  className="context-menu-content absolute inset-x-0 top-full z-10 mt-1 rounded-lg border border-border bg-background ao-top shadow-lg"
+                  className="context-menu-content absolute inset-x-0 top-full z-10 mt-1 rounded-lg border border-border bg-popover ao-top shadow-lg"
                   data-state="open"
                 >
                   {suggestionList}
@@ -734,7 +734,7 @@ function ResultCard({
               {snippet.clippedStart && '…'}
               {highlightParts(snippet.text, snippet.ranges).map((part, index) =>
                 part.match ? (
-                  <mark key={index} className="rounded-sm bg-amber-300/25 px-0.5 text-foreground">
+                  <mark key={index} className="rounded-sm bg-warning/25 px-0.5 text-foreground">
                     {part.text}
                   </mark>
                 ) : (

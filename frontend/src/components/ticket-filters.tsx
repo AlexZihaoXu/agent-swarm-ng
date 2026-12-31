@@ -142,7 +142,7 @@ export function TicketToolbar({
             sideOffset={6}
             collisionPadding={16}
             aria-label="Filter tickets"
-            className="z-50 max-h-[min(32rem,calc(100dvh-8rem))] w-[calc(100vw-2rem)] origin-[var(--radix-popover-content-transform-origin)] space-y-4 overflow-y-auto rounded-lg border border-border bg-background p-4 ao-top shadow-lg sm:w-96 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+            className="z-50 max-h-[min(32rem,calc(100dvh-8rem))] w-[calc(100vw-2rem)] origin-[var(--radix-popover-content-transform-origin)] space-y-4 overflow-y-auto rounded-lg border border-border bg-popover p-4 ao-top shadow-lg sm:w-96 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
           >
             <h4 className="text-sm font-semibold">Filter tickets</h4>
             <Facet label="Status">

@@ -118,7 +118,7 @@ export function DiscordChannelList({
                         {label(channel)}
                         {channel.kind === 'forum' && <span className="text-xs text-muted-foreground"> · forum</span>}
                         {channel.paused && (
-                          <span className="text-xs text-amber-400"> · paused: only bots spoke lately</span>
+                          <span className="text-xs text-warning"> · paused: only bots spoke lately</span>
                         )}
                       </span>
                       {channel.kind !== 'thread' && (

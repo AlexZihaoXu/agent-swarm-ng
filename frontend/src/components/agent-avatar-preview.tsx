@@ -143,7 +143,7 @@ export function AgentAvatarPreview({
               {state === 'idle' ? 'Ready to chat' : state === 'working' ? 'Agent is working…' : 'Agent is typing…'}
             </p>
             {/* How it reads where it is actually used: a sidebar row. */}
-            <div className="mt-2 flex items-center gap-2 rounded-md bg-sidebar/60 px-2 py-1.5">
+            <div className="mt-2 flex items-center gap-2 rounded-md bg-card px-2 py-1.5">
               <AvatarSample value={value} state={state} size={32} animated={animated} look={look} />
               <span className="min-w-0">
                 <span className="block truncate text-xs font-medium">{name.trim() || 'Your agent'}</span>
@@ -360,7 +360,7 @@ export function AgentAvatarPreview({
   );
   if (pinned) return <div data-slot="avatar-editor">{content}</div>;
   return (
-    <section className="rounded-lg border border-border bg-sidebar/30 ao-card p-3">
+    <section className="rounded-lg border border-border bg-card ao-card p-3">
       {collapsible && (
         <button
           type="button"

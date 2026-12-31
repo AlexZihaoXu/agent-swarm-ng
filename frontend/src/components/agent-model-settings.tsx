@@ -35,7 +35,7 @@ const memoryOf = (agent: RealAgent) =>
   >;
 
 const fieldClass =
-  'h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
+  'h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
 
 /**
  * Name and ranked models of an existing agent (fallback models, docs/agent-models.md). Identity, history and private
@@ -149,7 +149,7 @@ export function AgentModelSettings({
           them. Its history and memory stay. Changes wait until it is not responding. Use Save changes at the bottom.
         </p>
       </div>
-      <div className="space-y-4 rounded-lg border border-border bg-sidebar/30 ao-card p-4">
+      <div className="space-y-4 rounded-lg border border-border bg-card ao-card p-4">
         <fieldset disabled={busy} className="min-w-0 space-y-4">
           <div className="space-y-2">
             <label htmlFor={`${id}-name`} className="block text-sm font-medium">
@@ -226,7 +226,7 @@ export function AgentModelSettings({
             ))}
           </div>
           {memoryInvalid && (
-            <p role="alert" className="text-xs text-red-400">
+            <p role="alert" className="text-xs text-destructive">
               {memoryInvalid.label.replace(/ \(.*\)$/, '')} must be a whole number from {memoryInvalid.min} to{' '}
               {memoryInvalid.max}.
             </p>

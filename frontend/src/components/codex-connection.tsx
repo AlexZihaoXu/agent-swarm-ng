@@ -194,7 +194,7 @@ function AccountCard({
             readOnly
             value={account.login.userCode}
             onFocus={event => event.target.select()}
-            className="ao-inset h-10 w-full rounded-lg border border-border bg-sidebar px-3 font-mono text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="ao-inset h-10 w-full rounded-lg border border-input bg-field px-3 font-mono text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
           <a
             href="https://auth.openai.com/codex/device"

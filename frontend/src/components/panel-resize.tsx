@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 type Bounds = { min: number; max: number; initial: number };
 /** The Chat and Agents lists share one width; the activity panel has its own. */
-export const SIDEBAR_WIDTH: Bounds = { min: 224, max: 480, initial: 288 };
+export const SIDEBAR_WIDTH: Bounds = { min: 224, max: 480, initial: 272 };
 export const ACTIVITY_WIDTH: Bounds = { min: 320, max: 760, initial: 384 };
 
 /** A side panel's width, remembered in this browser (a convenience: none stored still works). */

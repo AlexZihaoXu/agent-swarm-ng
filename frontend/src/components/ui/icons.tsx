@@ -58,6 +58,17 @@ export const GearIcon = (props: ComponentProps<'svg'>) => (
     <circle cx="12" cy="12" r="3" />
   </Icon>
 );
+export const SidebarIcon = (props: ComponentProps<'svg'>) => (
+  <Icon {...props}>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M9 3v18" />
+  </Icon>
+);
+export const SignOutIcon = (props: ComponentProps<'svg'>) => (
+  <Icon {...props}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+  </Icon>
+);
 export const BookIcon = (props: ComponentProps<'svg'>) => (
   <Icon {...props}>
     <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />

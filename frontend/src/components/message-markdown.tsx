@@ -70,7 +70,7 @@ function CodeBlock({ code, language, children }: { code: string; language: strin
     timer.current = setTimeout(() => setCopy('idle'), 2000);
   }
   return (
-    <div className="message-code overflow-hidden rounded-lg border border-border bg-sidebar text-foreground">
+    <div className="message-code overflow-hidden rounded-lg border border-border bg-code text-foreground">
       <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-3 py-1">
         <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{language || 'text'}</span>
         <Button

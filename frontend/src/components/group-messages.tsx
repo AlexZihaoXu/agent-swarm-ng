@@ -73,7 +73,7 @@ export function GroupMessages<M extends ShownMessage>({
         const textClass = cn(
           'w-fit max-w-full min-w-0 whitespace-pre-wrap text-sm leading-5 [overflow-wrap:anywhere]',
           human
-            ? 'ao-raised rounded-2xl bg-primary px-3.5 py-2 text-primary-foreground'
+            ? 'ao-raised rounded-2xl bg-bubble-own px-3.5 py-2 text-bubble-own-foreground'
             : // Phones show it as a bubble; wider screens as plain lines.
               'max-md:ao-raised rounded-2xl bg-foreground/[0.07] px-3.5 py-2 md:rounded-md md:bg-transparent md:px-0 md:py-0.5',
         );

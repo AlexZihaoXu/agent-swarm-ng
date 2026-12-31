@@ -14,7 +14,7 @@ const ChatVideoPlayer = lazy(() => import('@/components/chat-video-player'));
 const PREVIEW_LINES = 12;
 const EXPANDED_LINES = 400;
 const linkClass =
-  'min-w-0 truncate font-medium text-sky-400 underline-offset-2 outline-none hover:underline focus-visible:underline';
+  'min-w-0 truncate font-medium text-info underline-offset-2 outline-none hover:underline focus-visible:underline';
 
 /** Names the file and saves it when clicked (the browser never renders a downloaded file). */
 function DownloadLink({ file, className }: { file: ChatFile; className?: string }) {
@@ -34,7 +34,7 @@ function DownloadLink({ file, className }: { file: ChatFile; className?: string 
 function DeletedFile({ file }: { file: ChatFile }) {
   const when = file.deleted?.at ? new Date(file.deleted.at) : null;
   return (
-    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-lg border border-dashed border-border bg-sidebar/40 px-3 py-2 text-muted-foreground">
+    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-lg border border-dashed border-border bg-card px-3 py-2 text-muted-foreground">
       <FileIcon className="size-7 shrink-0 opacity-60" />
       <span className="min-w-0">
         <span className="block truncate text-sm line-through" title={file.name}>
@@ -57,7 +57,7 @@ function DeletedFile({ file }: { file: ChatFile }) {
 /** Any other file: an icon, the name as a download link, and its size. */
 function GenericFile({ file }: { file: ChatFile }) {
   return (
-    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-lg border border-border bg-sidebar px-3 py-2">
+    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-lg border border-input bg-field px-3 py-2">
       <FileIcon className="size-7 shrink-0 text-muted-foreground" />
       <span className="flex min-w-0 flex-col">
         <DownloadLink file={file} className="text-sm" />
@@ -114,14 +114,14 @@ function TextFile({ file }: { file: ChatFile }) {
   const highlighted = useHighlighted(text, file.name);
   const more = preview.data && (preview.data.nextOffset !== null || preview.data.previewLimited);
   return (
-    <div className="message-code w-full min-w-0 overflow-hidden rounded-lg border border-border bg-sidebar text-foreground">
+    <div className="message-code w-full min-w-0 overflow-hidden rounded-lg border border-border bg-code text-foreground">
       <div className="flex min-w-0 items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5">
         <FileIcon />
         <DownloadLink file={file} className="text-xs" />
         {file.scratch ? (
           <span
             title={`Live from the scratchpad (${file.scratch.path}): updates as ${file.uploader.name} edits it`}
-            className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-px text-[10px] font-medium text-emerald-400"
+            className="shrink-0 rounded-full bg-success/15 px-1.5 py-px text-[10px] font-medium text-success"
           >
             Live
           </span>
@@ -148,7 +148,7 @@ function TextFile({ file }: { file: ChatFile }) {
         )}
       </div>
       {preview.isError ? (
-        <p role="alert" className="px-3 py-2 text-xs text-red-400">
+        <p role="alert" className="px-3 py-2 text-xs text-destructive">
           {preview.error.message}
         </p>
       ) : (

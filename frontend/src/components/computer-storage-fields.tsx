@@ -172,7 +172,7 @@ export function ComputerStorageFields({
           </Button>
         </div>
         {invalid && (
-          <p role="alert" className="text-xs text-red-400">
+          <p role="alert" className="text-xs text-destructive">
             Use an absolute path such as /var/lib/postgresql.
           </p>
         )}
@@ -212,7 +212,7 @@ function LastStart({ status }: { status: string }) {
       <p className="text-xs text-muted-foreground">Reinstalling what it installed and running its startup scripts…</p>
     );
   return (
-    <p role="status" className="text-xs text-amber-300">
+    <p role="status" className="text-xs text-warning">
       Its last start had problems{problems ? `: ${problems}` : ''}. Details are in /keep/boot.log on the computer.
     </p>
   );

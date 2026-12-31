@@ -60,7 +60,7 @@ export function EmojiSearch({ onSelect, compact = false }: { onSelect: (emoji: s
       <ScrollArea label="Emoji results" style={{ height }} viewportClassName="pr-3">
         <div role="group" aria-label="Emoji choices">
           {error ? (
-            <p role="alert" className="px-2 py-3 text-xs text-red-400">
+            <p role="alert" className="px-2 py-3 text-xs text-destructive">
               Could not load emoji choices.
             </p>
           ) : !catalog ? (

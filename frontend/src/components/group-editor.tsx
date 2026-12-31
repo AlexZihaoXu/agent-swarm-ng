@@ -234,7 +234,7 @@ export function GroupEditor({
               </PickerGroup>
             </PickerDialog>
             {error && (
-              <p role="alert" className="text-sm text-red-400">
+              <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -255,7 +255,7 @@ export function GroupEditor({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-11 w-full border-red-500/50 text-red-400 hover:bg-red-500/10"
+                className="min-h-11 w-full border-destructive/50 text-destructive hover:bg-destructive/10"
                 disabled={saving}
                 onClick={() => {
                   if (controlledOpen === undefined) setOpen(false);

@@ -5,6 +5,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { themeBoot } from './theme-boot-plugin';
 
 const desktopPath = /^\/computers\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/desktop(?:\/|$)/;
 
@@ -28,6 +29,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    themeBoot(),
     VitePWA({
       registerType: 'prompt',
       // Registered by src/lib/pwa.ts (an import, not an inline script: the CSP allows only 'self' scripts).
@@ -42,8 +44,8 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        theme_color: '#151515',
-        background_color: '#242424',
+        theme_color: '#191919',
+        background_color: '#191919',
         icons: [
           { src: `/icon-192.png${ICONS}`, sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: `/icon-512.png${ICONS}`, sizes: '512x512', type: 'image/png', purpose: 'any' },

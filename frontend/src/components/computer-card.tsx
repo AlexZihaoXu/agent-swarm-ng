@@ -302,7 +302,7 @@ export function ComputerCard({
           {computer.outdated && !restarting && (
             <span
               title="A newer computer image exists: Settings → Update to the latest computer image"
-              className="shrink-0 rounded-full bg-sky-500/15 px-1.5 py-px text-[10px] font-medium text-sky-300"
+              className="shrink-0 rounded-full bg-info/15 px-1.5 py-px text-[10px] font-medium text-info"
             >
               Update available
             </span>
@@ -310,7 +310,7 @@ export function ComputerCard({
           {computer.resourceViewStale && (
             <span
               title="Its own memory and CPU figures (free, top) could not be restored after the LXCFS service restarted: restart this computer to refresh them"
-              className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-medium text-amber-300"
+              className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-warning"
             >
               Restart to refresh
             </span>
@@ -335,7 +335,7 @@ export function ComputerCard({
         {failure && (
           <div
             role="alert"
-            className="restart-note flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1.5 text-xs text-red-300"
+            className="restart-note flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-xs text-destructive"
           >
             <span className="min-w-0 flex-1 break-words">{failure.message ?? 'The restart failed.'}</span>
             {onDismissFailure && (
@@ -344,7 +344,7 @@ export function ComputerCard({
                 aria-label={`Dismiss the failed restart of ${computer.name}`}
                 title="Dismiss"
                 onClick={onDismissFailure}
-                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-red-300 outline-none hover:bg-red-500/15 focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-destructive outline-none hover:bg-destructive/15 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 ×
               </button>

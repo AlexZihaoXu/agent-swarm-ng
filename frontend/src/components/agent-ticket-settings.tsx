@@ -75,7 +75,7 @@ export function AgentTicketSettings({
           .
         </p>
       </div>
-      <div className="rounded-lg border border-border bg-sidebar/30 ao-card">
+      <div className="rounded-lg border border-border bg-card ao-card">
         <ul className="divide-y divide-border">
           {TOOLS.map(tool => (
             <li key={tool.name} className="flex items-center gap-3 p-3">
@@ -89,7 +89,7 @@ export function AgentTicketSettings({
                 title={tool.access === 'r' ? 'Reads only' : 'Changes something'}
                 className={cn(
                   'rounded-md border px-1.5 py-0.5 font-mono text-[11px]',
-                  tool.access === 'r' ? 'border-sky-500/40 text-sky-300' : 'border-orange-500/40 text-orange-300',
+                  tool.access === 'r' ? 'border-info/40 text-info' : 'border-warning/40 text-warning',
                 )}
               >
                 {tool.access}

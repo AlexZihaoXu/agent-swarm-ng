@@ -35,7 +35,7 @@ export function Switch({
       <span
         aria-hidden="true"
         className={cn(
-          'block size-5 rounded-full bg-background shadow transition-transform duration-150 motion-reduce:transition-none',
+          'block size-5 rounded-full bg-white shadow legacy:bg-background transition-transform duration-150 motion-reduce:transition-none',
           checked ? 'translate-x-5' : 'translate-x-0.5',
         )}
       />

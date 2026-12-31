@@ -12,7 +12,7 @@ import { useModelSelection } from '@/use-model-selection';
 import { OrganizationField, useCreateOrganization } from '@/components/organization-fields';
 
 const fieldClass =
-  'h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
+  'h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
 
 export function CreateAgentForm({ onCreated }: { onCreated: (agent: RealAgent) => void }) {
   const id = useId();

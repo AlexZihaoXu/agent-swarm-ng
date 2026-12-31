@@ -211,9 +211,9 @@ function ActivityScreenshot({ agentId, entry }: { agentId: string; entry: Activi
 }
 
 const statusBadge = {
-  running: ['Running', 'text-teal-300 bg-teal-400/10'],
+  running: ['Running', 'text-live bg-live/10'],
   done: ['Done', 'text-muted-foreground bg-foreground/[0.06]'],
-  error: ['Error', 'text-red-300 bg-red-500/10'],
+  error: ['Error', 'text-destructive bg-destructive/10'],
 } as const;
 
 function Step({
@@ -306,10 +306,10 @@ function Step({
     // AI Elements "Chain of Thought" step: icon, short label, a one-line preview; full text on demand.
     <Disclosure
       kind={entry.kind}
-      className={cn(step.type === 'error' && 'text-red-300')}
+      className={cn(step.type === 'error' && 'text-destructive')}
       summary={
         <>
-          <Glyph name={step.type} className={step.type === 'error' ? 'text-red-400' : 'text-muted-foreground'} />
+          <Glyph name={step.type} className={step.type === 'error' ? 'text-destructive' : 'text-muted-foreground'} />
           <span className="shrink-0 font-medium">{titles[step.type]}</span>
           <span className="min-w-0 truncate text-muted-foreground">{preview}</span>
         </>
@@ -575,7 +575,7 @@ export function AgentActivityPanel({
                       side="bottom"
                       align="start"
                       sideOffset={6}
-                      className="context-menu-content z-[60] max-w-72 rounded-lg border border-border bg-background p-3 text-xs leading-relaxed text-muted-foreground ao-top shadow-lg"
+                      className="context-menu-content z-[60] max-w-72 rounded-lg border border-border bg-popover p-3 text-xs leading-relaxed text-muted-foreground ao-top shadow-lg"
                     >
                       Saved runtime history for operators; none of it is sent to chat. Reasoning appears only when the
                       model provides it, and credentials and hidden provider data are never stored here.
@@ -683,11 +683,11 @@ export function AgentActivityPanel({
                   <section
                     role="status"
                     aria-label="Background compaction"
-                    className="card-enter rounded-xl border border-violet-400/30 bg-violet-400/5 p-3"
+                    className="card-enter rounded-xl border border-violet/30 bg-violet/5 p-3"
                   >
                     <div className="flex min-w-0 items-center gap-2 text-xs">
                       {compaction === 'sleeping' ? (
-                        <span aria-hidden="true" className="shrink-0 font-semibold text-violet-300">
+                        <span aria-hidden="true" className="shrink-0 font-semibold text-violet">
                           zzz
                         </span>
                       ) : (

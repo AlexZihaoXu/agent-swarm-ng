@@ -90,7 +90,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
         {state?.lockdown && (
           <div
             role="alert"
-            className="space-y-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300"
+            className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
           >
             <p>
               <b>Sign-in is locked down</b> since {new Date(state.lockdown.since).toLocaleString()} after{' '}

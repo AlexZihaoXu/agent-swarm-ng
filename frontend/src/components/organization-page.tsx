@@ -207,7 +207,7 @@ function OrganizationSections({
             variant="outline"
             size="sm"
             disabled={Boolean(blocked)}
-            className="min-h-11 text-red-400 sm:min-h-0"
+            className="min-h-11 text-destructive sm:min-h-0"
             onClick={() => setDeleting(true)}
           >
             Delete {organization.name}

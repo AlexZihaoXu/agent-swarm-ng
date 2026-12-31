@@ -171,7 +171,7 @@ export function FloatingChat({
             data-floating-window
             data-floating-chat={agent.id}
             data-focused={layer.focused ? '' : undefined}
-            className={`fixed flex flex-col overflow-hidden rounded-xl border bg-background transition-[border-color,box-shadow] duration-200 ${layer.focused ? 'border-white/15 shadow-2xl shadow-black/60' : 'border-white/[0.08] ao-top shadow-lg shadow-black/40'}`}
+            className={`fixed flex flex-col overflow-hidden rounded-xl border bg-popover transition-[border-color,box-shadow] duration-200 ${layer.focused ? 'border-white/15 shadow-2xl shadow-black/60' : 'border-white/[0.08] ao-top shadow-lg shadow-black/40'}`}
             onPointerDownCapture={() => raiseWindow(windowId)}
             style={{
               left: box.x,

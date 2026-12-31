@@ -61,7 +61,7 @@ export function DeleteAgentForm({
         disabled={busy}
         {...noAutofill}
         spellCheck={false}
-        className="mt-2 ao-inset h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10"
+        className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10"
       />
       {error && (
         <p role="alert" className="mt-4 text-sm">
@@ -77,7 +77,7 @@ export function DeleteAgentForm({
         <Button
           type="submit"
           variant="outline"
-          className="min-h-11 border-red-500/50 text-red-400 hover:bg-red-500/10 sm:min-h-0"
+          className="min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0"
           size="sm"
           disabled={busy || confirmation !== agent.name}
         >

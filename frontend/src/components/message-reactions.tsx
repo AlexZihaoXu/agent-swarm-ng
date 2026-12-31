@@ -209,7 +209,7 @@ export function MessageReactions({
               if (pickerOpen || replyChosen.current) event.preventDefault();
               replyChosen.current = false;
             }}
-            className="context-menu-content phone-menu-targets z-50 max-h-[calc(100dvh-16px)] min-w-52 max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-border bg-background p-1 ao-top shadow-lg sm:max-h-none sm:overflow-visible"
+            className="context-menu-content phone-menu-targets z-50 max-h-[calc(100dvh-16px)] min-w-52 max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-border bg-popover p-1 ao-top shadow-lg sm:max-h-none sm:overflow-visible"
           >
             {/* Your recent reactions first, then the common ones (👍 ❤️ 😂 🎉 👀 ✅): never an empty row. */}
             <div role="group" aria-label="Quick reactions" className="flex flex-wrap gap-0.5 px-1 py-1">
@@ -271,7 +271,7 @@ export function MessageReactions({
               <ContextMenu.Portal>
                 <ContextMenu.SubContent
                   sideOffset={4}
-                  className="context-menu-content z-[60] rounded-lg border border-border bg-background ao-top shadow-lg"
+                  className="context-menu-content z-[60] rounded-lg border border-border bg-popover ao-top shadow-lg"
                 >
                   <EmojiSearch
                     onSelect={emoji => {
@@ -347,7 +347,7 @@ export function MessageReactions({
                 align="start"
                 sideOffset={4}
                 collisionPadding={12}
-                className="z-[60] rounded-lg border border-border bg-background ao-top shadow-lg origin-[var(--radix-popover-content-transform-origin)] motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+                className="z-[60] rounded-lg border border-border bg-popover ao-top shadow-lg origin-[var(--radix-popover-content-transform-origin)] motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
               >
                 <EmojiSearch
                   onSelect={emoji => {
@@ -361,7 +361,7 @@ export function MessageReactions({
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-1 text-xs text-red-400">
+        <p role="alert" className="mt-1 text-xs text-destructive">
           {error}
         </p>
       )}

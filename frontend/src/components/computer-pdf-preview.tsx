@@ -65,7 +65,7 @@ export default function ComputerPdfPreview({ src, name }: { src: string; name: s
   return (
     <div ref={frame} aria-label={`PDF: ${name}`} className="min-w-0 space-y-3">
       {error ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : !document ? (

@@ -32,7 +32,7 @@ const home = '/home/agent';
 const REFRESH_MS = 4000;
 const REFRESH_LARGE_MS = 15_000;
 const inputClass =
-  'h-10 min-w-0 rounded-md border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
+  'h-10 min-w-0 rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 function modified(time: number | null) {
   return time === null ? '—' : new Date(time).toLocaleDateString();
 }
@@ -344,7 +344,7 @@ export function ComputerFileBrowser({
                       </p>
                     )}
                     {!media && preview.isError && (
-                      <p role="alert" className="text-sm text-red-400">
+                      <p role="alert" className="text-sm text-destructive">
                         {preview.error.message}{' '}
                         <button
                           type="button"
@@ -384,7 +384,7 @@ export function ComputerFileBrowser({
                       </p>
                     )}
                     {listing.isLoadingError && (
-                      <p role="alert" className="text-sm text-red-400">
+                      <p role="alert" className="text-sm text-destructive">
                         {listing.error.message}{' '}
                         <button
                           type="button"
@@ -514,7 +514,7 @@ export function ComputerFileBrowser({
           <footer className="flex min-w-0 shrink-0 flex-wrap items-center gap-3 border-t border-border px-3 py-3 sm:px-5">
             <div className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground [overflow-wrap:anywhere]">
               {downloadError && (
-                <p role="alert" className="mb-1 text-red-400">
+                <p role="alert" className="mb-1 text-destructive">
                   {downloadError}
                 </p>
               )}

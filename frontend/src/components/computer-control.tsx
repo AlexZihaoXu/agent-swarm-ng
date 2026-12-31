@@ -193,7 +193,7 @@ export function ComputerControl({
             role="status"
             title={recording.map(item => `${item.agent.name}: ${item.sources.join(', ')}`).join('\n')}
             aria-label={`Recording: ${recording.map(item => `${item.agent.name} (${item.sources.join(', ')})`).join(', ')}`}
-            className="flex items-center gap-1.5 rounded-full bg-red-500/15 px-2 py-0.5 font-medium text-red-300"
+            className="flex items-center gap-1.5 rounded-full bg-destructive/15 px-2 py-0.5 font-medium text-destructive"
           >
             <span aria-hidden="true" className="size-2 rounded-full bg-red-500 motion-safe:animate-pulse" />
             Recording · {recording.map(item => item.agent.name).join(', ')}

@@ -228,7 +228,7 @@ export function EditAgentForm({
                 <h3 className="text-lg font-semibold">Channels</h3>
                 <p className="mt-1 text-sm text-muted-foreground">Manage this agent's communication permissions.</p>
               </div>
-              <div className="rounded-lg border border-border bg-sidebar/30 ao-card p-4">
+              <div className="rounded-lg border border-border bg-card ao-card p-4">
                 <AgentChannelSettings
                   agentId={agent.id}
                   screen={route.channelScreen ?? 'channels'}
@@ -379,7 +379,7 @@ export function EditAgentForm({
                     Agents, computers and group chats in different organizations are kept apart.
                   </p>
                 </div>
-                <div className="rounded-lg border border-border bg-sidebar/30 ao-card p-4">
+                <div className="rounded-lg border border-border bg-card ao-card p-4">
                   <MoveToOrganization
                     kind="agent"
                     id={agent.id}
@@ -422,7 +422,7 @@ export function EditAgentForm({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 border-red-500/50 text-red-400 hover:bg-red-500/10 sm:min-h-0"
+                className="min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0"
                 onClick={() => onNavigate(`${agentPath(agent.id)}/delete`)}
               >
                 Delete {agent.name}…

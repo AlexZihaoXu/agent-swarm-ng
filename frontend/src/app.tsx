@@ -1,4 +1,10 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
+import { useAppearance } from '@/lib/appearance';
+import { useAppSidebar } from '@/lib/app-sidebar';
+import { AccountMenu } from '@/components/account-menu';
+import { PanelResizeHandle } from '@/components/panel-resize';
+import { SidebarIcon } from '@/components/ui/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { computersQuery } from '@/lib/computers-query';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -576,8 +582,13 @@ export function App() {
   useEffect(() => {
     void loadHistory(agent);
   }, [agent.id]);
+  // The sidebar (docs/appearance.md#layout). Legacy has the header across the top instead; phones the bar at the bottom.
+  const { legacy } = useAppearance();
+  const sidebar = useAppSidebar();
+  const [sidebarSlot, setSidebarSlot] = useState<HTMLElement | null>(null);
+  const beside = !legacy && !isPhone;
   const tabList = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState({ left: 0, width: 0, shown: true });
+  const [indicator, setIndicator] = useState({ left: 0, top: 0, width: 0, height: 0, shown: true });
   useLayoutEffect(() => {
     const list = tabList.current;
     if (!list) return;
@@ -585,14 +596,22 @@ export function App() {
       const active = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
       // Global Settings has no tab: the indicator fades out where it was.
       setIndicator(current =>
-        active ? { left: active.offsetLeft, width: active.offsetWidth, shown: true } : { ...current, shown: false },
+        active
+          ? {
+              left: active.offsetLeft,
+              top: active.offsetTop,
+              width: active.offsetWidth,
+              height: active.offsetHeight,
+              shown: true,
+            }
+          : { ...current, shown: false },
       );
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [activeTab, computerViewerOpen, ticketsOn]);
+  }, [activeTab, computerViewerOpen, ticketsOn, legacy, sidebar.collapsed]);
   // Typing while focus rests elsewhere in a chat (a message, the list, the page) goes straight to the composer,
   // as in chat apps. Shortcuts, fields, dialogs and the space/enter that activate a focused control are left alone.
   useEffect(() => {
@@ -784,6 +803,9 @@ export function App() {
       </main>
     );
 
+  // Drawn in the sidebar where there is one; the same list beside the conversation otherwise.
+  const inSidebar = (list: ReactElement) => (beside ? sidebarSlot && createPortal(list, sidebarSlot) : list);
+
   return (
     <main className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
       <h1 className="sr-only">Agent Swarm NG</h1>
@@ -791,46 +813,63 @@ export function App() {
         ref={tabsRoot}
         value={activeTab}
         onValueChange={changeTab}
-        className="flex min-h-0 flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col md:flex-row legacy:md:flex-col"
         style={{ '--tab-shift': `${tabShift.current}px` } as React.CSSProperties}
       >
-        {/* Phones: a slim top bar (organization, Settings) and a full-width bottom bar with every tab; detail views
-            and the desktop viewer hide both. Wider screens: one header row (organization, tabs, Settings). */}
-        {!computerViewerOpen && !narrowDetail && (
-          <div className="flex h-[calc(3rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 pt-[env(safe-area-inset-top)] md:hidden">
-            <OrganizationSwitcher bar />
-            {/* Portal hidden (2026-10-17): <PortalButton onClick={() => setPortalOpen(true)} className="h-9 w-9 justify-center px-0" /> */}
-            <SettingsButton active={activeTab === 'settings'} onOpen={() => changeTab('settings')} />
-          </div>
-        )}
-        {/* Under the phone's top bar (which keeps the notch clear); when that bar is hidden, it clears the notch itself. */}
-        <AlertBanner onNavigate={navigate} insetTop={computerViewerOpen || narrowDetail} />
+        {/* First in the page in every look: the sidebar, Legacy's header row, or on phones a floating capsule over the
+            page (content scrolls beneath it), icons only. */}
         {!computerViewerOpen && (
           <header
+            style={beside ? sidebar.style : undefined}
+            data-collapsed={sidebar.collapsed}
             className={cn(
-              // Phones: a floating capsule over the page (content scrolls beneath it), icons only. Wider screens: the header row.
-              'fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 rounded-full border border-white/10 bg-sidebar/40 backdrop-blur-xl backdrop-saturate-150 max-md:ao-raised md:relative md:inset-x-0 md:bottom-0 md:z-auto md:order-first md:flex md:h-14 md:min-h-14 md:shrink-0 md:items-center md:justify-center md:rounded-none md:border-x-0 md:border-b md:border-t-0 md:bg-sidebar md:px-4 md:backdrop-blur-none',
+              'app-header max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] max-md:z-40 max-md:rounded-full max-md:border max-md:border-border max-md:bg-popover/80 max-md:shadow-[0_4px_16px_rgb(0_0_0/0.1)] max-md:backdrop-blur-xl max-md:backdrop-saturate-150 max-md:ao-raised max-md:legacy:border-white/10 max-md:legacy:bg-sidebar/40',
+              'relative md:flex md:shrink-0 md:bg-sidebar',
+              beside
+                ? 'app-sidebar min-h-0 flex-col border-r border-border'
+                : 'md:h-14 md:min-h-14 md:items-center md:justify-center md:border-b md:border-border md:px-4',
               narrowDetail && 'max-md:hidden',
             )}
           >
-            <OrganizationSwitcher className="hidden md:absolute md:left-4 md:flex" />
+            <div className={cn('hidden md:flex', beside ? 'h-14 shrink-0 items-center gap-1 px-2' : 'absolute left-4')}>
+              {beside && (
+                <button
+                  type="button"
+                  aria-label={sidebar.collapsed ? 'Open sidebar' : 'Close sidebar'}
+                  title={sidebar.collapsed ? 'Open sidebar' : 'Close sidebar'}
+                  aria-expanded={!sidebar.collapsed}
+                  onClick={sidebar.toggle}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground/80 outline-none transition-colors hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <SidebarIcon className="size-[18px]" />
+                </button>
+              )}
+              <OrganizationSwitcher sidebar={beside} className={cn(beside && sidebar.collapsed && 'hidden')} />
+            </div>
             {/* Basic Tabs composition: Kibo tabs/standard/tabs-standard-1 (on phones a bottom navigation bar). */}
             <Tabs.List
               aria-label="Main navigation"
               ref={tabList}
               className={cn(
-                'relative isolate grid h-14 w-full items-center px-1.5 md:flex md:h-9 md:w-auto md:gap-0.5 md:rounded-lg md:bg-muted md:p-1',
+                'relative isolate grid h-14 w-full items-center px-1.5 md:flex',
+                beside
+                  ? 'md:h-auto md:shrink-0 md:flex-col md:items-stretch md:px-2 md:pb-2'
+                  : 'md:h-9 md:w-auto md:gap-0.5 md:rounded-lg md:bg-muted md:p-1',
                 ticketsOn ? 'grid-cols-5' : 'grid-cols-4',
               )}
             >
               <span
                 aria-hidden="true"
                 data-testid="tab-indicator"
-                className="pointer-events-none absolute inset-y-1.5 left-0 ao-raised rounded-full bg-muted md:rounded-md transition-[transform,width,opacity] duration-200 ease-out motion-reduce:transition-none md:inset-y-1 md:bg-background"
+                className={cn(
+                  'pointer-events-none absolute left-0 top-0 ao-raised rounded-full bg-accent transition-[transform,width,height,opacity] duration-200 ease-out motion-reduce:transition-none legacy:bg-muted',
+                  beside ? 'md:rounded-lg md:bg-sidebar-active' : 'md:rounded-md legacy:md:bg-background',
+                )}
                 // Measured from the active tab, so tabs can be as wide as their labels (even gaps between them).
                 style={{
-                  transform: `translateX(${indicator.left}px)`,
+                  transform: `translate(${indicator.left}px, ${indicator.top}px)`,
                   width: indicator.width,
+                  height: indicator.height,
                   opacity: indicator.shown ? 1 : 0,
                 }}
               />
@@ -852,612 +891,669 @@ export function App() {
                   onMouseDown={event => {
                     if (event.button === 0 && !event.ctrlKey) changeTab(label.toLowerCase());
                   }}
-                  className="relative z-10 min-h-11 min-w-0 rounded-full px-0.5 py-1 text-[11px] font-medium md:rounded-md md:min-h-0 md:px-3.5 md:text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:text-foreground"
+                  title={beside && sidebar.collapsed ? label : undefined}
+                  className={cn(
+                    'relative z-10 min-h-11 min-w-0 rounded-full px-0.5 py-1 text-[11px] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:text-foreground md:text-sm',
+                    beside
+                      ? 'md:h-9 md:min-h-0 md:rounded-lg md:px-2.5 md:font-normal md:text-foreground md:transition-colors md:hover:bg-sidebar-hover'
+                      : 'md:min-h-0 md:rounded-md md:px-3.5',
+                  )}
                 >
                   {/* Kibo tabs-standard-2 (Tabs with Icons): stacked on the phone bar, inline on desktop. */}
-                  <span className="flex flex-col items-center gap-0.5 md:flex-row md:gap-1.5">
+                  <span
+                    className={cn(
+                      'flex flex-col items-center gap-0.5 md:flex-row',
+                      beside ? 'md:gap-2.5' : 'md:gap-1.5',
+                    )}
+                  >
                     <TabIcon className="size-6 md:size-4" />
-                    <span className="max-w-full truncate max-md:sr-only">{label}</span>
+                    <span
+                      className={cn('max-w-full truncate max-md:sr-only', beside && sidebar.collapsed && 'sr-only')}
+                    >
+                      {label}
+                    </span>
                   </span>
                 </Tabs.Trigger>
               ))}
             </Tabs.List>
+            {beside && (
+              <>
+                {/* The page's own list (the chats), under the navigation. */}
+                <div
+                  ref={setSidebarSlot}
+                  className={cn('flex min-h-0 flex-1 flex-col', sidebar.collapsed && 'invisible')}
+                />
+                <div
+                  className={cn(
+                    'flex shrink-0 items-center gap-1 px-2 pb-2 pt-1',
+                    sidebar.collapsed && 'flex-col-reverse',
+                  )}
+                >
+                  <AccountMenu compact={sidebar.collapsed} onSettings={() => changeTab('settings')} />
+                  <SettingsButton active={activeTab === 'settings'} onOpen={() => changeTab('settings')} />
+                </div>
+                {!sidebar.collapsed && (
+                  <PanelResizeHandle panel={sidebar.panel} side="right" label="Resize the sidebar" />
+                )}
+              </>
+            )}
             {/* Portal hidden (2026-10-17):
             <PortalButton
               onClick={() => setPortalOpen(true)}
               className="hidden md:absolute md:right-4 md:flex md:h-9"
             /> */}
-            <SettingsButton
-              active={activeTab === 'settings'}
-              onOpen={() => changeTab('settings')}
-              className="hidden md:absolute md:right-4 md:flex"
-            />
+            {!beside && (
+              <SettingsButton
+                active={activeTab === 'settings'}
+                onOpen={() => changeTab('settings')}
+                className="hidden md:absolute md:right-4 md:flex"
+              />
+            )}
           </header>
         )}
+        {/* Phones: a slim top bar (organization, Settings) and a full-width bottom bar with every tab; detail views
+            and the desktop viewer hide both. Wider screens: one header row (organization, tabs, Settings). */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {!computerViewerOpen && !narrowDetail && (
+            <div className="flex h-[calc(3rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 bg-background px-3 pt-[env(safe-area-inset-top)] md:hidden legacy:border-b legacy:border-border legacy:bg-sidebar">
+              <OrganizationSwitcher bar />
+              {/* Portal hidden (2026-10-17): <PortalButton onClick={() => setPortalOpen(true)} className="h-9 w-9 justify-center px-0" /> */}
+              <SettingsButton active={activeTab === 'settings'} onOpen={() => changeTab('settings')} />
+            </div>
+          )}
+          {/* Under the phone's top bar (which keeps the notch clear); when that bar is hidden, it clears the notch itself. */}
+          <AlertBanner onNavigate={navigate} insetTop={computerViewerOpen || narrowDetail} />
+          <Tabs.Content value="chat" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
+            {inSidebar(
+              <ChatPanel
+                route={route}
+                onRenamed={applyAgent}
+                onNavigate={navigate}
+                agents={agents}
+                conversations={conversations}
+                busy={busy}
+                compactions={compactions}
+                typingIn={typingIn}
+                selectedAgent={agent.id}
+                selectedGroup={selectedGroup}
+                mobile={mobileConversation}
+                agentsLoading={agentsLoading}
+                agentsFailed={agentsFailed}
+                agentsCursor={agentsCursor}
+                loadAgents={loadAgents}
+                onPrefetchAgent={item => void loadHistory(item)}
+                onAgent={(id, real) => {
+                  if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
+                  navigate(chatAgentPath(id));
+                }}
+                onImported={real => {
+                  addAgent(real, false);
+                  navigate(agentPath(real.id));
+                }}
+                onAgentSettings={(id, real) => {
+                  if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
+                  navigate(agentPath(id));
+                }}
+                onGroup={group => {
+                  navigate(chatGroupPath(group.id));
+                  setActivityOpen(false);
+                }}
+              />,
+            )}
 
-        <Tabs.Content value="chat" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
-          <ChatPanel
-            route={route}
-            onRenamed={applyAgent}
-            onNavigate={navigate}
-            agents={agents}
-            conversations={conversations}
-            busy={busy}
-            compactions={compactions}
-            typingIn={typingIn}
-            selectedAgent={agent.id}
-            selectedGroup={selectedGroup}
-            mobile={mobileConversation}
-            agentsLoading={agentsLoading}
-            agentsFailed={agentsFailed}
-            agentsCursor={agentsCursor}
-            loadAgents={loadAgents}
-            onPrefetchAgent={item => void loadHistory(item)}
-            onAgent={(id, real) => {
-              if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
-              navigate(chatAgentPath(id));
-            }}
-            onImported={real => {
-              addAgent(real, false);
-              navigate(agentPath(real.id));
-            }}
-            onAgentSettings={(id, real) => {
-              if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
-              navigate(agentPath(id));
-            }}
-            onGroup={group => {
-              navigate(chatGroupPath(group.id));
-              setActivityOpen(false);
-            }}
-          />
-
-          {selectedGroup ? (
-            <GroupConversation
-              key={selectedGroup}
-              groupId={selectedGroup}
-              modal={route.kind === 'group-edit' ? 'edit' : route.kind === 'group-delete' ? 'delete' : null}
-              returnTo={location.state?.returnTo === '/chat' ? '/chat' : chatGroupPath(selectedGroup)}
-              onNavigate={navigate}
-              mobile={mobileConversation}
-              onBack={() => navigate('/chat')}
-              draft={drafts[`group:${selectedGroup}`] ?? ''}
-              onDraft={text => setDraft(`group:${selectedGroup}`, text)}
-              typingIn={typingIn}
-              busy={busy}
-              runOf={runOf}
-              onStop={stop}
-              searchOpen={searchOpen}
-              onSearch={openSearch}
-            />
-          ) : agents.length > 0 ? (
-            <section
-              aria-label={`Conversation with ${agent.name}`}
-              {...fileDrop.handlers}
-              className={cn(
-                'phone-detail-enter relative min-h-0 min-w-0 flex-1 flex-col transition-[margin] duration-200 motion-reduce:transition-none md:flex',
-                // Room for the activity panel at its (resizable) width, or the search panel.
-                activityOpen ? 'lg:mr-[min(var(--activity-width,24rem),calc(100vw-24rem))]' : searchOpen && 'lg:mr-96',
-                mobileConversation ? 'flex' : 'hidden',
-              )}
-            >
-              <header className="flex min-h-11 shrink-0 flex-nowrap items-center gap-x-1 border-b border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] md:flex-wrap md:gap-x-2 md:gap-y-1.5">
-                {isPhone ? (
-                  <button
-                    type="button"
-                    aria-label="Back to chats"
-                    title="Back to chats"
-                    onClick={() => navigate('/chat')}
-                    className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1 overflow-hidden text-left outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <AgentAvatar
-                      initials={agent.initials}
-                      avatar={agent.avatar}
-                      ready={Boolean(agent.real)}
-                      typing={selfTyping}
-                      working={busy[agent.channelId]}
-                      compaction={compactions[agent.id]}
-                    />
-                    <span
-                      role="heading"
-                      aria-level={2}
-                      className="min-w-0 truncate text-sm font-semibold"
-                      title={agent.name}
-                    >
-                      {agent.name}
-                    </span>
-                  </button>
-                ) : (
-                  <>
-                    <AgentAvatar
-                      initials={agent.initials}
-                      avatar={agent.avatar}
-                      ready={Boolean(agent.real)}
-                      typing={selfTyping}
-                      working={busy[agent.channelId]}
-                      compaction={compactions[agent.id]}
-                    />
-                    <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-[1_1_9rem]">
-                      {discordChannel ? (
-                        <>
-                          <AgentName name={agent.name} />
-                          <AgentExchangeIcon />
-                          <DiscordPlaceIcon kind={discordPlace?.kind ?? 'text'} />
-                          <span
-                            className="min-w-0 truncate text-sm font-semibold"
-                            title={discordPlace?.place ?? 'Discord'}
-                          >
-                            {discordPlace?.place ?? 'Discord'}
-                          </span>
-                        </>
-                      ) : conversationPeer !== 'you' && peer ? (
-                        <>
-                          <AgentName name={agent.name} />
-                          <AgentExchangeIcon />
-                          <AgentAvatar
-                            initials={peer.name.slice(0, 2).toUpperCase()}
-                            avatar={peer.avatar ?? defaultAvatar(peer.id)}
-                            ready={Boolean(peer)}
-                            working={busy[peerChannel]}
-                            typing={peerTyping}
-                            compaction={compactions[peer.id]}
-                          />
-                          <span className="min-w-0 truncate text-sm font-semibold" title={peer.name}>
-                            {peer.name}
-                          </span>
-                        </>
-                      ) : (
-                        <AgentName name={agent.name} />
-                      )}
-                    </div>
-                  </>
+            {selectedGroup ? (
+              <GroupConversation
+                key={selectedGroup}
+                groupId={selectedGroup}
+                modal={route.kind === 'group-edit' ? 'edit' : route.kind === 'group-delete' ? 'delete' : null}
+                returnTo={location.state?.returnTo === '/chat' ? '/chat' : chatGroupPath(selectedGroup)}
+                onNavigate={navigate}
+                mobile={mobileConversation}
+                onBack={() => navigate('/chat')}
+                draft={drafts[`group:${selectedGroup}`] ?? ''}
+                onDraft={text => setDraft(`group:${selectedGroup}`, text)}
+                typingIn={typingIn}
+                busy={busy}
+                runOf={runOf}
+                onStop={stop}
+                searchOpen={searchOpen}
+                onSearch={openSearch}
+              />
+            ) : agents.length > 0 ? (
+              <section
+                aria-label={`Conversation with ${agent.name}`}
+                {...fileDrop.handlers}
+                className={cn(
+                  'phone-detail-enter relative min-h-0 min-w-0 flex-1 flex-col transition-[margin] duration-200 motion-reduce:transition-none md:flex',
+                  // Room for the activity panel at its (resizable) width, or the search panel.
+                  activityOpen
+                    ? 'lg:mr-[min(var(--activity-width,24rem),calc(100vw-24rem))]'
+                    : searchOpen && 'lg:mr-96',
+                  mobileConversation ? 'flex' : 'hidden',
                 )}
-                {isPhone && <AgentExchangeIcon />}
-                <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
-                  <div className="flex items-center gap-2">
-                    <label
-                      htmlFor="agent-dm-conversation"
-                      className="hidden whitespace-nowrap text-xs text-muted-foreground md:inline"
-                    >
-                      Chat with
-                    </label>
-                    <div className="w-[clamp(5.5rem,34vw,8rem)] md:w-36">
-                      <Select
-                        id="agent-dm-conversation"
-                        ariaLabel="Chat with"
-                        value={conversationPeer}
-                        onValueChange={value => {
-                          if (value === 'load-more')
-                            void dmConversations.load(
-                              dmConversations.failed ? undefined : (dmConversations.cursor ?? undefined),
-                            );
-                          else chooseConversation(value);
-                        }}
-                        options={[
-                          { value: 'you', label: 'You' },
-                          ...peers.map(peer => ({
-                            value: peer.id,
-                            label: peer.name === 'You' ? 'You (agent)' : peer.name,
-                            icon: <AgentAvatarArt {...(peer.avatar ?? defaultAvatar(peer.id))} size={20} />,
-                          })),
-                          ...discordPlaces.map(place => ({
-                            value: `discord:${place.id}`,
-                            label: place.label,
-                            icon: <DiscordPlaceIcon kind={place.kind} />,
-                          })),
-                          ...(discordChannel && !discordPlace
-                            ? [{ value: conversationPeer, label: 'Discord', icon: <DiscordPlaceIcon kind="text" /> }]
-                            : []),
-                          ...(dmConversations.cursor !== null || dmConversations.failed
-                            ? [
-                                {
-                                  value: 'load-more',
-                                  label: dmConversations.busy
-                                    ? 'Loading conversations…'
-                                    : dmConversations.failed
-                                      ? 'Retry conversations'
-                                      : 'More conversations…',
-                                },
-                              ]
-                            : []),
-                        ]}
-                        triggerClassName="!h-11 !w-full !justify-between !px-3 !text-sm md:!h-7 md:!min-h-0 md:!px-2 md:!text-xs"
-                        contentClassName="min-w-52 md:min-w-0"
-                        triggerContent={
-                          isPhone ? (
-                            <>
-                              <span className="min-w-0 flex-1 truncate">
-                                {discordChannel ? (discordPlace?.short ?? 'Discord') : (peer?.name ?? 'You')}
-                              </span>
-                              <svg
-                                aria-hidden="true"
-                                viewBox="0 0 12 12"
-                                className="size-3 shrink-0 text-muted-foreground"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="m2 4 4 4 4-4" />
-                              </svg>
-                            </>
-                          ) : (
-                            <>
-                              <span className="flex min-w-0 items-center gap-1">
-                                {discordChannel ? (
-                                  <DiscordPlaceIcon kind={discordPlace?.kind ?? 'text'} />
-                                ) : (
-                                  peer && <AgentAvatarArt {...(peer.avatar ?? defaultAvatar(peer.id))} size={20} />
-                                )}
-                                <span className="min-w-0 truncate">
-                                  {discordChannel ? (discordPlace?.short ?? 'Discord') : (peer?.name ?? 'You')}
-                                </span>
-                              </span>
-                              <svg
-                                aria-hidden="true"
-                                viewBox="0 0 24 24"
-                                className="size-4 shrink-0 text-muted-foreground"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.7"
-                              >
-                                <path d="m6 9 6 6 6-6" />
-                              </svg>
-                            </>
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
-                  {agent.real && (
-                    <MessageSearchButton open={searchOpen} onOpen={openSearch} className="hidden md:inline-flex" />
-                  )}
-                  {agent.real && (
-                    <ChatFilesDialog
-                      channelKey={
-                        discordChannel
-                          ? `discord:${discordChannel}`
-                          : peer
-                            ? dmFilesKey(agent.id, peer.id)
-                            : chatFilesKey(agent.channelId)
-                      }
-                      title={conversationTitle}
-                      className="hidden md:inline-flex"
-                      open={filesOpen}
-                      onOpenChange={setFilesOpen}
-                      returnFocus={() => filesOpener.current}
-                    />
-                  )}
-                  {agent.real && (
-                    <ConversationMoreMenu
-                      conversation={conversationTitle}
-                      onSearch={openSearch}
-                      onFiles={opener => {
-                        filesOpener.current = opener;
-                        setFilesOpen(true);
-                      }}
-                      className="border-0 md:hidden"
-                    />
-                  )}
-                  <AgentActivityPanel
-                    agent={agent}
-                    entries={activity[agent.id] ?? []}
-                    open={activityOpen}
-                    onOpenChange={open => {
-                      if (open) setSearchOpen(false);
-                      setActivityOpen(open);
-                    }}
-                    history={activityHistory}
-                    loadActivity={loadActivity}
-                    expandActivity={expandActivity}
-                    retryActivity={retryActivity}
-                    requestError={errors[agent.channelId]}
-                    compaction={compactions[agent.id]}
-                  />
-                </div>
-              </header>
-              <AgentTodos key={agent.id} todos={agent.real?.todos ?? []} />
-
-              <ScrollArea
-                key={`${agent.id}:${conversationPeer}`}
-                viewportRef={scrollRef}
-                label="Chat history"
-                onScroll={conversationPeer === 'you' ? history.onScroll : undefined}
-                overlay={
-                  conversationPeer === 'you' && (
-                    <JumpToLatest viewport={scrollRef} newest={timeline.at(-1)?.id} onJump={history.toLatest} />
-                  )
-                }
-                // Keyed per conversation: switching settles the new one in.
-                className="view-enter min-h-0 flex-1"
               >
-                {conversationPeer === 'you' ? (
-                  <>
-                    {!historyReady[agent.channelId] && !historyFailed[agent.channelId] && <ChatSkeleton />}
-                    {historyFailed[agent.channelId] ? (
-                      <div className="px-5 pt-3 text-center">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={historyLoading[agent.channelId]}
-                          onClick={() => void loadHistory(agent, Boolean(historyReady[agent.channelId]))}
-                        >
-                          Retry loading messages
-                        </Button>
-                      </div>
-                    ) : (
-                      historyReady[agent.channelId] && (
-                        <>
-                          {/* Older messages load as the reader nears the top; this stays for keyboard users. */}
-                          {historyCursor[agent.channelId] != null && (
-                            <button
-                              type="button"
-                              disabled={historyLoading[agent.channelId]}
-                              onClick={history.loadOlder}
-                              className="sr-only focus:not-sr-only focus:mx-auto focus:mt-3 focus:block focus:rounded-md focus:px-3 focus:py-1 focus:text-xs focus:ring-2 focus:ring-ring"
-                            >
-                              Load earlier messages
-                            </button>
-                          )}
-                          {/* Always present while more exists above, so starting a load never shifts the view. */}
-                          {(historyCursor[agent.channelId] != null ||
-                            historyLoading[agent.channelId] ||
-                            history.olderHidden) && <EdgeSkeleton label="Loading earlier messages…" />}
-                        </>
-                      )
-                    )}
-                    {(inbox.failed || inbox.cursor !== null) && (
-                      <div className="px-5 pt-3 text-center">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={inbox.busy}
-                          onClick={() => void inbox.load(inbox.failed ? undefined : (inbox.cursor ?? undefined))}
-                        >
-                          {inbox.failed ? 'Retry agent messages' : 'Earlier agent messages'}
-                        </Button>
-                      </div>
-                    )}
-                    {historyReady[agent.channelId] && (
-                      <TicketScope organization={organizations.find(org => org.id === agent.real?.organizationId)}>
-                        <ConversationMessages
-                          reactionChannel={agent.channelId}
-                          messages={history.visible}
-                          time={agent.time}
-                          agentName={agent.name}
-                          notices={inbox.messages.filter(
-                            notice =>
-                              (!history.olderHidden || notice.timestamp >= (history.visible[0]?.timestamp ?? 0)) &&
-                              (!history.newerHidden ||
-                                notice.timestamp <= (history.visible.at(-1)?.timestamp ?? Infinity)),
-                          )}
-                          onViewDm={notice => chooseConversation(notice.senderId)}
-                          onReply={message => {
-                            setReplyTargets(current => ({ ...current, [agent.channelId]: message }));
-                            requestAnimationFrame(() => inputRef.current?.focus());
-                          }}
-                        />
-                      </TicketScope>
-                    )}
-                    {history.newerHidden && <EdgeSkeleton label="Loading newer messages…" />}
-                  </>
-                ) : discordChannel && agent.real ? (
-                  <DiscordTranscript
-                    key={`${agent.id}:${discordChannel}`}
-                    agentId={agent.id}
-                    channelId={discordChannel}
-                    agentName={agent.name}
-                    agentAvatar={agent.avatar ?? defaultAvatar(agent.id)}
-                    avatarOf={id => agents.find(item => item.id === id)?.avatar}
-                    ownerName={organizations.find(org => org.id === agent.real?.organizationId)?.ownerName}
-                    viewport={scrollRef}
-                  />
-                ) : peer ? (
-                  <AgentDmTranscript
-                    key={`${agent.id}:${peer.id}`}
-                    agentId={agent.id}
-                    peerId={peer.id}
-                    bubbleView={{
-                      agentName: agent.name,
-                      peerName: peer.name,
-                      agentAvatar: agent.avatar ?? defaultAvatar(agent.id),
-                      peerAvatar: peer.avatar ?? defaultAvatar(peer.id),
-                      viewport: scrollRef,
-                    }}
-                  />
-                ) : (
-                  <p className="p-5 text-sm text-muted-foreground">This agent is no longer available.</p>
-                )}
-              </ScrollArea>
-
-              {conversationPeer === 'you' && agent.real?.paused ? (
-                // Imported and not yet reviewed (docs/agent-export.md): nothing can be sent until it is resumed.
-                <div
-                  role="status"
-                  className="mx-auto flex w-full max-w-4xl shrink-0 flex-wrap items-center justify-center gap-3 border-t border-border px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 text-sm text-muted-foreground sm:py-3"
-                >
-                  <span>{agent.name} is paused until you review its settings and resume it.</span>
-                  <Button type="button" size="sm" variant="outline" onClick={() => navigate(agentPath(agent.id))}>
-                    Review settings
-                  </Button>
-                </div>
-              ) : conversationPeer === 'you' ? (
-                <div className="mx-auto w-full max-w-4xl shrink-0 pl-[calc(1.5rem+env(safe-area-inset-left))] pr-[calc(1.5rem+env(safe-area-inset-right))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 sm:px-5 sm:pb-3">
-                  <div className="w-full">
-                    <div className="mb-1 flex h-5 min-w-0 items-center px-2">
-                      <AgentTypingStatus
-                        name={agent.name}
-                        agentId={agent.id}
+                <header className="flex min-h-11 shrink-0 flex-nowrap items-center gap-x-1 border-b border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] md:flex-wrap md:gap-x-2 md:gap-y-1.5">
+                  {isPhone ? (
+                    <button
+                      type="button"
+                      aria-label="Back to chats"
+                      title="Back to chats"
+                      onClick={() => navigate('/chat')}
+                      className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1 overflow-hidden text-left outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <AgentAvatar
+                        initials={agent.initials}
+                        avatar={agent.avatar}
+                        ready={Boolean(agent.real)}
                         typing={selfTyping}
                         working={busy[agent.channelId]}
                         compaction={compactions[agent.id]}
-                        connected={eventsConnected}
-                        activity={activity[agent.id]}
                       />
+                      <span
+                        role="heading"
+                        aria-level={2}
+                        className="min-w-0 truncate text-sm font-semibold"
+                        title={agent.name}
+                      >
+                        {agent.name}
+                      </span>
+                    </button>
+                  ) : (
+                    <>
+                      <AgentAvatar
+                        initials={agent.initials}
+                        avatar={agent.avatar}
+                        ready={Boolean(agent.real)}
+                        typing={selfTyping}
+                        working={busy[agent.channelId]}
+                        compaction={compactions[agent.id]}
+                      />
+                      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-[1_1_9rem]">
+                        {discordChannel ? (
+                          <>
+                            <AgentName name={agent.name} />
+                            <AgentExchangeIcon />
+                            <DiscordPlaceIcon kind={discordPlace?.kind ?? 'text'} />
+                            <span
+                              className="min-w-0 truncate text-sm font-semibold"
+                              title={discordPlace?.place ?? 'Discord'}
+                            >
+                              {discordPlace?.place ?? 'Discord'}
+                            </span>
+                          </>
+                        ) : conversationPeer !== 'you' && peer ? (
+                          <>
+                            <AgentName name={agent.name} />
+                            <AgentExchangeIcon />
+                            <AgentAvatar
+                              initials={peer.name.slice(0, 2).toUpperCase()}
+                              avatar={peer.avatar ?? defaultAvatar(peer.id)}
+                              ready={Boolean(peer)}
+                              working={busy[peerChannel]}
+                              typing={peerTyping}
+                              compaction={compactions[peer.id]}
+                            />
+                            <span className="min-w-0 truncate text-sm font-semibold" title={peer.name}>
+                              {peer.name}
+                            </span>
+                          </>
+                        ) : (
+                          <AgentName name={agent.name} />
+                        )}
+                      </div>
+                    </>
+                  )}
+                  {isPhone && <AgentExchangeIcon />}
+                  <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor="agent-dm-conversation"
+                        className="hidden whitespace-nowrap text-xs text-muted-foreground md:inline"
+                      >
+                        Chat with
+                      </label>
+                      <div className="w-[clamp(5.5rem,34vw,8rem)] md:w-36">
+                        <Select
+                          id="agent-dm-conversation"
+                          ariaLabel="Chat with"
+                          value={conversationPeer}
+                          onValueChange={value => {
+                            if (value === 'load-more')
+                              void dmConversations.load(
+                                dmConversations.failed ? undefined : (dmConversations.cursor ?? undefined),
+                              );
+                            else chooseConversation(value);
+                          }}
+                          options={[
+                            { value: 'you', label: 'You' },
+                            ...peers.map(peer => ({
+                              value: peer.id,
+                              label: peer.name === 'You' ? 'You (agent)' : peer.name,
+                              icon: <AgentAvatarArt {...(peer.avatar ?? defaultAvatar(peer.id))} size={20} />,
+                            })),
+                            ...discordPlaces.map(place => ({
+                              value: `discord:${place.id}`,
+                              label: place.label,
+                              icon: <DiscordPlaceIcon kind={place.kind} />,
+                            })),
+                            ...(discordChannel && !discordPlace
+                              ? [{ value: conversationPeer, label: 'Discord', icon: <DiscordPlaceIcon kind="text" /> }]
+                              : []),
+                            ...(dmConversations.cursor !== null || dmConversations.failed
+                              ? [
+                                  {
+                                    value: 'load-more',
+                                    label: dmConversations.busy
+                                      ? 'Loading conversations…'
+                                      : dmConversations.failed
+                                        ? 'Retry conversations'
+                                        : 'More conversations…',
+                                  },
+                                ]
+                              : []),
+                          ]}
+                          triggerClassName="!h-11 !w-full !justify-between !px-3 !text-sm md:!h-7 md:!min-h-0 md:!px-2 md:!text-xs"
+                          contentClassName="min-w-52 md:min-w-0"
+                          triggerContent={
+                            isPhone ? (
+                              <>
+                                <span className="min-w-0 flex-1 truncate">
+                                  {discordChannel ? (discordPlace?.short ?? 'Discord') : (peer?.name ?? 'You')}
+                                </span>
+                                <svg
+                                  aria-hidden="true"
+                                  viewBox="0 0 12 12"
+                                  className="size-3 shrink-0 text-muted-foreground"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.5"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="m2 4 4 4 4-4" />
+                                </svg>
+                              </>
+                            ) : (
+                              <>
+                                <span className="flex min-w-0 items-center gap-1">
+                                  {discordChannel ? (
+                                    <DiscordPlaceIcon kind={discordPlace?.kind ?? 'text'} />
+                                  ) : (
+                                    peer && <AgentAvatarArt {...(peer.avatar ?? defaultAvatar(peer.id))} size={20} />
+                                  )}
+                                  <span className="min-w-0 truncate">
+                                    {discordChannel ? (discordPlace?.short ?? 'Discord') : (peer?.name ?? 'You')}
+                                  </span>
+                                </span>
+                                <svg
+                                  aria-hidden="true"
+                                  viewBox="0 0 24 24"
+                                  className="size-4 shrink-0 text-muted-foreground"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.7"
+                                >
+                                  <path d="m6 9 6 6 6-6" />
+                                </svg>
+                              </>
+                            )
+                          }
+                        />
+                      </div>
                     </div>
-                    <ChatComposer
-                      key={agent.id}
-                      name={agent.name}
-                      draft={draft}
-                      onChange={text => setDraft(agent.channelId, text)}
-                      onSend={sendMessage}
-                      busy={busy[agent.channelId]}
-                      onStop={() => stop(agent.channelId)}
-                      disabled={
-                        historyLoading[agent.channelId] || (Boolean(agent.real) && !historyReady[agent.channelId])
-                      }
-                      inputRef={inputRef}
-                      attachments={agent.real ? attachments : undefined}
-                      reply={
-                        replyTargets[agent.channelId]
-                          ? {
-                              author: replyTargets[agent.channelId].author === 'user' ? 'You' : agent.name,
-                              text: replyExcerpt(
-                                messagePreview(replyTargets[agent.channelId].text, replyTargets[agent.channelId].files),
-                              ),
-                            }
-                          : undefined
-                      }
-                      onCancelReply={() => {
-                        setReplyTargets(current => {
-                          const next = { ...current };
-                          delete next[agent.channelId];
-                          return next;
-                        });
-                        inputRef.current?.focus();
+                    {agent.real && (
+                      <MessageSearchButton open={searchOpen} onOpen={openSearch} className="hidden md:inline-flex" />
+                    )}
+                    {agent.real && (
+                      <ChatFilesDialog
+                        channelKey={
+                          discordChannel
+                            ? `discord:${discordChannel}`
+                            : peer
+                              ? dmFilesKey(agent.id, peer.id)
+                              : chatFilesKey(agent.channelId)
+                        }
+                        title={conversationTitle}
+                        className="hidden md:inline-flex"
+                        open={filesOpen}
+                        onOpenChange={setFilesOpen}
+                        returnFocus={() => filesOpener.current}
+                      />
+                    )}
+                    {agent.real && (
+                      <ConversationMoreMenu
+                        conversation={conversationTitle}
+                        onSearch={openSearch}
+                        onFiles={opener => {
+                          filesOpener.current = opener;
+                          setFilesOpen(true);
+                        }}
+                        className="border-0 md:hidden"
+                      />
+                    )}
+                    <AgentActivityPanel
+                      agent={agent}
+                      entries={activity[agent.id] ?? []}
+                      open={activityOpen}
+                      onOpenChange={open => {
+                        if (open) setSearchOpen(false);
+                        setActivityOpen(open);
                       }}
+                      history={activityHistory}
+                      loadActivity={loadActivity}
+                      expandActivity={expandActivity}
+                      retryActivity={retryActivity}
+                      requestError={errors[agent.channelId]}
+                      compaction={compactions[agent.id]}
                     />
                   </div>
-                </div>
-              ) : (
-                <div
-                  aria-label="Agent conversation status"
-                  className="shrink-0 border-t border-border px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:py-3"
+                </header>
+                <AgentTodos key={agent.id} todos={agent.real?.todos ?? []} />
+
+                <ScrollArea
+                  key={`${agent.id}:${conversationPeer}`}
+                  viewportRef={scrollRef}
+                  label="Chat history"
+                  onScroll={conversationPeer === 'you' ? history.onScroll : undefined}
+                  overlay={
+                    conversationPeer === 'you' && (
+                      <JumpToLatest viewport={scrollRef} newest={timeline.at(-1)?.id} onJump={history.toLatest} />
+                    )
+                  }
+                  // Keyed per conversation: switching settles the new one in.
+                  className="view-enter min-h-0 flex-1"
                 >
-                  {discordChannel ? (
-                    <p className="text-center text-xs text-muted-foreground">
-                      Discord · read-only here; {agent.name} posts through its bot
-                    </p>
-                  ) : selfTyping || peerTyping ? (
-                    <div className="flex min-h-5 items-center gap-3">
-                      <div className="flex min-w-0 flex-1">
-                        <AgentTypingStatus name={agent.name} typing={selfTyping} />
-                      </div>
-                      <div className="flex min-w-0 flex-1 justify-end">
-                        <AgentTypingStatus name={peer?.name ?? 'Agent'} typing={peerTyping} />
-                      </div>
-                    </div>
+                  {conversationPeer === 'you' ? (
+                    <>
+                      {!historyReady[agent.channelId] && !historyFailed[agent.channelId] && <ChatSkeleton />}
+                      {historyFailed[agent.channelId] ? (
+                        <div className="px-5 pt-3 text-center">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={historyLoading[agent.channelId]}
+                            onClick={() => void loadHistory(agent, Boolean(historyReady[agent.channelId]))}
+                          >
+                            Retry loading messages
+                          </Button>
+                        </div>
+                      ) : (
+                        historyReady[agent.channelId] && (
+                          <>
+                            {/* Older messages load as the reader nears the top; this stays for keyboard users. */}
+                            {historyCursor[agent.channelId] != null && (
+                              <button
+                                type="button"
+                                disabled={historyLoading[agent.channelId]}
+                                onClick={history.loadOlder}
+                                className="sr-only focus:not-sr-only focus:mx-auto focus:mt-3 focus:block focus:rounded-md focus:px-3 focus:py-1 focus:text-xs focus:ring-2 focus:ring-ring"
+                              >
+                                Load earlier messages
+                              </button>
+                            )}
+                            {/* Always present while more exists above, so starting a load never shifts the view. */}
+                            {(historyCursor[agent.channelId] != null ||
+                              historyLoading[agent.channelId] ||
+                              history.olderHidden) && <EdgeSkeleton label="Loading earlier messages…" />}
+                          </>
+                        )
+                      )}
+                      {(inbox.failed || inbox.cursor !== null) && (
+                        <div className="px-5 pt-3 text-center">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={inbox.busy}
+                            onClick={() => void inbox.load(inbox.failed ? undefined : (inbox.cursor ?? undefined))}
+                          >
+                            {inbox.failed ? 'Retry agent messages' : 'Earlier agent messages'}
+                          </Button>
+                        </div>
+                      )}
+                      {historyReady[agent.channelId] && (
+                        <TicketScope organization={organizations.find(org => org.id === agent.real?.organizationId)}>
+                          <ConversationMessages
+                            reactionChannel={agent.channelId}
+                            messages={history.visible}
+                            time={agent.time}
+                            agentName={agent.name}
+                            notices={inbox.messages.filter(
+                              notice =>
+                                (!history.olderHidden || notice.timestamp >= (history.visible[0]?.timestamp ?? 0)) &&
+                                (!history.newerHidden ||
+                                  notice.timestamp <= (history.visible.at(-1)?.timestamp ?? Infinity)),
+                            )}
+                            onViewDm={notice => chooseConversation(notice.senderId)}
+                            onReply={message => {
+                              setReplyTargets(current => ({ ...current, [agent.channelId]: message }));
+                              requestAnimationFrame(() => inputRef.current?.focus());
+                            }}
+                          />
+                        </TicketScope>
+                      )}
+                      {history.newerHidden && <EdgeSkeleton label="Loading newer messages…" />}
+                    </>
+                  ) : discordChannel && agent.real ? (
+                    <DiscordTranscript
+                      key={`${agent.id}:${discordChannel}`}
+                      agentId={agent.id}
+                      channelId={discordChannel}
+                      agentName={agent.name}
+                      agentAvatar={agent.avatar ?? defaultAvatar(agent.id)}
+                      avatarOf={id => agents.find(item => item.id === id)?.avatar}
+                      ownerName={organizations.find(org => org.id === agent.real?.organizationId)?.ownerName}
+                      viewport={scrollRef}
+                    />
+                  ) : peer ? (
+                    <AgentDmTranscript
+                      key={`${agent.id}:${peer.id}`}
+                      agentId={agent.id}
+                      peerId={peer.id}
+                      bubbleView={{
+                        agentName: agent.name,
+                        peerName: peer.name,
+                        agentAvatar: agent.avatar ?? defaultAvatar(agent.id),
+                        peerAvatar: peer.avatar ?? defaultAvatar(peer.id),
+                        viewport: scrollRef,
+                      }}
+                    />
                   ) : (
-                    <p className="text-center text-xs text-muted-foreground">
-                      Agent-to-agent conversation · messages are sent by the agents
-                    </p>
+                    <p className="p-5 text-sm text-muted-foreground">This agent is no longer available.</p>
                   )}
+                </ScrollArea>
+
+                {conversationPeer === 'you' && agent.real?.paused ? (
+                  // Imported and not yet reviewed (docs/agent-export.md): nothing can be sent until it is resumed.
+                  <div
+                    role="status"
+                    className="mx-auto flex w-full max-w-4xl shrink-0 flex-wrap items-center justify-center gap-3 border-t border-border px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 text-sm text-muted-foreground sm:py-3"
+                  >
+                    <span>{agent.name} is paused until you review its settings and resume it.</span>
+                    <Button type="button" size="sm" variant="outline" onClick={() => navigate(agentPath(agent.id))}>
+                      Review settings
+                    </Button>
+                  </div>
+                ) : conversationPeer === 'you' ? (
+                  <div className="mx-auto w-full max-w-4xl shrink-0 pl-[calc(1.5rem+env(safe-area-inset-left))] pr-[calc(1.5rem+env(safe-area-inset-right))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 sm:px-5 sm:pb-3">
+                    <div className="w-full">
+                      <div className="mb-1 flex h-5 min-w-0 items-center px-2">
+                        <AgentTypingStatus
+                          name={agent.name}
+                          agentId={agent.id}
+                          typing={selfTyping}
+                          working={busy[agent.channelId]}
+                          compaction={compactions[agent.id]}
+                          connected={eventsConnected}
+                          activity={activity[agent.id]}
+                        />
+                      </div>
+                      <ChatComposer
+                        key={agent.id}
+                        name={agent.name}
+                        draft={draft}
+                        onChange={text => setDraft(agent.channelId, text)}
+                        onSend={sendMessage}
+                        busy={busy[agent.channelId]}
+                        onStop={() => stop(agent.channelId)}
+                        disabled={
+                          historyLoading[agent.channelId] || (Boolean(agent.real) && !historyReady[agent.channelId])
+                        }
+                        inputRef={inputRef}
+                        attachments={agent.real ? attachments : undefined}
+                        reply={
+                          replyTargets[agent.channelId]
+                            ? {
+                                author: replyTargets[agent.channelId].author === 'user' ? 'You' : agent.name,
+                                text: replyExcerpt(
+                                  messagePreview(
+                                    replyTargets[agent.channelId].text,
+                                    replyTargets[agent.channelId].files,
+                                  ),
+                                ),
+                              }
+                            : undefined
+                        }
+                        onCancelReply={() => {
+                          setReplyTargets(current => {
+                            const next = { ...current };
+                            delete next[agent.channelId];
+                            return next;
+                          });
+                          inputRef.current?.focus();
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    aria-label="Agent conversation status"
+                    className="shrink-0 border-t border-border px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:py-3"
+                  >
+                    {discordChannel ? (
+                      <p className="text-center text-xs text-muted-foreground">
+                        Discord · read-only here; {agent.name} posts through its bot
+                      </p>
+                    ) : selfTyping || peerTyping ? (
+                      <div className="flex min-h-5 items-center gap-3">
+                        <div className="flex min-w-0 flex-1">
+                          <AgentTypingStatus name={agent.name} typing={selfTyping} />
+                        </div>
+                        <div className="flex min-w-0 flex-1 justify-end">
+                          <AgentTypingStatus name={peer?.name ?? 'Agent'} typing={peerTyping} />
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-center text-xs text-muted-foreground">
+                        Agent-to-agent conversation · messages are sent by the agents
+                      </p>
+                    )}
+                  </div>
+                )}
+                {fileDrop.overlay}
+              </section>
+            ) : (
+              <section aria-label="No agent selected" className="hidden min-w-0 flex-1 md:flex">
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia>
+                      <ChatIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>No conversation open</EmptyTitle>
+                    <EmptyDescription>Select or create an agent to start chatting.</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </section>
+            )}
+          </Tabs.Content>
+
+          <Tabs.Content value="dashboard" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
+            {activeTab === 'dashboard' && (
+              <Suspense fallback={loading}>
+                <Dashboard />
+              </Suspense>
+            )}
+          </Tabs.Content>
+
+          <Tabs.Content value="computers" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
+            {activeTab === 'computers' && (
+              <Suspense fallback={loading}>
+                <ComputersPanel
+                  agentState={agentState}
+                  viewingId={route.kind === 'computer' ? (route.computerId ?? null) : null}
+                  viewerView={route.computerView ?? 'desktop'}
+                  terminalId={route.terminalId ?? null}
+                  dialog={
+                    route.kind === 'computer-new'
+                      ? 'new'
+                      : route.kind === 'computer-delete'
+                        ? 'delete'
+                        : route.kind === 'computer-settings'
+                          ? 'settings'
+                          : null
+                  }
+                  deleteId={route.kind === 'computer-delete' ? (route.computerId ?? null) : null}
+                  settingsId={route.kind === 'computer-settings' ? (route.computerId ?? null) : null}
+                  onOpen={id => navigate(computerPath(id))}
+                  onNavigate={navigate}
+                  onBack={() => navigate('/computers')}
+                />
+              </Suspense>
+            )}
+          </Tabs.Content>
+          <Tabs.Content value="tickets" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
+            {activeTab === 'tickets' && (
+              <Suspense fallback={loading}>
+                <TicketsPanel
+                  route={route}
+                  organization={ticketOrganization}
+                  agents={agents.filter(item => item.real?.organizationId === ticketOrganization?.id)}
+                  working={new Set(agents.filter(item => busy[item.channelId]).map(item => item.id))}
+                  onNavigate={path => leave(() => navigate(path))}
+                />
+              </Suspense>
+            )}
+          </Tabs.Content>
+          <Tabs.Content
+            value="organization"
+            className="tab-enter min-h-0 flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
+          >
+            {activeTab === 'organization' && (
+              <Suspense fallback={loading}>
+                <OrganizationPage onNavigate={path => leave(() => navigate(path))} />
+              </Suspense>
+            )}
+          </Tabs.Content>
+          {/* Global settings: opened from the gear at the top right, so no tab names this panel. */}
+          <Tabs.Content
+            value="settings"
+            forceMount
+            role="region"
+            aria-labelledby={undefined}
+            aria-label="Settings"
+            className={cn(
+              'tab-enter min-h-0 flex-1 outline-none data-[state=inactive]:hidden',
+              route.kind === 'knowledge' || route.kind === 'audit' || route.kind === 'access'
+                ? 'overflow-hidden data-[state=active]:flex data-[state=active]:flex-col'
+                : 'overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0',
+            )}
+          >
+            {/* Settings stays mounted after its first visit so endpoint edits survive switching tabs. */}
+            <Suspense fallback={loading}>
+              {(settingsSeen || activeTab === 'settings') && (
+                <div
+                  className={
+                    route.kind === 'knowledge' || route.kind === 'audit' || route.kind === 'access' ? 'hidden' : ''
+                  }
+                >
+                  <Settings route={route} onNavigate={navigate} />
                 </div>
               )}
-              {fileDrop.overlay}
-            </section>
-          ) : (
-            <section aria-label="No agent selected" className="hidden min-w-0 flex-1 md:flex">
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia>
-                    <ChatIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>No conversation open</EmptyTitle>
-                  <EmptyDescription>Select or create an agent to start chatting.</EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </section>
-          )}
-        </Tabs.Content>
-
-        <Tabs.Content value="dashboard" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
-          {activeTab === 'dashboard' && (
-            <Suspense fallback={loading}>
-              <Dashboard />
+              {route.kind === 'knowledge' && <KnowledgeBrowser id={route.knowledgeId} onNavigate={navigate} />}
+              {route.kind === 'audit' && <AuditLog onNavigate={navigate} />}
+              {route.kind === 'access' && <AccessLog onNavigate={navigate} />}
             </Suspense>
-          )}
-        </Tabs.Content>
-
-        <Tabs.Content value="computers" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
-          {activeTab === 'computers' && (
-            <Suspense fallback={loading}>
-              <ComputersPanel
-                agentState={agentState}
-                viewingId={route.kind === 'computer' ? (route.computerId ?? null) : null}
-                viewerView={route.computerView ?? 'desktop'}
-                terminalId={route.terminalId ?? null}
-                dialog={
-                  route.kind === 'computer-new'
-                    ? 'new'
-                    : route.kind === 'computer-delete'
-                      ? 'delete'
-                      : route.kind === 'computer-settings'
-                        ? 'settings'
-                        : null
-                }
-                deleteId={route.kind === 'computer-delete' ? (route.computerId ?? null) : null}
-                settingsId={route.kind === 'computer-settings' ? (route.computerId ?? null) : null}
-                onOpen={id => navigate(computerPath(id))}
-                onNavigate={navigate}
-                onBack={() => navigate('/computers')}
-              />
-            </Suspense>
-          )}
-        </Tabs.Content>
-        <Tabs.Content value="tickets" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
-          {activeTab === 'tickets' && (
-            <Suspense fallback={loading}>
-              <TicketsPanel
-                route={route}
-                organization={ticketOrganization}
-                agents={agents.filter(item => item.real?.organizationId === ticketOrganization?.id)}
-                working={new Set(agents.filter(item => busy[item.channelId]).map(item => item.id))}
-                onNavigate={path => leave(() => navigate(path))}
-              />
-            </Suspense>
-          )}
-        </Tabs.Content>
-        <Tabs.Content
-          value="organization"
-          className="tab-enter min-h-0 flex-1 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
-        >
-          {activeTab === 'organization' && (
-            <Suspense fallback={loading}>
-              <OrganizationPage onNavigate={path => leave(() => navigate(path))} />
-            </Suspense>
-          )}
-        </Tabs.Content>
-        {/* Global settings: opened from the gear at the top right, so no tab names this panel. */}
-        <Tabs.Content
-          value="settings"
-          forceMount
-          role="region"
-          aria-labelledby={undefined}
-          aria-label="Settings"
-          className={cn(
-            'tab-enter min-h-0 flex-1 outline-none data-[state=inactive]:hidden',
-            route.kind === 'knowledge' || route.kind === 'audit' || route.kind === 'access'
-              ? 'overflow-hidden data-[state=active]:flex data-[state=active]:flex-col'
-              : 'overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0',
-          )}
-        >
-          {/* Settings stays mounted after its first visit so endpoint edits survive switching tabs. */}
-          <Suspense fallback={loading}>
-            {(settingsSeen || activeTab === 'settings') && (
-              <div
-                className={
-                  route.kind === 'knowledge' || route.kind === 'audit' || route.kind === 'access' ? 'hidden' : ''
-                }
-              >
-                <Settings route={route} onNavigate={navigate} />
-              </div>
-            )}
-            {route.kind === 'knowledge' && <KnowledgeBrowser id={route.knowledgeId} onNavigate={navigate} />}
-            {route.kind === 'audit' && <AuditLog onNavigate={navigate} />}
-            {route.kind === 'access' && <AccessLog onNavigate={navigate} />}
-          </Suspense>
-        </Tabs.Content>
+          </Tabs.Content>
+        </div>
       </Tabs.Root>
 
       {/* New messages elsewhere: a toast at the top that opens them (docs/notifications.md#toasts). */}

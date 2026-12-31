@@ -167,7 +167,7 @@ export function ModelChoiceList({
               transition={{ type: 'spring', stiffness: 520, damping: 40 }}
               className={cn(
                 'rounded-lg border border-border bg-background/60',
-                broken && 'border-red-500/60 bg-red-500/5',
+                broken && 'border-destructive/60 bg-destructive/5',
                 dragging === row.key && 'relative z-10 ao-raised',
               )}
             >
@@ -208,7 +208,7 @@ export function ModelChoiceList({
                 </button>
               </div>
               {broken && (
-                <p className="px-3 pb-2 text-xs text-red-400 sm:px-4">
+                <p className="px-3 pb-2 text-xs text-destructive sm:px-4">
                   This provider does not exist here. Open the row and switch to one of your connections.
                 </p>
               )}

@@ -78,7 +78,7 @@ export function ChatComposer({
         attachments.add(event.dataTransfer.files);
       }}
       className={cn(
-        'ao-inset rounded-3xl border border-foreground/20 bg-transparent p-3 transition-[border-color,box-shadow] duration-200 focus-within:border-foreground/30 focus-within:ring-1 focus-within:ring-ring sm:p-2',
+        'ao-inset rounded-[1.75rem] border border-border bg-card p-3 legacy:rounded-3xl legacy:border-foreground/20 legacy:bg-transparent transition-[border-color,box-shadow] duration-200 focus-within:border-foreground/25 legacy:focus-within:ring-1 legacy:focus-within:ring-ring sm:p-2',
         dragging && 'border-primary ring-2 ring-primary/40',
       )}
     >
@@ -95,7 +95,7 @@ export function ChatComposer({
               {files.map(file => (
                 <li
                   key={file.key}
-                  className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-sidebar/60 ao-card px-2 py-1 motion-safe:animate-[fade-in_120ms_ease-out]"
+                  className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-card ao-card px-2 py-1 motion-safe:animate-[fade-in_120ms_ease-out]"
                 >
                   {file.preview ? (
                     <img
@@ -113,7 +113,7 @@ export function ChatComposer({
                     <span
                       className={cn(
                         'block text-[11px]',
-                        file.status === 'failed' ? 'text-red-400' : 'text-muted-foreground',
+                        file.status === 'failed' ? 'text-destructive' : 'text-muted-foreground',
                       )}
                     >
                       {file.status === 'failed'
@@ -243,7 +243,7 @@ export function ChatComposer({
             size="sm"
             disabled={!sendable}
             aria-label="Send message"
-            className="control-swap size-11 shrink-0 rounded-full p-0 sm:size-7"
+            className="control-swap size-11 shrink-0 rounded-full p-0 text-primary-icon disabled:bg-disabled disabled:text-disabled-foreground disabled:opacity-100 legacy:disabled:bg-primary legacy:disabled:opacity-50 sm:size-8 legacy:sm:size-7"
           >
             <svg
               aria-hidden="true"

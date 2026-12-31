@@ -243,7 +243,7 @@ export function UploadList({ queue }: { queue: ReturnType<typeof useComputerUplo
                   <p
                     className={cn(
                       'text-xs [overflow-wrap:anywhere]',
-                      item.status === 'failed' ? 'text-red-400' : 'text-muted-foreground',
+                      item.status === 'failed' ? 'text-destructive' : 'text-muted-foreground',
                     )}
                     {...(item.status === 'failed' ? { role: 'alert' } : {})}
                   >

@@ -70,8 +70,8 @@ export function AlertBanner({
             className={cn(
               'flex flex-row items-start gap-3 border-b px-4 py-2.5 text-sm motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]',
               warning
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                : 'border-red-500/40 bg-red-500/10 text-red-300',
+                ? 'border-warning/40 bg-warning/10 text-warning'
+                : 'border-destructive/40 bg-destructive/10 text-destructive',
             )}
           >
             <svg
@@ -123,7 +123,7 @@ export function AlertBanner({
       {alerts.length > 3 && !all && (
         <button
           type="button"
-          className="block min-h-9 w-full border-b border-red-500/40 bg-red-500/10 px-4 py-1 text-left text-xs text-red-300 hover:underline sm:min-h-0"
+          className="block min-h-9 w-full border-b border-destructive/40 bg-destructive/10 px-4 py-1 text-left text-xs text-destructive hover:underline sm:min-h-0"
           onClick={() => setAll(true)}
         >
           Show {alerts.length - 3} more

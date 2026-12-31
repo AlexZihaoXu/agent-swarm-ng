@@ -65,9 +65,9 @@ const EVENTS: Record<string, string> = {
 };
 
 const OUTCOMES: Record<string, { label: string; className: string }> = {
-  ok: { label: 'OK', className: 'bg-emerald-500/15 text-emerald-400' },
-  failed: { label: 'Failed', className: 'bg-red-500/15 text-red-400' },
-  denied: { label: 'Denied', className: 'bg-amber-500/15 text-amber-400' },
+  ok: { label: 'OK', className: 'bg-success/15 text-success' },
+  failed: { label: 'Failed', className: 'bg-destructive/15 text-destructive' },
+  denied: { label: 'Denied', className: 'bg-warning/15 text-warning' },
 };
 
 /** Local date and time to the millisecond; the exact UTC instant is in the title. */
@@ -214,7 +214,7 @@ export function AuditLog({ onNavigate }: { onNavigate: (path: string) => void })
       <ScrollArea label="Audit events" className="min-h-0 flex-1">
         <div className="px-4 py-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-0 md:pb-6">
           {error && (
-            <p role="alert" className="mb-3 text-sm text-red-400">
+            <p role="alert" className="mb-3 text-sm text-destructive">
               {error}
             </p>
           )}

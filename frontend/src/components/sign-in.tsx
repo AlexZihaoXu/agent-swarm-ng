@@ -55,7 +55,7 @@ export function SignIn({
     <div className="grid min-h-dvh place-items-center bg-background p-4">
       <m.section
         aria-labelledby={`${id}-title`}
-        className="w-full max-w-md rounded-xl border border-border bg-sidebar/30 ao-card shadow-sm"
+        className="w-full max-w-md rounded-xl border border-border bg-card ao-card shadow-sm"
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.97 }}
@@ -74,7 +74,7 @@ export function SignIn({
         {session.lockedDown && (
           <p
             role="alert"
-            className="mx-6 mb-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300"
+            className="mx-6 mb-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
           >
             Sign-in is locked down after many failed attempts. Sign in from a trusted address, or have the host run{' '}
             <code className="break-all">scripts/unlock.ts</code>.
@@ -150,7 +150,7 @@ export function SignIn({
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}

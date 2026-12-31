@@ -72,8 +72,8 @@ export const STATE_COLORS: { key: StateColorKey; label: string; hex: string }[] 
 /** A state's colour as CSS (an unknown key shows gray). */
 export const stateColor = (color: string) => (STATE_COLORS.find(item => item.key === color) ?? STATE_COLORS[0]!).hex;
 export const PRIORITIES: { key: TicketPriority; label: string; tone: string }[] = [
-  { key: 'urgent', label: 'Urgent', tone: 'text-red-300' },
-  { key: 'high', label: 'High', tone: 'text-orange-300' },
+  { key: 'urgent', label: 'Urgent', tone: 'text-destructive' },
+  { key: 'high', label: 'High', tone: 'text-warning' },
   { key: 'medium', label: 'Medium', tone: 'text-foreground/80' },
   { key: 'low', label: 'Low', tone: 'text-muted-foreground' },
   { key: 'none', label: 'No priority', tone: 'text-muted-foreground' },

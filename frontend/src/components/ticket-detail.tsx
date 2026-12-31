@@ -38,8 +38,8 @@ import { cn } from '@/lib/utils';
 
 const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
 const field =
-  'ao-inset w-full resize-y rounded-lg border border-border bg-sidebar px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
-const card = 'space-y-2 rounded-lg border border-border bg-sidebar/30 ao-card p-4';
+  'ao-inset w-full resize-y rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
+const card = 'space-y-2 rounded-lg border border-border bg-card ao-card p-4';
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 type Patch = {
@@ -165,7 +165,7 @@ export function TicketDetailView({
                 <TicketMoreMenu ticket={ticket} commands={commands} />
                 {ticket.archived && <ArchivedMark />}
                 {busyAgent && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-teal-300">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-live">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-teal-300 motion-safe:animate-pulse" />
                     {agent.name} is working on this
                   </span>
@@ -409,7 +409,7 @@ function SubIssues({
         </Button>
       </div>
       {detail.children.length > 0 ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-sidebar/30">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           {detail.children.map(child => (
             <li key={child.number}>
               <button
@@ -477,7 +477,7 @@ function Relations({
               <span
                 className={cn(
                   'w-24 shrink-0 text-xs text-muted-foreground',
-                  group.key === 'blocked_by' && ticket.blocked && 'font-medium text-red-300',
+                  group.key === 'blocked_by' && ticket.blocked && 'font-medium text-destructive',
                 )}
               >
                 {group.label}
@@ -487,7 +487,7 @@ function Relations({
                 .map(rel => (
                   <span
                     key={rel.number}
-                    className="flex items-center rounded-lg border border-border bg-sidebar/30 ao-raised"
+                    className="flex items-center rounded-lg border border-border bg-card ao-raised"
                   >
                     <button
                       type="button"
@@ -588,10 +588,7 @@ function Links({
       </h3>
       <ul className="flex flex-wrap gap-2">
         {links.map(link => (
-          <li
-            key={link.id}
-            className="flex min-w-0 items-center rounded-lg border border-border bg-sidebar/30 ao-raised"
-          >
+          <li key={link.id} className="flex min-w-0 items-center rounded-lg border border-border bg-card ao-raised">
             {link.kind === 'computer' ? (
               <button type="button" className={item} onClick={() => onNavigate(computerPath(link.id))}>
                 <span className="text-xs text-muted-foreground">Computer</span>
@@ -681,7 +678,7 @@ function Comment({
   return (
     <div className="flex gap-3">
       <AssigneeAvatar assignee={author} agents={agents} size={28} />
-      <div className="group min-w-0 flex-1 rounded-lg border border-border bg-sidebar/30 px-3 py-2">
+      <div className="group min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2">
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <span className="min-w-0 truncate">
             <span className="font-medium text-foreground">{event.author.name}</span> · {when(event.createdAt)}
@@ -955,7 +952,7 @@ function Properties({
           ))}
         </ul>
       </div>
-      <div className="space-y-3 rounded-lg border border-border bg-sidebar/30 ao-card p-4 text-sm">
+      <div className="space-y-3 rounded-lg border border-border bg-card ao-card p-4 text-sm">
         <div className="space-y-1.5">
           <label htmlFor={`${id}-priority`} className="block text-xs font-medium text-muted-foreground">
             Priority
@@ -971,8 +968,8 @@ function Properties({
         <div className="space-y-1.5">
           <label htmlFor={`${id}-due`} className="block text-xs font-medium text-muted-foreground">
             Due date
-            {due === 'overdue' && <span className="ml-1.5 font-semibold text-red-300">Overdue</span>}
-            {due === 'today' && <span className="ml-1.5 font-semibold text-amber-300">Today</span>}
+            {due === 'overdue' && <span className="ml-1.5 font-semibold text-destructive">Overdue</span>}
+            {due === 'today' && <span className="ml-1.5 font-semibold text-warning">Today</span>}
           </label>
           <div className="flex gap-2">
             <input
@@ -984,7 +981,7 @@ function Properties({
               className={cn(
                 settingsInput,
                 'cursor-text text-base sm:text-sm',
-                due === 'overdue' && 'border-red-400/50 text-red-300',
+                due === 'overdue' && 'border-destructive/50 text-destructive',
               )}
             />
             {ticket.due && (
@@ -1051,7 +1048,7 @@ function Properties({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

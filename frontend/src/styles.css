@@ -1,17 +1,112 @@
 @import 'tailwindcss';
 
+/* `legacy:` applies in the Legacy theme only (the look before 2027), `dark:` in dark themes (lib/theme.ts sets both). */
+@custom-variant legacy (&:where([data-look='legacy'], [data-look='legacy'] *));
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Fallback until theme-boot.ts has run: Default, dark. The themes themselves are in lib/theme.ts. */
 :root {
   color-scheme: dark;
-  --background: #242424;
-  --sidebar: #151515;
-  --foreground: #ededed;
-  --primary: #ededed;
-  --primary-foreground: #151515;
-  --muted: #303030;
-  --muted-foreground: #a3a3a3;
-  --border: #363636;
-  --ring: #a3a3a3;
-  /* Chart series (Dashboard): distinct on the dark background, in this order. */
+  --background: #191919;
+  --foreground: #ebebe8;
+  --card: #242424;
+  --popover: #262626;
+  --dialog: #212121;
+  --muted: #323231;
+  --muted-foreground: #a6a5a0;
+  --accent: #353534;
+  --destructive: #f08373;
+  --destructive-solid: #c0392b;
+  --border: #353534;
+  --input: #454543;
+  --bubble: #2b2b2a;
+  --sidebar: #1f1f1f;
+  --sidebar-hover: #2a2a29;
+  --sidebar-active: #343433;
+  --code: #1f1f1f;
+  --table-rule: #4d4d4a;
+  --scrollbar: #464644;
+  --disabled: #7d7c77;
+  --disabled-foreground: #242424;
+  --primary: #cc7d5e;
+  --primary-foreground: #1a1a1a;
+  --primary-icon: #ffffff;
+  --primary-edge: transparent;
+  --primary-knob: #cc7d5e;
+  --ring: #cc7d5e;
+  --link: #cc7d5e;
+}
+
+/* What the theme does not choose: status colours, charts, shapes. Text colours read on every surface of their mode. */
+:root {
+  --success: #0b7a4b;
+  --warning: #92580a;
+  --info: #1d66bd;
+  --violet: #6a4ce2;
+  --live: #0f766e;
+  --field: var(--card);
+  /* Your own chat bubbles: the accent, quiet enough to read on. */
+  --bubble-own: color-mix(in srgb, var(--primary) 20%, var(--background));
+  --bubble-own-foreground: var(--foreground);
+  --bubble-agent: var(--bubble);
+  --control-radius: 9999px;
+  --card-radius: 1rem;
+  --edge-light: rgb(0 0 0 / 0.06);
+  --chart-1: #257de0;
+  --chart-2: #6a4ce2;
+  --chart-3: #0a9a7c;
+  --chart-4: #c98500;
+  --chart-5: #d8437f;
+  --chart-6: #0c8fa8;
+  --chart-7: #6b9512;
+  --chart-8: #e0601f;
+  --usage-cpu: #257de0;
+  --usage-memory: #0c8fa8;
+  --usage-storage-1: #2f9d6b;
+  --usage-storage-2: #14714a;
+  --usage-storage-3: #5bb98c;
+  --usage-storage-4: #0b5a39;
+  --usage-storage-5: #0a9a7c;
+  --usage-high: #cf8a1d;
+  --usage-full: #d8604f;
+}
+.dark {
+  --success: #4cc38a;
+  --warning: #e2a550;
+  --info: #6cb0f5;
+  --violet: #a99bf3;
+  --live: #5ccfbd;
+  --edge-light: rgb(255 255 255 / 0.1);
+  --chart-1: #338ced;
+  --chart-2: #9887ef;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #22a7c0;
+  --chart-7: #8fb52e;
+  --chart-8: #e76624;
+  --usage-cpu: #338ced;
+  --usage-memory: #22a7c0;
+  --usage-storage-1: #2f9e68;
+  --usage-storage-2: #1f7a4e;
+  --usage-storage-3: #6cc79a;
+  --usage-storage-4: #17633f;
+  --usage-storage-5: #00a888;
+  --usage-high: #d9a032;
+  --usage-full: #e5705f;
+}
+[data-look='legacy'] {
+  --success: #00d492;
+  --warning: #ffbb00;
+  --info: #00bcff;
+  --violet: #c4b4ff;
+  --live: #46ecd5;
+  --field: var(--sidebar);
+  --bubble-own: var(--primary);
+  --bubble-own-foreground: var(--primary-foreground);
+  --bubble-agent: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --control-radius: 0.625rem;
+  --card-radius: 0.75rem;
   --chart-1: #38bdf8;
   --chart-2: #a78bfa;
   --chart-3: #34d399;
@@ -20,8 +115,6 @@
   --chart-6: #22d3ee;
   --chart-7: #a3e635;
   --chart-8: #fb923c;
-  /* Usage (Dashboard dials and their charts): CPU blue, memory cyan, each storage area a green; any of them turns
-     yellow when fairly high and red when nearly full (usage-dial.tsx). */
   --usage-cpu: #60a5fa;
   --usage-memory: #22d3ee;
   --usage-storage-1: #4ade80;
@@ -48,6 +141,35 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-dialog: var(--dialog);
+  --color-accent: var(--accent);
+  --color-input: var(--input);
+  --color-field: var(--field);
+  --color-bubble: var(--bubble);
+  --color-bubble-own: var(--bubble-own);
+  --color-bubble-own-foreground: var(--bubble-own-foreground);
+  --color-bubble-agent: var(--bubble-agent);
+  --color-code: var(--code);
+  --color-link: var(--link);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-primary-icon: var(--primary-icon);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-violet: var(--violet);
+  --color-live: var(--live);
+  --color-edge: var(--edge-light);
+  /* Buttons and chips are pills (Legacy: rounded corners); cards are a little rounder. */
+  --radius-control: var(--control-radius);
+  --radius-card: var(--card-radius);
+  --font-serif: ui-serif, 'Source Serif 4', Georgia, Cambria, 'Times New Roman', serif;
 }
 
 @layer base {
@@ -565,38 +687,46 @@
 
 /* Ambient-occlusion lighting (the app icon's look): a faint light along a surface's top edge, a soft shade
    gathering at its bottom edge and a small contact shadow under it. They set Tailwind's shadow variables, so
-   focus rings and other shadows still compose with them. */
+   focus rings and other shadows still compose with them. Only the Legacy theme is lit; the others are flat. */
 @utility ao-card {
-  --tw-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 -24px 24px -21px rgb(0 0 0 / 0.2);
-  --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 16px -10px rgb(0 0 0 / 0.25);
-  background-image: linear-gradient(rgb(255 255 255 / 0.02), rgb(0 0 0 / 0.04));
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
-    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  [data-look='legacy'] & {
+    --tw-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 -24px 24px -21px rgb(0 0 0 / 0.2);
+    --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 16px -10px rgb(0 0 0 / 0.25);
+    background-image: linear-gradient(rgb(255 255 255 / 0.02), rgb(0 0 0 / 0.04));
+    box-shadow:
+      var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  }
 }
 /* Controls and selection pills: the same light, tighter, with a slight top-to-bottom grade. */
 @utility ao-raised {
-  --tw-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -6px 8px -5px rgb(0 0 0 / 0.18);
-  --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 3px 6px -3px rgb(0 0 0 / 0.18);
-  background-image: linear-gradient(rgb(255 255 255 / 0.04), rgb(0 0 0 / 0.05));
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
-    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  [data-look='legacy'] & {
+    --tw-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -6px 8px -5px rgb(0 0 0 / 0.18);
+    --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 3px 6px -3px rgb(0 0 0 / 0.18);
+    background-image: linear-gradient(rgb(255 255 255 / 0.04), rgb(0 0 0 / 0.05));
+    box-shadow:
+      var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  }
 }
 /* Fields (text inputs, the message box) are pressed in: shade under the top edge, a faint light along the bottom. */
 @utility ao-inset {
-  --tw-inset-shadow: inset 0 2px 4px rgb(0 0 0 / 0.15), inset 0 -1px 0 rgb(255 255 255 / 0.035);
-  background-image: linear-gradient(rgb(0 0 0 / 0.04), transparent 60%);
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
-    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+  [data-look='legacy'] & {
+    --tw-inset-shadow: inset 0 2px 4px rgb(0 0 0 / 0.15), inset 0 -1px 0 rgb(255 255 255 / 0.035);
+    background-image: linear-gradient(rgb(0 0 0 / 0.04), transparent 60%);
+    box-shadow:
+      var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+  }
 }
 /* Floating surfaces (menus, popovers) keep their drop shadow and gain the top light. */
 @utility ao-top {
-  --tw-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 0.065);
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
-    var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+  [data-look='legacy'] & {
+    --tw-inset-shadow: inset 0 1px 0 rgb(255 255 255 / 0.065);
+    box-shadow:
+      var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+  }
 }
 
 /* The app fills the screen and scrolls inside its panes: the page itself must not bounce (iOS pulls the whole app
@@ -612,9 +742,22 @@ body {
   margin: 0;
   /* The bars' colour: iOS shows the page's background behind its status bar, so it must match the top bar. The
      app's panes paint their own background. */
-  background: var(--sidebar);
+  background: var(--background);
   color: var(--foreground);
   font-family: system-ui, sans-serif;
+}
+[data-look='legacy'] body {
+  background: var(--sidebar);
+}
+::selection {
+  background: color-mix(in srgb, var(--ring) 32%, transparent);
+}
+/* The colours change at once when the theme is switched (lib/appearance.ts). */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 /* Native scrollbars (dialogs, menus, lists) match the ScrollArea used by chat: a thin rounded thumb on a clear
@@ -630,11 +773,11 @@ body {
 ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 9999px;
-  background: #555555 padding-box;
+  background: var(--scrollbar) padding-box;
   min-height: 32px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #707070;
+  background-color: color-mix(in oklab, var(--scrollbar), var(--foreground) 15%);
 }
 ::-webkit-scrollbar-button {
   display: none;
@@ -642,7 +785,7 @@ body {
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: #555555 transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
 }
 
@@ -802,6 +945,25 @@ input[data-masked='true'] {
   .computer-picture,
   .restart-cover,
   .restart-segment {
+    transition: none;
+  }
+}
+
+/* The app's sidebar (app.tsx): resizable, and folding down to its icons. */
+@media (min-width: 768px) {
+  .app-sidebar {
+    width: min(var(--panel-width), 40vw);
+    transition: width 220ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  .app-sidebar[data-collapsed='true'] {
+    width: 3.375rem;
+  }
+  .app-sidebar:has([role='separator']:active) {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar {
     transition: none;
   }
 }

@@ -21,6 +21,7 @@ import { defaultAvatar } from '@/lib/agent-avatar';
 import { Button } from '@/components/ui/button';
 import { GroupEditor } from '@/components/group-editor';
 import { cn } from '@/lib/utils';
+import { useAppearance } from '@/lib/appearance';
 import { agentPath, chatGroupPath, type DashboardRoute } from '@/lib/dashboard-location';
 import { messagePreview } from '@/lib/chat-files';
 import { useSignedIn } from '@/lib/auth';
@@ -94,6 +95,8 @@ export function ChatPanel({
   const client = useQueryClient();
   const [search, setSearch] = useState('');
   const sidebar = usePanelWidth('sidebar', SIDEBAR_WIDTH);
+  // Inside the app's sidebar this list has no edge of its own (docs/appearance.md#layout).
+  const { legacy } = useAppearance();
   const [renaming, setRenaming] = useState<
     { kind: 'dm'; agent: ChatAgent } | { kind: 'group'; group: GroupChat } | null
   >(null);
@@ -178,7 +181,7 @@ export function ChatPanel({
             tabIndex={0}
             style={sidebar.style}
             className={cn(
-              'phone-list-enter min-h-0 w-full shrink-0 flex-col border-border bg-sidebar pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:relative md:flex md:w-[min(var(--panel-width),40vw)] md:border-r md:pb-0',
+              'phone-list-enter min-h-0 w-full shrink-0 flex-col border-border bg-sidebar pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:relative md:flex md:flex-1 md:pb-0 legacy:md:w-[min(var(--panel-width),40vw)] legacy:md:flex-none legacy:md:border-r',
               mobile ? 'hidden' : 'flex',
             )}
             // A long press on a phone opens the same menu as a right-click.
@@ -235,7 +238,7 @@ export function ChatPanel({
                 </GroupEditor>
               }
             />
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 max-md:px-4 legacy:px-4">
               {!items.length && !loading && !failed && (
                 <div className="space-y-3 px-2 py-4">
                   <p role="status" className="text-xs text-muted-foreground">
@@ -307,12 +310,12 @@ export function ChatPanel({
                 </Button>
               )}
             </div>
-            <PanelResizeHandle panel={sidebar} side="right" label="Resize the chat list" />
+            {legacy && <PanelResizeHandle panel={sidebar} side="right" label="Resize the chat list" />}
           </aside>
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Content
-            className="context-menu-content phone-menu-targets z-50 min-w-48 rounded-lg border border-border bg-background p-1 ao-top shadow-lg"
+            className="context-menu-content phone-menu-targets z-50 min-w-48 rounded-lg border border-border bg-popover p-1 ao-top shadow-lg"
             onCloseAutoFocus={event => {
               if (fromContext.current || renaming) event.preventDefault();
             }}
@@ -430,7 +433,7 @@ export function ChatPanel({
                     fromContext.current = true;
                     onNavigate(`${chatGroupPath(context.group.id)}/delete`, { state: { returnTo: '/chat' } });
                   }}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-400 outline-none data-[highlighted]:bg-red-500/10"
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none data-[highlighted]:bg-destructive/10"
                 >
                   <svg
                     aria-hidden="true"
@@ -456,7 +459,7 @@ export function ChatPanel({
                     state: { returnTo: window.location.pathname },
                   });
                 }}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-red-400 outline-none data-[highlighted]:bg-red-500/10"
+                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none data-[highlighted]:bg-destructive/10"
               >
                 <TrashIcon className="size-4 shrink-0" />
                 Delete agent

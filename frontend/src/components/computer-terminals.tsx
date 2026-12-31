@@ -162,7 +162,7 @@ export function TerminalWorkspace({
             >
               {query.isPending && <p className="px-2 py-2 text-xs text-muted-foreground">Loading terminals…</p>}
               {query.isError && (
-                <p role="alert" className="px-2 py-2 text-xs text-red-400">
+                <p role="alert" className="px-2 py-2 text-xs text-destructive">
                   Session list unavailable: {query.error.message}
                 </p>
               )}
@@ -243,7 +243,7 @@ export function TerminalWorkspace({
                             title="Delete terminal"
                             disabled={!actionable}
                             onClick={() => setDeleting(true)}
-                            className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-red-500/10 hover:text-red-400 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+                            className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
                           >
                             <TrashIcon className="size-3.5" />
                           </button>
@@ -252,7 +252,7 @@ export function TerminalWorkspace({
                     </ContextMenu.Trigger>
                     <ContextMenu.Portal>
                       <ContextMenu.Content
-                        className="context-menu-content phone-menu-targets z-[60] min-w-52 rounded-lg border border-border bg-background p-1 text-sm ao-top shadow-lg"
+                        className="context-menu-content phone-menu-targets z-[60] min-w-52 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg"
                         aria-label={`Settings for ${item.name}`}
                         onCloseAutoFocus={event => {
                           if (!focusRename.current) return;
@@ -279,7 +279,7 @@ export function TerminalWorkspace({
                           </ContextMenu.SubTrigger>
                           <ContextMenu.Portal>
                             <ContextMenu.SubContent
-                              className="context-menu-content z-[60] min-w-44 rounded-lg border border-border bg-background p-1 text-sm ao-top shadow-lg"
+                              className="context-menu-content z-[60] min-w-44 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg"
                               sideOffset={4}
                             >
                               <ContextMenu.RadioGroup
@@ -308,7 +308,7 @@ export function TerminalWorkspace({
                         </ContextMenu.Sub>
                         <ContextMenu.Separator className="my-1 h-px bg-border" />
                         <ContextMenu.Item
-                          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 md:min-h-0 text-red-400"
+                          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 md:min-h-0 text-destructive"
                           onSelect={() => {
                             setSelected(item.id);
                             setCreating(false);
@@ -381,7 +381,13 @@ export function TerminalWorkspace({
       )}
       {(error || busy || notice) && (
         <div role="status" className="shrink-0 px-3 pb-2 text-xs [overflow-wrap:anywhere] sm:px-5">
-          {error ? <span className="text-red-400">{error} Do not resend blindly.</span> : busy ? 'Sending…' : notice}
+          {error ? (
+            <span className="text-destructive">{error} Do not resend blindly.</span>
+          ) : busy ? (
+            'Sending…'
+          ) : (
+            notice
+          )}
         </div>
       )}
       {/* New terminal opens as its own modal over the Terminals window, like the app's other create dialogs. */}

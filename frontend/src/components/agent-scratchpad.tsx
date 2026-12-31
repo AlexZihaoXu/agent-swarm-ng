@@ -76,7 +76,7 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
           Text files and images {agentName} drafts and presents. Read-only here: ask {agentName} to change them.
         </p>
       </div>
-      <div className="min-w-0 space-y-3 rounded-lg border border-border bg-sidebar/30 ao-card p-4">
+      <div className="min-w-0 space-y-3 rounded-lg border border-border bg-card ao-card p-4">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <BorderedBreadcrumb
             label="Scratchpad location"
@@ -107,7 +107,7 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
         ) : file !== null ? (
           <div key={file} className="min-w-0 space-y-2 motion-safe:animate-[fade-in_120ms_ease-out]">
             {preview.isError && (
-              <p role="alert" className="text-sm text-red-400">
+              <p role="alert" className="text-sm text-destructive">
                 {preview.error.message}{' '}
                 <button type="button" className="cursor-pointer underline" onClick={() => setFile(null)}>
                   Back to the folder
@@ -139,7 +139,7 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
           <div key={folder} className="min-w-0 motion-safe:animate-[fade-in_120ms_ease-out]">
             {listing.isPending && <p className="text-sm text-muted-foreground">Loading scratchpad…</p>}
             {listing.isError && !folder && (
-              <p role="alert" className="text-sm text-red-400">
+              <p role="alert" className="text-sm text-destructive">
                 {listing.error.message}{' '}
                 <button type="button" className="cursor-pointer underline" onClick={() => void listing.refetch()}>
                   Retry

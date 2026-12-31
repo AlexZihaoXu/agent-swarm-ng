@@ -494,10 +494,10 @@ export function ComputersPanel({
                       value={name}
                       disabled={createBusy}
                       onChange={event => setName(event.target.value)}
-                      className="mt-2 ao-inset h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
+                      className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
                     />
                     {limitsQuery.isError && (
-                      <p role="alert" className="mt-4 text-sm text-red-400">
+                      <p role="alert" className="mt-4 text-sm text-destructive">
                         {limitsQuery.error.message}{' '}
                         <button
                           type="button"
@@ -529,7 +529,7 @@ export function ComputersPanel({
                       />
                     </div>
                     {createError && (
-                      <p role="alert" className="mt-4 text-sm text-red-400">
+                      <p role="alert" className="mt-4 text-sm text-destructive">
                         {createError}
                       </p>
                     )}
@@ -621,7 +621,7 @@ export function ComputersPanel({
                   </Empty>
                 )}
                 {powerError && (
-                  <p role="alert" className="mb-4 text-sm text-red-400">
+                  <p role="alert" className="mb-4 text-sm text-destructive">
                     {powerError}
                   </p>
                 )}
@@ -657,7 +657,7 @@ export function ComputersPanel({
             </ContextMenu.Trigger>
             <ContextMenu.Portal>
               <ContextMenu.Content
-                className="context-menu-content phone-menu-targets z-50 min-w-56 rounded-lg border border-border bg-background p-1 text-sm ao-top shadow-lg"
+                className="context-menu-content phone-menu-targets z-50 min-w-56 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg"
                 onCloseAutoFocus={event => {
                   if (
                     createOpen ||
@@ -775,7 +775,7 @@ export function ComputersPanel({
                         setDeleteError('');
                         if (menuTarget) onNavigate(`${computerPath(menuTarget.id)}/delete`);
                       }}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-red-400 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-destructive outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
                     >
                       <MenuIcon path="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" label="Remove" />
                       Remove
@@ -855,7 +855,7 @@ export function ComputersPanel({
                 disabled={settingsBusy}
               />
               {rebuild && (
-                <div className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+                <div className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
                   <p role="alert">
                     {updateImage ? 'Updating the image' : keptChanged ? 'Changing what it keeps' : 'Changing timezone'}{' '}
                     rebuilds the computer.{' '}
@@ -880,7 +880,7 @@ export function ComputersPanel({
                 </div>
               )}
               {settingsError && (
-                <p role="alert" className="mt-4 text-sm text-red-400">
+                <p role="alert" className="mt-4 text-sm text-destructive">
                   {settingsError}
                 </p>
               )}
@@ -957,10 +957,10 @@ export function ComputersPanel({
                 value={confirmation}
                 disabled={deleteBusy}
                 onChange={event => setConfirmation(event.target.value)}
-                className="mt-2 ao-inset h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
+                className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
               />
               {deleteError && (
-                <p role="alert" className="mt-4 text-sm text-red-400">
+                <p role="alert" className="mt-4 text-sm text-destructive">
                   {deleteError}
                 </p>
               )}
@@ -980,7 +980,7 @@ export function ComputersPanel({
                   type="submit"
                   variant="outline"
                   size="sm"
-                  className="min-h-11 border-red-500/50 text-red-400 hover:bg-red-500/10 sm:min-h-0"
+                  className="min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0"
                   disabled={deleteBusy || confirmation !== shownDelete.name}
                 >
                   {deleteBusy ? 'Deleting…' : 'Delete computer'}

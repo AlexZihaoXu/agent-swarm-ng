@@ -40,7 +40,7 @@ function TopTable({ title, rows, keyLabel }: { title: string; rows: Access['coun
                     {row.key}
                   </td>
                   <td className="px-2 py-1 text-right tabular-nums">{number(row.requests)}</td>
-                  <td className={cn('px-2 py-1 text-right tabular-nums', row.errors && 'text-red-400')}>
+                  <td className={cn('px-2 py-1 text-right tabular-nums', row.errors && 'text-destructive')}>
                     {number(row.errors)}
                   </td>
                   <td className="whitespace-nowrap px-2 py-1 text-right text-xs tabular-nums text-muted-foreground">
@@ -118,7 +118,7 @@ export function AccessLog({ onNavigate }: { onNavigate: (path: string) => void }
           )}
         >
           {query.isError && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-destructive">
               Could not load the access log.
             </p>
           )}
@@ -195,7 +195,7 @@ export function AccessLog({ onNavigate }: { onNavigate: (path: string) => void }
                           <td className="px-2 py-1 text-xs">{entry.country}</td>
                           <td className="max-w-40 truncate px-2 py-1 text-xs">{entry.users.join(', ') || '—'}</td>
                           <td className="px-2 py-1 text-right tabular-nums">{number(entry.requests)}</td>
-                          <td className={cn('px-2 py-1 text-right tabular-nums', entry.errors && 'text-red-400')}>
+                          <td className={cn('px-2 py-1 text-right tabular-nums', entry.errors && 'text-destructive')}>
                             {number(entry.errors)}
                           </td>
                           <td className="whitespace-nowrap px-2 py-1 text-right text-xs tabular-nums text-muted-foreground">

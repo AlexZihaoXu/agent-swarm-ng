@@ -84,10 +84,10 @@ export function DeleteGroupForm({
               disabled={busy}
               {...noAutofill}
               spellCheck={false}
-              className="mt-2 ao-inset h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
+              className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
             />
             {error && (
-              <p role="alert" className="mt-4 text-sm text-red-400">
+              <p role="alert" className="mt-4 text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -107,7 +107,7 @@ export function DeleteGroupForm({
                 type="submit"
                 variant="outline"
                 size="sm"
-                className="min-h-11 w-full border-red-500/50 text-red-400 hover:bg-red-500/10 sm:min-h-0 sm:w-auto"
+                className="min-h-11 w-full border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0 sm:w-auto"
                 disabled={busy || confirmation !== group.name}
               >
                 {busy ? 'Deleting…' : 'Delete group chat'}

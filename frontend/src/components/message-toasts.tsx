@@ -61,7 +61,7 @@ export function MessageToasts({
                   toast.dismiss(id);
                   onNavigate(options.path);
                 }}
-                className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-background/95 p-3 text-left shadow-xl backdrop-blur outline-none ao-top focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-popover/95 p-3 text-left shadow-xl backdrop-blur outline-none ao-top focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="relative size-8 shrink-0">{options.avatar}</span>
                 <span className="min-w-0 flex-1">

@@ -25,7 +25,7 @@ function Badge({ text, className }: { text: string; className?: string }) {
 const sectionTitle = (owner: string, me: string) => (owner === me ? 'Your organizations' : `${owner}'s organizations`);
 
 const itemClass =
-  'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none focus:bg-muted focus:text-foreground md:min-h-9';
+  'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 outline-none focus:bg-accent focus:text-foreground md:min-h-9';
 
 /**
  * Which organization the dashboard shows (docs/organizations.md). Composition: Kibo dropdown-menu-profile-4
@@ -37,10 +37,13 @@ const itemClass =
 export function OrganizationSwitcher({
   className,
   bar,
+  sidebar,
 }: {
   className?: string;
   /** The phone's top bar: badge and name, the menu opening below. */
   bar?: boolean;
+  /** At the top of the sidebar: the name alone, as the sidebar's title. */
+  sidebar?: boolean;
 }) {
   const { organizations, current, setCurrent, refresh } = useOrganizations();
   const { name: me } = useSignedIn();
@@ -66,19 +69,26 @@ export function OrganizationSwitcher({
       <DropdownMenu.Trigger
         aria-label={`Organization: ${label}`}
         className={cn(
-          'ao-raised flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+          'ao-raised flex min-w-0 cursor-pointer items-center gap-2 rounded-lg text-left outline-none transition-colors hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-ring legacy:border legacy:border-border legacy:bg-background legacy:hover:bg-muted',
           // Beside the centred tabs only the badge fits until wide screens.
-          bar ? 'h-9 min-w-0 max-w-[60vw] px-1.5 pr-2.5' : 'h-10 justify-between px-2 lg:w-56',
+          sidebar
+            ? 'h-9 flex-1 justify-between px-1.5'
+            : bar
+              ? 'h-9 min-w-0 max-w-[60vw] px-1.5 pr-2.5'
+              : 'h-10 justify-between px-2 lg:w-56',
           className,
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Badge
-            text={shown || organizations.length === 1 ? initialsOf(label) : '∗'}
-            className={bar ? 'size-7 text-xs' : ''}
-          />
+          {sidebar && <span className="truncate font-serif text-xl font-medium leading-7">{label}</span>}
+          {!sidebar && (
+            <Badge
+              text={shown || organizations.length === 1 ? initialsOf(label) : '∗'}
+              className={bar ? 'size-7 text-xs' : ''}
+            />
+          )}
           {bar && <span className="truncate text-sm font-medium">{label}</span>}
-          {!bar && (
+          {!bar && !sidebar && (
             <span className="hidden min-w-0 flex-col lg:flex">
               <span className="truncate text-sm font-medium leading-tight">{label}</span>
               <span className="truncate text-[11px] leading-tight text-muted-foreground">{counts(summary)}</span>
@@ -86,7 +96,7 @@ export function OrganizationSwitcher({
           )}
         </span>
         {bar && <ChevronsUpDownIcon className="size-4 shrink-0 opacity-50" />}
-        {!bar && <ChevronsUpDownIcon className="hidden size-4 opacity-50 lg:block" />}
+        {!bar && <ChevronsUpDownIcon className={cn('size-4 shrink-0 opacity-50', !sidebar && 'hidden lg:block')} />}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -94,7 +104,7 @@ export function OrganizationSwitcher({
           side="bottom"
           sideOffset={6}
           collisionPadding={12}
-          className="z-50 w-64 rounded-lg border border-border bg-background p-1 text-sm ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="z-50 w-64 rounded-2xl border border-border bg-popover p-1.5 legacy:rounded-lg legacy:p-1 text-sm ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
         >
           {!others && (
             <>

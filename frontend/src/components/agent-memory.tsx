@@ -33,7 +33,7 @@ const TRUST: Record<string, string> = {
   other: 'untrusted',
 };
 const fieldClass =
-  'w-full rounded-lg border border-border bg-sidebar px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring';
+  'w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring';
 const fail = (error: unknown, fallback: string) => {
   throw new Error((error as { message?: string } | undefined)?.message ?? fallback);
 };
@@ -138,7 +138,7 @@ export function AgentMemory({
           and events come in. When it sleeps, its memory is reorganised and the index it always sees is rebuilt.
         </p>
       </div>
-      <div className="min-w-0 space-y-4 rounded-lg border border-border bg-sidebar/30 ao-card p-4">
+      <div className="min-w-0 space-y-4 rounded-lg border border-border bg-card ao-card p-4">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">
@@ -203,7 +203,7 @@ export function AgentMemory({
         />
         {overview.isPending && <p className="text-sm text-muted-foreground">Loading memory…</p>}
         {overview.isError && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-destructive">
             {overview.error.message}{' '}
             <button type="button" className="cursor-pointer underline" onClick={() => void overview.refetch()}>
               Retry
@@ -245,7 +245,7 @@ export function AgentMemory({
                         <span className="min-w-0">
                           <span className="block truncate text-sm">
                             {item.title}
-                            {item.conflict && <span className="ml-2 text-xs text-amber-400">conflict</span>}
+                            {item.conflict && <span className="ml-2 text-xs text-warning">conflict</span>}
                             {item.faded && <span className="ml-2 text-xs text-muted-foreground">faded</span>}
                           </span>
                           <span className="block truncate text-xs text-muted-foreground">{item.text}</span>
@@ -276,7 +276,7 @@ export function AgentMemory({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="text-red-400"
+                    className="text-destructive"
                     onClick={() => setErasing(true)}
                   >
                     Erase all memory
@@ -471,7 +471,7 @@ function MemoryDetail({
                   variant="outline"
                   size="sm"
                   disabled={busy}
-                  className="text-red-400"
+                  className="text-destructive"
                   onClick={() =>
                     void act(() => api.DELETE('/api/agents/{id}/memory/{name}', { params: { path } }), onGone)
                   }
@@ -484,7 +484,7 @@ function MemoryDetail({
         </>
       )}
       {error && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-xs text-destructive">
           {error}
         </p>
       )}

@@ -13,7 +13,7 @@ import { deleteChatFile, fileContentUrl, listChatFiles, type ChatFile, type Chat
 import { cn } from '@/lib/utils';
 
 const inputClass =
-  'h-10 min-w-0 rounded-md border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
+  'h-10 min-w-0 rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 const kindLabel: Record<ChatFile['kind'], string> = {
   image: 'Image',
   video: 'Video',
@@ -187,7 +187,7 @@ export function ChatFilesDialog({
               <Button
                 variant="outline"
                 size="sm"
-                className="min-h-10 text-red-400 motion-safe:animate-[fade-in_120ms_ease-out]"
+                className="min-h-10 text-destructive motion-safe:animate-[fade-in_120ms_ease-out]"
                 onClick={() => setConfirm(chosen)}
               >
                 Delete {chosen.length}
@@ -197,7 +197,7 @@ export function ChatFilesDialog({
           <ScrollArea label="Chat files" className="min-h-0 min-w-0 flex-1">
             <div className="min-w-0 p-3 sm:p-4">
               {listing.isError && (
-                <p role="alert" className="mb-3 text-sm text-red-400">
+                <p role="alert" className="mb-3 text-sm text-destructive">
                   {listing.error.message}{' '}
                   <button type="button" className="cursor-pointer underline" onClick={() => void listing.refetch()}>
                     Retry
@@ -331,7 +331,7 @@ export function ChatFilesDialog({
                               size="sm"
                               aria-label={`Delete ${file.name}`}
                               title="Delete"
-                              className="size-10 border-0 p-0 text-muted-foreground hover:text-red-400"
+                              className="size-10 border-0 p-0 text-muted-foreground hover:text-destructive"
                               onClick={() => setConfirm([file])}
                             >
                               <svg
@@ -364,7 +364,7 @@ export function ChatFilesDialog({
                   : `${files.length} ${files.length === 1 ? 'file' : 'files'}${listing.data ? ` · ${fileSize(listing.data.totalBytes)}` : ''}`}
               </p>
               {usage && (
-                <p className={cn('mt-1 text-[10px]', usage.warning && 'text-amber-400')}>
+                <p className={cn('mt-1 text-[10px]', usage.warning && 'text-warning')}>
                   Swarm storage: {fileSize(usage.bytes)} of {fileSize(usage.budgetBytes)} used
                   {usage.full ? ' · Full: new uploads are refused' : usage.warning ? ' · Nearly full' : ''}
                 </p>

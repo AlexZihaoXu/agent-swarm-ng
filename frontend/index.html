@@ -2,8 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#151515" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#191919" />
     <meta
       name="description"
       content="Persistent agents, shared conversations, and explicit capabilities with Agent Swarm NG."
@@ -17,12 +20,13 @@
     <meta name="apple-mobile-web-app-title" content="Agent Swarm" />
     <!-- Translucent: the app draws under the status bar; its top bars pad for the notch in their own colour, so there is no separate band. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- theme-boot -->
     <!-- Splash: the icon from the first paint until the app knows who is signed in; it then flies open into the app
          (docs/development.md#progressive-web-app). -->
     <style>
       html,
       body {
-        background: #151515;
+        background: var(--background, #191919);
       }
       #splash {
         position: fixed;
@@ -31,7 +35,7 @@
         display: grid;
         place-items: center;
         overflow: hidden;
-        background: #242424;
+        background: var(--background, #191919);
         --ease: cubic-bezier(0.22, 1, 0.36, 1);
       }
       #splash > * {

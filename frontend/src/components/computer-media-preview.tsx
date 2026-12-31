@@ -47,7 +47,7 @@ export function ComputerMediaPreview({
   if (check.isPending || notMedia) return loading;
   if (check.isError)
     return (
-      <p role="alert" className="text-sm text-red-400">
+      <p role="alert" className="text-sm text-destructive">
         {check.error.message}{' '}
         <button type="button" className="cursor-pointer underline" onClick={() => void check.refetch()}>
           Retry preview

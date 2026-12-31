@@ -314,7 +314,7 @@ export function Dashboard() {
           {/* Phones: the period gets its own row instead of squeezing the title. */}
           <ChoiceChips label="Period" value={range} options={RANGES} onChange={setRange} className="md:hidden" />
           {query.isError && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-destructive">
               {data ? 'Could not refresh: showing the last numbers loaded.' : 'Could not load the dashboard.'}
             </p>
           )}
@@ -456,7 +456,7 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
         <h3 id="dashboard-now" className="text-sm font-semibold">
           Now
         </h3>
-        <span role="status" className={cn('text-xs', failed ? 'text-amber-300' : 'text-muted-foreground')}>
+        <span role="status" className={cn('text-xs', failed ? 'text-warning' : 'text-muted-foreground')}>
           {failed ? 'Reconnecting… these are the last readings' : 'System-wide · live, four readings a second'}
         </span>
       </div>

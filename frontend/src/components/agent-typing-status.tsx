@@ -58,7 +58,7 @@ export function AgentTypingStatus({
         </>
       ) : mode === 'sleeping' ? (
         <>
-          <span aria-hidden="true" className="font-semibold text-violet-300">
+          <span aria-hidden="true" className="font-semibold text-violet">
             zzz
           </span>
           <span className="truncate">

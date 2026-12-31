@@ -56,7 +56,7 @@ export function ScrollArea({
       >
         <ScrollAreaPrimitive.Thumb
           data-slot="scroll-area-thumb"
-          className="relative min-h-8 flex-1 cursor-grab rounded-full bg-[#555555] transition-colors hover:bg-[#707070] active:cursor-grabbing"
+          className="relative min-h-8 flex-1 cursor-grab rounded-full bg-[var(--scrollbar)] transition-colors hover:bg-[color-mix(in_oklab,var(--scrollbar),var(--foreground)_15%)] active:cursor-grabbing"
         />
       </ScrollAreaPrimitive.Scrollbar>
     </ScrollAreaPrimitive.Root>

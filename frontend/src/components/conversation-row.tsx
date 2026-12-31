@@ -51,7 +51,7 @@ export function ConversationRow({
           // A long press opens the chat list's menu (agent settings and more), not text selection.
           'touch-menu-target relative isolate flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] motion-reduce:active:scale-100',
           dimmed && 'opacity-55',
-          !selected && 'hover:bg-foreground/5',
+          !selected && 'hover:bg-sidebar-hover legacy:hover:bg-foreground/5',
         )}
       >
         {selected && (
@@ -60,7 +60,7 @@ export function ConversationRow({
             data-slot="row-selection"
             layoutId={`${selectionGroup}-selection`}
             transition={glide}
-            className="ao-raised absolute inset-0 -z-10 rounded-lg bg-foreground/10"
+            className="ao-raised absolute inset-0 -z-10 rounded-lg bg-sidebar-active legacy:bg-foreground/10"
           />
         )}
         {avatar}

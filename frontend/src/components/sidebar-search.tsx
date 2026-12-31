@@ -17,8 +17,8 @@ export function SidebarSearch({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-2 px-4 pb-2 pt-3">
-      <div className="ao-inset flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-foreground/15 bg-[#262626] px-2.5 focus-within:ring-1 focus-within:ring-ring sm:h-8">
+    <div className="flex shrink-0 items-center gap-2 px-2 pb-2 pt-1 max-md:px-4 max-md:pt-3 legacy:px-4 legacy:pt-3">
+      <div className="ao-inset flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-transparent bg-foreground/6 px-2.5 transition-colors focus-within:border-foreground/20 legacy:border-foreground/15 legacy:bg-[#262626] legacy:focus-within:ring-1 legacy:focus-within:ring-ring sm:h-8">
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -37,7 +37,7 @@ export function SidebarSearch({
           maxLength={maxLength}
           value={value}
           onChange={event => onChange(event.target.value)}
-          className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent text-sm legacy:text-xs outline-none placeholder:text-muted-foreground"
         />
       </div>
       {action}

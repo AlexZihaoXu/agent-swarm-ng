@@ -216,7 +216,7 @@ export function KnowledgeBrowser({
               value={search}
               onChange={event => setSearch(event.target.value)}
               placeholder="Search knowledge"
-              className="ao-inset h-11 w-full rounded-lg border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
+              className="ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
             />
             <button
               type="button"
@@ -448,7 +448,7 @@ function LinkedText({
         type="button"
         title={known.get(part)}
         onClick={() => onOpen(part)}
-        className="cursor-pointer rounded font-mono text-[0.92em] text-teal-300 underline decoration-teal-300/40 underline-offset-2 outline-none hover:decoration-teal-300 focus-visible:ring-2 focus-visible:ring-ring"
+        className="cursor-pointer rounded font-mono text-[0.92em] text-live underline decoration-live/40 underline-offset-2 outline-none hover:decoration-live focus-visible:ring-2 focus-visible:ring-ring"
       >
         {part}
       </button>

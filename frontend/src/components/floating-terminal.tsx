@@ -209,7 +209,7 @@ export function FloatingTerminal({
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
               {sessions.isPending && <p className="py-6 text-sm text-muted-foreground">Loading terminals…</p>}
               {sessions.isError && (
-                <p role="alert" className="py-6 text-sm text-red-400">
+                <p role="alert" className="py-6 text-sm text-destructive">
                   {sessions.error.message}
                 </p>
               )}

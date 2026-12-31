@@ -14,11 +14,7 @@ function StatusIcon({ status, className }: { status: Todo['status']; className?:
       strokeWidth="1.6"
       className={cn(
         'size-3.5 shrink-0',
-        status === 'completed'
-          ? 'text-emerald-400'
-          : status === 'in_progress'
-            ? 'text-sky-400'
-            : 'text-muted-foreground',
+        status === 'completed' ? 'text-success' : status === 'in_progress' ? 'text-info' : 'text-muted-foreground',
         className,
       )}
     >
@@ -47,7 +43,7 @@ export function AgentTodos({ todos }: { todos: Todo[] }) {
     .map(status => `${count(status)} ${LABELS[status]}`)
     .join(', ');
   return (
-    <div className="shrink-0 border-b border-border bg-sidebar/40 px-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]">
+    <div className="shrink-0 border-b border-border bg-card px-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]">
       <button
         type="button"
         aria-expanded={open}

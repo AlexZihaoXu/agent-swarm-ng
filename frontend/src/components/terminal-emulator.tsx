@@ -570,5 +570,5 @@ export function TerminalEmulator({
 
 const keyClass = (on: boolean) =>
   `flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border px-2 font-mono text-xs outline-none transition-[background-color,border-color,transform] duration-100 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:opacity-40 motion-reduce:active:scale-100 sm:min-h-7 ${
-    on ? 'border-teal-400/60 bg-teal-400/15 text-teal-200' : 'border-border bg-background hover:bg-muted'
+    on ? 'border-live/60 bg-live/15 text-live' : 'border-border bg-background hover:bg-muted'
   }`;

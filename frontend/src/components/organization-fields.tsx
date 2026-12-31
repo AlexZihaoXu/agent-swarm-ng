@@ -114,7 +114,7 @@ export function MoveToOrganization({
         <p className="text-xs text-muted-foreground">Create another organization in Settings to move it there.</p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-xs text-destructive">
           {error}
         </p>
       )}

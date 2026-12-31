@@ -5,7 +5,7 @@ import type { TerminalRequest } from '@/lib/computer-terminals';
 import { dialogMotion, dialogOverlay } from '@/lib/styles';
 
 const field =
-  'min-h-10 min-w-0 rounded-md border border-border bg-sidebar px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
+  'min-h-10 min-w-0 rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
 
 /**
  * The New terminal form as its own modal, shared by the Terminal view and the desktop's Terminals drawer.
@@ -94,7 +94,7 @@ export function NewTerminalDialog({
               configured sudo permissions.
             </p>
             {error && (
-              <p role="alert" className="text-xs text-red-400 [overflow-wrap:anywhere]">
+              <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
                 {error}
               </p>
             )}

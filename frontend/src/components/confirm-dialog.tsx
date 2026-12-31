@@ -65,7 +65,7 @@ export function ConfirmDialog({
               <div className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</div>
             </Dialog.Description>
             {error && (
-              <p role="alert" className="mt-4 text-sm text-red-400">
+              <p role="alert" className="mt-4 text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -81,7 +81,7 @@ export function ConfirmDialog({
                 size="sm"
                 className={
                   tone === 'danger'
-                    ? 'min-h-11 border-red-500/50 text-red-400 hover:bg-red-500/10 sm:min-h-0'
+                    ? 'min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0'
                     : 'min-h-11 sm:min-h-0'
                 }
                 disabled={busy}

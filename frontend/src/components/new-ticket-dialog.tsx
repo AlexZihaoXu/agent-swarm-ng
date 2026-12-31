@@ -159,7 +159,7 @@ export function NewTicketDialog({
                 disabled={busy}
                 placeholder="What done looks like, where to look, anything to avoid."
                 onChange={event => setDescription(event.target.value)}
-                className="ao-inset w-full resize-y rounded-lg border border-border bg-sidebar px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm"
+                className="ao-inset w-full resize-y rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm"
               />
             </div>
             <div className="space-y-2">
@@ -215,7 +215,7 @@ export function NewTicketDialog({
               {hint}
             </p>
             {error && (
-              <p role="alert" className="text-sm text-red-400">
+              <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}

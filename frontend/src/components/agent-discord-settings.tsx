@@ -208,13 +208,13 @@ export function AgentDiscordSettings({
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium',
                 showing === 'idle'
-                  ? 'bg-amber-500/15 text-amber-400'
+                  ? 'bg-warning/15 text-warning'
                   : showing === 'dnd'
-                    ? 'bg-red-500/15 text-red-400'
+                    ? 'bg-destructive/15 text-destructive'
                     : state === 'online'
-                      ? 'bg-emerald-500/15 text-emerald-400'
+                      ? 'bg-success/15 text-success'
                       : state === 'error'
-                        ? 'bg-red-500/15 text-red-400'
+                        ? 'bg-destructive/15 text-destructive'
                         : 'bg-foreground/10 text-muted-foreground',
               )}
             >
@@ -240,7 +240,7 @@ export function AgentDiscordSettings({
             )}
           </div>
           {saved.status.message && (
-            <p role="alert" className="text-xs leading-relaxed text-red-400">
+            <p role="alert" className="text-xs leading-relaxed text-destructive">
               {saved.status.message}
             </p>
           )}
@@ -310,7 +310,7 @@ export function AgentDiscordSettings({
           </div>
           <DiscordSetupGuide open={!saved.configured} agentName={agentName} />
           {error && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}

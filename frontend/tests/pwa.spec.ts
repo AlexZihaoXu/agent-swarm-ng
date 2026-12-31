@@ -96,8 +96,8 @@ test.describe('production build', () => {
       start_url: '/',
       scope: '/',
       display: 'standalone',
-      theme_color: '#151515',
-      background_color: '#242424',
+      theme_color: '#191919',
+      background_color: '#191919',
     });
     expect(manifest.description).toBeTruthy();
     for (const icon of icons)
