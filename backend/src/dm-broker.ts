@@ -1218,7 +1218,7 @@ ${preview.text}`
       },
       history,
       incoming,
-      async (text, replyToId, fileIds = []) => {
+      async (text, replyToId, fileIds = [], choices) => {
         // Replies to work the owner asked for (agents answering the DMs or group posts this agent sent while working on
         // the owner's own request) may report back to them; anything else stays in its own reply channel.
         if (!humanAuthority && !(await this.answersOwner(agentId, sources)))
@@ -1233,6 +1233,8 @@ ${preview.text}`
           text,
           crypto.randomUUID(),
           replyToId,
+          undefined,
+          { choices },
         );
         const attached = await this.files.attach(fileIds, { ...upload, messageKind: 'chat', messageId: message.id });
         return {
@@ -1243,6 +1245,7 @@ ${preview.text}`
           text,
           timestamp: message.createdAt.getTime(),
           replyTo: channelReply(message),
+          ...(choices ? { choices } : {}),
           ...(attached.length ? { files: attached } : {}),
         };
       },

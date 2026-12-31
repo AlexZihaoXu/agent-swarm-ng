@@ -13,6 +13,8 @@ import type { ChatMessage } from '@/chat-types';
 import { MessageReactions, useMessageReactions, ReactionLoadError } from '@/components/message-reactions';
 import { MessageReply } from '@/components/message-reply';
 import { MessageFiles } from '@/components/message-files';
+import { MessageChoices } from '@/components/message-choices';
+import { choiceStates } from '@/lib/message-choices';
 
 export function ConversationMessages({
   messages,
@@ -24,6 +26,8 @@ export function ConversationMessages({
   senderStyles,
   reactionChannel,
   onReply,
+  conversation = messages,
+  onChoose,
 }: {
   messages: ChatMessage[];
   time: string;
@@ -34,6 +38,10 @@ export function ConversationMessages({
   reactionChannel?: string;
   senderStyles?: { agent: AvatarAppearance; user: AvatarAppearance };
   onReply?: (message: ChatMessage) => void;
+  /** Every loaded message, when `messages` is only a window of them: a later one may have closed a question. */
+  conversation?: ChatMessage[];
+  /** Sends a tapped answer; resolves to what to say when it was refused. */
+  onChoose?: (question: ChatMessage, choice: string) => Promise<string | undefined>;
 }) {
   const { name: me } = useSignedIn();
   // Stagger the history present on entry; newly appended messages enter immediately.
@@ -50,6 +58,7 @@ export function ConversationMessages({
     `${index >= entranceStart && index < entranceCount.current ? (index - entranceStart + 1) * 20 : 0}ms`;
 
   const timeline = conversationTimeline(messages, notices);
+  const questions = choiceStates(conversation);
   // A time label opens the conversation and every stretch that starts more than five minutes after the one before;
   // messages closer together share the label above them. Unsent messages (no time yet) never start a stretch.
   let previous = 0;
@@ -188,6 +197,15 @@ export function ConversationMessages({
                     )}
                   >
                     {content}
+                    {message.choices && questions.has(message.id) && (
+                      <div className="message-enter" style={{ animationDelay: entranceDelay(index) }}>
+                        <MessageChoices
+                          choices={message.choices}
+                          state={questions.get(message.id)!}
+                          onChoose={onChoose && (choice => onChoose(message, choice))}
+                        />
+                      </div>
+                    )}
                   </div>
                 ) : (
                   content

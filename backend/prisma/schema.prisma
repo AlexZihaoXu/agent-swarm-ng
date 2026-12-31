@@ -270,7 +270,7 @@ model Agent {
   heartbeatChecklist  String               @default("")
   organizationId      String               @default("personal")
   organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  /// Its todo list (todo_write, JSON [{content, status}]): unfinished items make the platform check, when a turn
+  /// Its todo list (todo_write, JSON [{content, status, reason?}]): unfinished items make the platform check, when a turn
   /// ends, whether it should continue (docs/agent-todos.md).
   todos               String               @default("[]")
   /// Minutes per clock-aligned window in which a working agent gets one note of the current time (0: off;
@@ -646,6 +646,8 @@ model Message {
   authorUserId String?
   authorName   String?
   text         String
+  /// The answers an agent offered as buttons (JSON array of 2 to 4 labels; docs/message-replies.md).
+  choices      String?
   replyToId    String?
   replyTo      Message?          @relation("ChannelReplies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies      Message[]         @relation("ChannelReplies")

@@ -8809,6 +8809,7 @@ export interface operations {
                                         path: string;
                                     };
                                 }[];
+                                choices?: string[];
                                 author?: {
                                     userId: string;
                                     name: string;
@@ -8837,7 +8838,8 @@ export interface operations {
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;
-                                status: "pending" | "in_progress" | "completed";
+                                status: "pending" | "in_progress" | "blocked" | "completed";
+                                reason?: string;
                             }[];
                         }[];
                         nextCursor: number | null;
@@ -8961,6 +8963,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            choices?: string[];
                             author?: {
                                 userId: string;
                                 name: string;
@@ -8989,7 +8992,8 @@ export interface operations {
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
-                            status: "pending" | "in_progress" | "completed";
+                            status: "pending" | "in_progress" | "blocked" | "completed";
+                            reason?: string;
                         }[];
                     };
                 };
@@ -9082,6 +9086,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            choices?: string[];
                             author?: {
                                 userId: string;
                                 name: string;
@@ -9306,6 +9311,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            choices?: string[];
                             author?: {
                                 userId: string;
                                 name: string;
@@ -9334,7 +9340,8 @@ export interface operations {
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
-                            status: "pending" | "in_progress" | "completed";
+                            status: "pending" | "in_progress" | "blocked" | "completed";
+                            reason?: string;
                         }[];
                     };
                 };
@@ -9477,6 +9484,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            choices?: string[];
                             author?: {
                                 userId: string;
                                 name: string;
@@ -9505,7 +9513,8 @@ export interface operations {
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
-                            status: "pending" | "in_progress" | "completed";
+                            status: "pending" | "in_progress" | "blocked" | "completed";
+                            reason?: string;
                         }[];
                     };
                 };
@@ -9539,6 +9548,8 @@ export interface operations {
                     message: string;
                     replyToMessageId?: string;
                     fileIds?: string[];
+                    /** @description A tapped answer: message is one of the choices of the question replyToMessageId. Refused (409) once that question is closed. */
+                    choice?: boolean;
                 };
             };
         };
@@ -9610,6 +9621,7 @@ export interface operations {
                                     path: string;
                                 };
                             }[];
+                            choices?: string[];
                             author?: {
                                 userId: string;
                                 name: string;
@@ -14611,6 +14623,7 @@ export interface operations {
                                         path: string;
                                     };
                                 }[];
+                                choices?: string[];
                                 author?: {
                                     userId: string;
                                     name: string;
@@ -14639,7 +14652,8 @@ export interface operations {
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;
-                                status: "pending" | "in_progress" | "completed";
+                                status: "pending" | "in_progress" | "blocked" | "completed";
+                                reason?: string;
                             }[];
                         };
                         skipped: {

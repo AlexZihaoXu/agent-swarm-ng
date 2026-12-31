@@ -150,6 +150,12 @@ it('posts like a member: split, replies, only named people pinged, files attache
     expect(
       (await call('discord_send_message', { channelId: DESIGN, text: 'ack', final: false })).terminate,
     ).toBeUndefined();
+    // No buttons on Discord: choices become a numbered list, on a final post only.
+    await call('discord_send_message', { channelId: DESIGN, text: 'Which one?', choices: ['Red', 'Blue'] });
+    expect(posts().at(-1)!.body.content).toBe('Which one?\n\n1. Red\n2. Blue');
+    await expect(
+      call('discord_send_message', { channelId: DESIGN, text: 'Which one?', choices: ['Red', 'Blue'], final: false }),
+    ).rejects.toThrow('final:true');
     // A final post elsewhere (say, one your owner asked for from your private chat) does not end the turn.
     const elsewhere = await call('discord_send_message', { channelId: IDEAS, text: 'hi there' });
     expect(elsewhere.terminate).toBeUndefined();
@@ -164,7 +170,7 @@ it('posts like a member: split, replies, only named people pinged, files attache
     await expect(call('discord_send_message', { channelId: DESIGN, text: 'word '.repeat(600) })).rejects.toThrow(
       /^Posted 1 of 2 parts \(\d+\), then: Discord says you lack permission/,
     );
-    expect(await database.client.discordMessage.count({ where: { agentId: agent.id } })).toBe(5);
+    expect(await database.client.discordMessage.count({ where: { agentId: agent.id } })).toBe(6);
     await expect(call('discord_send_message', { channelId: OTHER, text: 'hi' })).rejects.toThrow('not one you may use');
     await expect(call('discord_send_message', { channelId: DESIGN, text: ' ' })).rejects.toThrow('empty');
   } finally {

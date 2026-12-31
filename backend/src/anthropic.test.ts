@@ -288,7 +288,7 @@ describe('Anthropic turns', () => {
         expect(session.model).toMatchObject({ provider: 'anthropic', api: 'anthropic-messages' });
         await session.prompt('Hello', { expandPromptTemplates: false });
         expect((session.messages.at(-1) as AssistantMessage | undefined)?.errorMessage).toBeUndefined();
-        expect(publish).toHaveBeenCalledWith('Delivered', expect.any(String), true, undefined, []);
+        expect(publish).toHaveBeenCalledWith('Delivered', expect.any(String), true, undefined, [], undefined);
         const [request] = requests;
         expect(request!.url).toBe(`${ANTHROPIC_URL}/v1/messages?beta=true`);
         const headers = new Headers(request!.init.headers);

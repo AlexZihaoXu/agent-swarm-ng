@@ -6,6 +6,7 @@ import type { Channel } from './chat-runtime';
 import { ChannelHistory } from './channel-history';
 import { messageText, messageMatch } from './message-text';
 import { channelReply } from './reply-preview';
+import { parseChoices } from './message-choices';
 import type { FileStore } from './files/store';
 
 type Row = Awaited<ReturnType<PlatformStore['appendMessage']>>;
@@ -46,6 +47,8 @@ export function createChatHistoryTools(
     ...position(row),
     author: author(row),
     replyTo: channelReply(row),
+    // The answers you offered as buttons (undefined drops out of the JSON).
+    choices: parseChoices(row.choices),
     ...messageText(row.text, offset, length),
   });
   const authorize = async (channelId?: string, signal?: AbortSignal) => {
@@ -170,6 +173,7 @@ export function createChatHistoryTools(
           ...position(row),
           author: author(row),
           replyTo: channelReply(row),
+          choices: parseChoices(row.choices),
           ...messageMatch(row.text, args.query),
         }));
         return result({

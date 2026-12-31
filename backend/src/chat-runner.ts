@@ -7,6 +7,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { createActivityRecorder } from './agent-activity';
 import { accessOf, type AgentTool } from './tool-access';
+import { offeredChoices } from './message-choices';
 import { openTodos, type Todo } from './todos';
 import { checkTodos } from './todo-check';
 import { timeNoteFor } from './time-notes';
@@ -96,7 +97,7 @@ export async function runChat(
   config: ChatConfiguration,
   history: ChannelMessage[],
   message: ChannelMessage,
-  publish: (text: string, replyToMessageId?: string, fileIds?: string[]) => Promise<object>,
+  publish: (text: string, replyToMessageId?: string, fileIds?: string[], choices?: string[]) => Promise<object>,
   accessKey: string,
   subscriptionRuntime?: ModelRuntime,
   historyTools: AgentTool[] = [],
@@ -163,16 +164,16 @@ export async function runChat(
     session = await createChatSession(
       config,
       restored ? [] : history,
-      async (text, toolCallId, final, replyToMessageId, fileIds) => {
+      async (text, toolCallId, final, replyToMessageId, fileIds, choices) => {
         signal.throwIfAborted();
         await activity.flush();
         signal.throwIfAborted();
         // Publication belongs to the channel, not any connected browser.
-        const saved = await publish(text, replyToMessageId, fileIds);
+        const saved = await publish(text, replyToMessageId, fileIds, choices);
         publicationTyping.published(toolCallId);
         published++;
         if (final) finalPublished = true;
-        activity.record('channel', 'Channel publication', text);
+        activity.record('channel', 'Channel publication', text + offeredChoices(choices));
         emit({ type: 'channel_message', ...saved });
       },
       [...historyTools, ...web.tools],
@@ -478,6 +479,16 @@ export async function runChat(
         const open = openTodos(todos);
         const list = JSON.stringify(todos);
         if (!open.length || list === hooks.todos.stoppedOn()) return;
+        const waiting = open.filter(todo => todo.status === 'blocked');
+        // Nothing to work on. Not remembered as stopped on: the reasons are in the list, and it costs nothing.
+        if (waiting.length === open.length) {
+          activity.record(
+            'status',
+            'Todo check: not needed',
+            `Turn ended. All open todos are waiting, so no check was run. Waiting for: ${waiting.map(todo => todo.reason).join('; ')}`,
+          );
+          return;
+        }
         if (round === TODO_CONTINUATIONS) {
           activity.record(
             'status',
@@ -491,7 +502,7 @@ export async function runChat(
         activity.record(
           'status',
           'Todo check',
-          `${open.length} of ${todos.length} unfinished: a read-only fork decides whether to continue.`,
+          `${open.length} of ${todos.length} unfinished${waiting.length ? ` (${waiting.length} waiting)` : ''}: a read-only fork decides whether to continue.`,
         );
         // Not under the triage lock, and cancelled the moment a message arrives: new messages come first.
         const arrived = new AbortController();

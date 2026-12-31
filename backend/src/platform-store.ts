@@ -6,6 +6,7 @@ import { dirname } from 'node:path';
 import { messageText } from './message-text';
 import { encodeAvatar, type AgentAvatar } from './agent-avatar';
 import { channelReplyContext } from './reply-preview';
+import { ChoiceError, parseChoices } from './message-choices';
 
 export const channelReplyInclude = { replyTo: { select: { id: true, role: true, text: true } } } as const;
 const agentSelection = { channels: { where: { kind: 'platform-chat' }, take: 1 } };
@@ -186,13 +187,44 @@ export class PlatformStore {
     replyToId?: string,
     /** The person who wrote a human message (docs/users.md#in-chats). */
     author?: { userId: string; name: string },
+    /** `choices`: an agent's answers to tap. `tap`: this is one of them, tapped on the question `replyToId`. */
+    { choices, tap }: { choices?: string[]; tap?: boolean } = {},
   ) {
     await this.initialize();
     return this.client.$transaction(async tx => {
+      if (tap) {
+        const question = await tx.message.findFirst({
+          where: { id: replyToId ?? '', channelId, role: 'assistant' },
+          select: { sequence: true, choices: true },
+        });
+        if (!question || !parseChoices(question.choices)?.includes(text))
+          throw new ChoiceError(400, 'That is not one of the answers to this question.');
+        // Open until the next human message or the next question; checked in the write, so two taps cannot both win.
+        if (
+          await tx.message.findFirst({
+            where: {
+              channelId,
+              sequence: { gt: question.sequence },
+              OR: [{ role: 'user' }, { choices: { not: null } }],
+            },
+            select: { id: true },
+          })
+        )
+          throw new ChoiceError(409, 'This question is already closed. You can still write a message.');
+      }
       if (replyToId && !(await tx.message.findFirst({ where: { id: replyToId, channelId }, select: { id: true } })))
         throw new Error('Reply target not found in this channel.');
       return tx.message.create({
-        data: { id, channelId, role, text, replyToId, authorUserId: author?.userId, authorName: author?.name },
+        data: {
+          id,
+          channelId,
+          role,
+          text,
+          choices: choices && JSON.stringify(choices),
+          replyToId,
+          authorUserId: author?.userId,
+          authorName: author?.name,
+        },
         include: channelReplyInclude,
       });
     });
@@ -229,6 +261,7 @@ export class PlatformStore {
         role: message.role,
         timestamp: message.createdAt.getTime(),
         replyTo: channelReplyContext(message, agent?.agent.name ?? 'Agent'),
+        choices: parseChoices(message.choices),
         // Written by someone other than its owner (admin in a user's organization): the agent is told who.
         ...(message.authorUserId && message.authorUserId !== owner && message.authorName
           ? { writer: message.authorName }

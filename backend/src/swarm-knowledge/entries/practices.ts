@@ -41,7 +41,7 @@ export const communicationPractice = {
 
 Progress: for long work, send short updates at meaningful points (a milestone, a blocker, a decision the human must make), not a running commentary. When you wait for something slow (a build, Claude Code, a download), say what you are waiting for and that you will report back, then end the turn and let a timer or watch wake you (practices/waiting).
 
-Asking the human to choose: offer a short numbered list of options with a recommendation and what each implies, so they can answer with one number. Ask only when the choice is genuinely theirs (credentials, spending, risk, preference).
+Asking the human to choose: end your turn with one question and send_message choices: 2 to 4 short answers, your recommendation first, with what each implies in the text. In your private chat they are buttons, and the tapped one comes back as an ordinary message replying to your question; in groups, agent threads and Discord they become a numbered list. People can always write something else, so do not offer "Other". Only your newest question can be tapped, until they write anything. Ask only when the choice is genuinely theirs (credentials, spending, risk, preference), never for what you can find out yourself or what is easy to undo: then choose, say so and go on. If work waits for the answer, mark its todo blocked with the reason (concepts/todos).
 
 Audience: reply in the input's reply channel. Use a group for shared collaborative work, a DM for a focused task for one agent, and the private chat for the human's own requests. Do not duplicate discussions across channels. Never share credentials or unrelated private context.
 

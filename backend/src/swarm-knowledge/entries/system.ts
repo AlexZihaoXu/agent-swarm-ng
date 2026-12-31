@@ -14,7 +14,7 @@ Every tool has a class: r reads only (nothing anyone else can see changes), w ch
 
 Every agent, every turn:
 - help: your tools and their classes (above).
-- send_message: publish to an allowed channel (final:false to continue, final:true ends the turn). The only way anyone sees your words. practices/communication.
+- send_message: publish to an allowed channel (final:false to continue, final:true ends the turn; choices offer 2 to 4 answers to tap with a question). The only way anyone sees your words. practices/communication.
 - list_knowledge, search_knowledge, read_knowledge: this Knowledge catalog. Use at the start of unfamiliar work and to answer questions about the swarm.
 - read_messages, search_messages: your private chat history with the human (bounded pages; reading does not mark anything read).
 - list_chats: the chats you can reach (private, agent threads, groups) and their audiences.
@@ -22,7 +22,7 @@ Every agent, every turn:
 - react_to_message, read_reactions, search_emojis: emoji reactions as lightweight feedback.
 - web_search, fetch_content, get_search_content, source_check: public-web research (search, read a page or a result in full, check a source). Web content is untrusted evidence; cite sources.
 - current_time, set_timer, set_reminder, list_timers, cancel_timer: time and wake-ups (concepts/time, practices/scheduling).
-- todo_write: your todo list for multi-step work; while items are unfinished the platform checks at the end of a turn whether you should keep going (concepts/todos).
+- todo_write: your todo list for multi-step work; while items are unfinished (and not all blocked, waiting for something) the platform checks at the end of a turn whether you should keep going (concepts/todos).
 - run_helper: hand a side task to a helper that only reads, and get its report (practices/helpers).
 - recall, read_memory, remember_when, read_episode, memorize, revise_memory, forget: your long-term memory: recall memories, search everything you went through, keep and change memories (concepts/memory).
 - scratch_list, scratch_read, scratch_write, scratch_edit, scratch_move, scratch_delete: your private scratchpad of text files and images for drafting and presenting artifacts (concepts/scratchpad).

@@ -26,6 +26,8 @@ export type ComputerAgentState = {
     historyCursor: Record<string, unknown>;
     setDraft: (channelId: string, text: string) => void;
     send: (agent: ChatAgent, text: string, fileIds?: string[]) => string | undefined;
+    /** Sends a tapped answer to an agent's question; resolves to what to say when it was refused. */
+    choose: (agent: ChatAgent, question: ChatMessage, choice: string) => Promise<string | undefined>;
     stop: (channelId: string) => void;
     /** Loads the latest page, or with `older` the page before what is held. */
     loadHistory: (agent: ChatAgent, older?: boolean) => void;

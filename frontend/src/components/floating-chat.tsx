@@ -133,6 +133,12 @@ export function FloatingChat({
     if (box && ready) history.onScroll();
   }, [box !== null, ready]);
 
+  /** Your own message always shows, even when you had scrolled back. */
+  const showOwn = () => {
+    nearBottom.current = true;
+    follow(0);
+    history.toLatest();
+  };
   const start = (kind: 'move' | Edge) => (event: ReactPointerEvent<HTMLElement>) => {
     if (!box || event.button !== 0) return;
     if (kind === 'move' && (event.target as Element).closest('button, a')) return;
@@ -259,6 +265,15 @@ export function FloatingChat({
                       messages={history.visible}
                       time={agent.time}
                       agentName={agent.name}
+                      conversation={messages}
+                      onChoose={
+                        agent.real?.paused
+                          ? undefined
+                          : (question, choice) => {
+                              showOwn();
+                              return chat.choose(agent, question, choice);
+                            }
+                      }
                     />
                     {history.newerHidden && <EdgeSkeleton label="Loading newer messages…" />}
                   </>
@@ -280,10 +295,7 @@ export function FloatingChat({
                 draft={chat.drafts[channel] ?? ''}
                 onChange={text => chat.setDraft(channel, text)}
                 onSend={() => {
-                  // Your own message always shows, even when you had scrolled back.
-                  nearBottom.current = true;
-                  follow(0);
-                  history.toLatest();
+                  showOwn();
                   const sent = chat.send(agent, chat.drafts[channel] ?? '', attachments.ids);
                   if (sent && attachments.items.length) attachments.hold(sent);
                 }}

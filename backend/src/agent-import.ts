@@ -21,6 +21,7 @@ import {
   TIMER_NOTE_MAX,
 } from './agent-timers';
 import { swarmSettingBounds } from './swarm-settings';
+import { parseChoices } from './message-choices';
 
 /** The links an imported agent had that do not exist here (Agent.unresolved): shown in its settings to fix. */
 export type Unresolved = {
@@ -170,6 +171,7 @@ export async function importAgent(
             authorUserId: null,
             authorName: typeof message.authorName === 'string' ? message.authorName : null,
             text: text(message.text),
+            choices: parseChoices(message.choices) ? text(message.choices) : null,
             replyToId: replyTo && kept.has(replyTo) ? replyTo : null,
             createdAt: date(message.createdAt),
           };

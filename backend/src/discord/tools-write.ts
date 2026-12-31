@@ -6,6 +6,7 @@ import { ChannelType, Routes, type APIChannel, type APIMessage, type APIThreadCh
 import type { FileStore } from '../files/store';
 import { allowedChannel, bot, call, channelArg, type DiscordToolContext } from './access';
 import { splitDiscord } from './split';
+import { CHOICES, CHOICES_DESCRIPTION, checkChoices, withChoiceList } from '../message-choices';
 import { PRESENCE_MODES, STATUS_TEXT_MAX, type DiscordPresence } from './presence';
 
 /** Discord's default upload limit per file (boosted servers allow more; we keep to what always works). */
@@ -103,6 +104,13 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
                 }),
               ),
               fileIds: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 64 }), { maxItems: 10 })),
+              choices: Type.Optional(
+                Type.Array(Type.String({ minLength: 1, maxLength: CHOICES.text }), {
+                  minItems: CHOICES.min,
+                  maxItems: CHOICES.max,
+                  description: `${CHOICES_DESCRIPTION} Posted as a numbered list under your text.`,
+                }),
+              ),
               final: Type.Optional(Type.Boolean()),
             },
             { additionalProperties: false },
@@ -110,6 +118,8 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
           async execute(_call, args) {
             const fileIds = args.fileIds ?? [];
             if (!args.text.trim() && !fileIds.length) throw new Error('Message is empty.');
+            const final = args.final ?? true;
+            const text = withChoiceList(args.text, args.choices && checkChoices(args.choices, args.text, final));
             const channel = await allowedChannel(context, args.channelId);
             const { api } = bot(context);
             const key = `discord:${channel.channelId}`;
@@ -128,11 +138,8 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
               attachments.push({ name: found.view.name, data: await files.blobs.read(found.blobId) });
             }
             const chainId = await context.chain(channel.channelId);
-            const users = [...new Set([...args.text.matchAll(/<@!?(\d{15,21})>/g)].map(match => match[1]))].slice(
-              0,
-              100,
-            );
-            const parts = splitDiscord(args.text);
+            const users = [...new Set([...text.matchAll(/<@!?(\d{15,21})>/g)].map(match => match[1]))].slice(0, 100);
+            const parts = splitDiscord(text);
             const sent: APIMessage[] = [];
             const count = Math.max(1, parts.length);
             for (let index = 0; index < count; index++) {
@@ -161,7 +168,6 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
             }
             if (fileIds.length)
               await files.attach(fileIds, { channelKey: key, messageKind: 'discord', messageId: sent[0].id, uploader });
-            const final = args.final ?? true;
             const ends = final && (context.answersTurn?.(channel.channelId) ?? true);
             return result(
               {
