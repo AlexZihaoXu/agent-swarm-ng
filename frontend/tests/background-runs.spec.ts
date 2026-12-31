@@ -81,7 +81,7 @@ test('accepts follow-ups while working and keeps Stop targeted at the original r
   await expect(page.getByRole('list', { name: 'Messages' })).toContainText('Another detail');
   expect(backend.run().clientMessageId).toBe(original);
   await page.getByRole('button', { name: 'Stop response' }).click();
-  expect(backend.counts()).toEqual({ starts: 3, stops: 1 });
+  await expect.poll(() => backend.counts()).toEqual({ starts: 3, stops: 1 });
 });
 
 test('shows the latest context estimate in activity without adding chat messages', async ({ page }) => {
