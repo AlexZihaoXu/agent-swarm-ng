@@ -401,7 +401,7 @@ test('select menus visibly highlight hovered options and animate with reduced-mo
   await model.click();
   const option = page.getByRole('option', { name: 'gpt-5', exact: true });
   await option.hover();
-  await expect(option).toHaveCSS('background-color', 'rgb(236, 235, 230)');
+  await expect(option).toHaveCSS('background-color', 'rgb(53, 53, 52)');
   await expect(option).toHaveCSS('transition-duration', '0.12s');
   const popup = page.locator('[data-slot="combobox-content"]');
   await expect(popup).toHaveCSS('animation-name', 'dialog-in');

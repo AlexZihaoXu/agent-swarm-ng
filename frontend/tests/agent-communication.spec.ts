@@ -451,7 +451,7 @@ test('Chat with switches the main history, shows agent avatars, and keeps self l
   await expect(remote).toContainText('Morgan');
   expect(await self.locator('..').evaluate(element => getComputedStyle(element).justifyContent)).not.toBe('flex-end');
   expect(await remote.locator('..').evaluate(element => getComputedStyle(element).justifyContent)).toBe('flex-end');
-  expect(await self.evaluate(element => getComputedStyle(element).color)).toBe('rgb(45, 45, 43)');
+  expect(await self.evaluate(element => getComputedStyle(element).color)).toBe('rgb(235, 235, 232)');
   expect(await self.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(
     await remote.evaluate(element => getComputedStyle(element).backgroundColor),
   );

@@ -4,8 +4,8 @@ test('right-click menus share a surface and fade-scale from their anchor, highli
   page,
 }) => {
   await page.goto('/chat/agents/avery');
-  // The theme's menu surface (light, as the browser asks).
-  const surface = 'rgb(255, 255, 255)';
+  // The theme's menu surface (dark until the reader chooses).
+  const surface = 'rgb(38, 38, 38)';
   const bubble = page.locator('[data-message-id="avery-0"]');
   const other = page.locator('[data-message-id="avery-1"]');
   const idleShadow = await bubble.evaluate(element => getComputedStyle(element).boxShadow);
