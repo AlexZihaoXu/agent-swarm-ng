@@ -87,7 +87,8 @@ test('the sidebar has one selection highlight, and it follows the selected conve
   ).toHaveCount(1);
 });
 
-test('buttons give press feedback, and dialogs open over the shared blurred backdrop', async ({ page }) => {
+test('buttons give press feedback, and dialogs open over the shared backdrop, blurred in Legacy', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('appearance', '{"preset":"legacy"}'));
   await page.goto('/chat/agents/avery');
   const create = page.getByRole('button', { name: 'Create group chat' });
   await expect(create).toHaveCSS('transition-property', /transform/);

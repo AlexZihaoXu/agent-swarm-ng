@@ -37,8 +37,8 @@ test('the switcher scopes the dashboard to one organization and agents move betw
   await expect(option('Riley')).toBeVisible();
   await expect(option('Avery')).toBeVisible();
   const switcher = page.getByRole('button', { name: 'Organization: All organizations' }).filter({ visible: true });
-  await expect(switcher).toContainText('4 agents · 0 computers');
   await switcher.click();
+  await expect(page.getByRole('menuitem', { name: /^All organizations/ })).toContainText('4 agents · 0 computers');
   await page.getByRole('menuitem', { name: /^Lab / }).click();
   await expect(page.getByRole('button', { name: 'Organization: Lab' }).filter({ visible: true })).toBeVisible();
   await expect(option('Riley')).toBeVisible();
