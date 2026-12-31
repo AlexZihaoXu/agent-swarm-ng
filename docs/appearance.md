@@ -1,0 +1,30 @@
+# Appearance
+
+**Settings → Appearance** chooses how the dashboard looks. The choice is kept in this browser (`localStorage`, key `appearance`), so a phone and a computer can differ, and applies at once in every open tab.
+
+- **Theme:** **Default** (warm), **Neutral** (plain grays), **Black** (true black in the dark), or **Legacy**, the look before the redesign.
+- **Color mode:** **System** (the default: follows the device), Light or Dark.
+- **Accent:** the theme's own, a ready-made colour, or any other. It colours the main buttons, links, switches, your own chat bubbles and focus rings; text on it and links in it are adjusted until they are readable.
+- **Reset appearance** goes back to System and Default.
+
+Legacy is always dark, has its own colours, and keeps the header across the top.
+
+The design system comes from [home-inference-cluster-v1](https://github.com/AlexZihaoXu/home-inference-cluster-v1) (MIT, Copyright (c) 2026 Alex Xu). Chats stay bubble chats on both sides, unlike there.
+
+## Layout
+
+On wide screens a sidebar holds the organization switcher, the main tabs, the open page's own list (the chats) and, at the foot, who is signed in (a menu with Settings and signing out) and the Settings gear. Its right edge resizes it; the button at its top left folds it down to icons. Both are remembered per browser. Phones have a slim top bar and a floating bar of tabs at the bottom in every theme.
+
+## How it works
+
+- `frontend/src/lib/theme.ts` has the themes and turns a choice into CSS variables; `lib/color.ts` finds readable shades. `theme.test.ts` checks every theme's contrast in both modes with ordinary and nasty accents.
+- `frontend/src/theme-boot.ts` applies the choice before the first paint, so no page opens in the wrong theme. The CSP allows only scripts from our own origin, so `theme-boot-plugin.ts` builds it as a small file of its own that `index.html` loads in the head.
+- `lib/appearance.ts` reads, saves and applies the choice in the running app and follows the device and other tabs.
+- `styles.css` maps the variables to Tailwind colours and has what does not depend on the theme: status colours (`success`, `warning`, `info`, `violet`, `live`), charts and shapes (`rounded-control`, `rounded-card`), each for light, dark and Legacy.
+
+## Rules for new UI
+
+- Use the tokens (`bg-card`, `bg-popover`, `text-muted-foreground`, `text-destructive`, `bg-bubble-own`, …), never a fixed colour, except on surfaces that are dark in every theme: terminals, desktops, media viewers.
+- Surfaces are flat with hairline borders; shadows only under what floats. The `ao-*` lighting paints in Legacy only.
+- `legacy:` styles something for Legacy alone, `dark:` for dark themes. Both looks share one DOM, so changing theme never reloads a page.
+- Adding a theme: one entry in `PRESETS`.

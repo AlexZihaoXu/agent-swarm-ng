@@ -28,7 +28,7 @@ Lines break where there is no data (the platform or host was off, or a reading w
 
 ## Critical events
 
-A banner across the top of every page, for admin only (Kibo `alert/error/alert-error-5`; failed sign-ins in amber), reports, with its time span and (except a full disk) a **View logs** link to the audit log on the right category:
+A banner across the top of every page, for admin only (Kibo `alert/error/alert-error-5`; failed sign-ins in the warning colour), reports, with its time span and (except a full disk) a **View logs** link to the audit log on the right category:
 
 - **Possible power outage** — at start-up the last minute sample is more than five minutes old, no clean `system.stop` followed it, and the host booted since (`/proc/uptime`); without a host reboot it reads **The platform stopped unexpectedly** (a crash or a killed container). A clean stop is not reported.
 - **Failed sign-ins** — five or more from any address within an hour, with the names tried and the addresses ([login](login.md#known-addresses-and-lockdown)).
@@ -54,10 +54,10 @@ The history backfill (run spans from the activity archive, usage from saved sess
 The main tabs are Dashboard, Chat, Computers, Tickets (while the organization in view has [tickets](tickets.md) on) and **Organization**; agents are managed from Chat ([chat and groups](chat-and-groups.md)). Settings come in two kinds:
 
 - **Organization** (`/organization`, a main tab) is the settings of the organization in view, the one the switcher shows, since agents, computers and groups all belong to one: its name (rename), what it holds (agents, computers, group chats), **Organization → Tickets**, and deleting it when it is empty (never its owner's last). With **All organizations** in view and several of them, it asks which one and switching to it shows its settings ([organizations](organizations.md)).
-- **Settings** (`/settings` and its pages: Knowledge, the [audit](audit-log.md) and [access](access-log.md) logs, API endpoints) is global, about the person and the whole swarm: Account, Users, Security, ChatGPT accounts, Organizations (the list: create, rename, delete), Swarm Knowledge, API endpoints, Discord accounts, Swarm limits and Computer storage. It is not a tab: the gear button (**Settings**) at the top right of the header opens it, shown as current while there; the tab indicator fades out meanwhile.
+- **Settings** (`/settings` and its pages: Knowledge, the [audit](audit-log.md) and [access](access-log.md) logs, API endpoints) is global, about the person and the whole swarm: Account, [Appearance](appearance.md), Users, Security, ChatGPT accounts, Organizations (the list: create, rename, delete), Swarm Knowledge, API endpoints, Discord accounts, Swarm limits and Computer storage. It is not a tab: the gear button (**Settings**) at the foot of the sidebar opens it, shown as current while there; the tab indicator fades out meanwhile.
 
 [Portal](portal.md) has no header button for now (owner's request, 2026-10-17); Ctrl/⌘+K still opens it.
 
 ## Phone layout
 
-Phones get a floating bottom capsule of icons (each tab at least 44 px wide and tall; the names are for screen readers) and a slim top bar with the organization switcher and the Settings gear; both hide in detail views (a conversation, the desktop viewer), which have their own back links. An agent's settings open full screen over its chat. Wider screens keep one header row: organization, tabs, Settings gear.
+Phones get a floating bottom capsule of icons (each tab at least 44 px wide and tall; the names are for screen readers) and a slim top bar with the organization switcher and the Settings gear; both hide in detail views (a conversation, the desktop viewer), which have their own back links. An agent's settings open full screen over its chat. Wider screens have the sidebar ([appearance](appearance.md#layout)); in the Legacy theme one header row: organization, tabs, Settings gear.
