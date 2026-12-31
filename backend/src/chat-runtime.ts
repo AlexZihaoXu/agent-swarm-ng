@@ -168,6 +168,18 @@ export function endpointModelLimits(
   return { contextWindow, maxTokens, input };
 }
 
+/** Why an endpoint's model may be failing: its server lists its models, and this one is not among them. */
+export async function unlistedModelProblem(model: Model<Api>, config: ChatConfiguration) {
+  // Only a saved OpenAI-compatible endpoint (createEndpointRuntime), and the model this configuration describes.
+  if (model.provider !== 'swarm-chat' || model.id !== config.model) return undefined;
+  const listed = await detectedLimits
+    .lists(model.baseUrl, model.id, config.apiKey, config.publicOnly ? publicFetch : undefined)
+    .catch(() => undefined);
+  return listed === false
+    ? `The endpoint's model list does not have "${model.id}": it may have been renamed or removed. Choose a listed model in the agent's settings.`
+    : undefined;
+}
+
 function transcriptText(message: ChannelMessage, author: string) {
   const header = message.id
     ? `[${author} | message: ${message.id}${message.timestamp !== undefined ? ` | ${new Date(message.timestamp).toISOString()}` : ''}]\n`
