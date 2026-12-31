@@ -3,9 +3,10 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui/button';
 import type { TerminalRequest } from '@/lib/computer-terminals';
 import { dialogMotion, dialogOverlay } from '@/lib/styles';
+import { dialogSurface } from './computer-styles';
 
 const field =
-  'min-h-10 min-w-0 rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
+  'min-h-10 min-w-0 rounded-xl legacy:rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
 
 /**
  * The New terminal form as its own modal, shared by the Terminal view and the desktop's Terminals drawer.
@@ -34,7 +35,7 @@ export function NewTerminalDialog({
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
           aria-describedby={undefined}
-          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background ao-card p-6 shadow-xl ${dialogMotion}`}
+          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6 ${dialogSurface} ${dialogMotion}`}
         >
           <form
             className="space-y-3"
@@ -53,11 +54,11 @@ export function NewTerminalDialog({
             }}
           >
             <Dialog.Title className="text-lg font-semibold">New terminal</Dialog.Title>
-            <label className="block text-xs">
+            <label className="block text-sm font-medium legacy:text-xs legacy:font-normal">
               Terminal name
               <input
                 aria-label="Terminal name"
-                className={`${field} mt-1 w-full`}
+                className={`${field} mt-1 w-full font-normal`}
                 value={name}
                 pattern="[A-Za-z0-9](?:[A-Za-z0-9_]|-){0,47}"
                 maxLength={48}
@@ -66,30 +67,30 @@ export function NewTerminalDialog({
                 onChange={event => setName(event.target.value)}
               />
             </label>
-            <label className="block text-xs">
+            <label className="block text-sm font-medium legacy:text-xs legacy:font-normal">
               Initial command
               <input
                 aria-label="Initial command"
                 placeholder="Optional; otherwise an interactive shell"
-                className={`${field} mt-1 w-full font-mono`}
+                className={`${field} mt-1 w-full font-mono font-normal`}
                 value={command}
                 maxLength={32768}
                 disabled={busy}
                 onChange={event => setCommand(event.target.value)}
               />
             </label>
-            <label className="block text-xs">
+            <label className="block text-sm font-medium legacy:text-xs legacy:font-normal">
               Working directory
               <input
                 aria-label="Working directory"
-                className={`${field} mt-1 w-full font-mono`}
+                className={`${field} mt-1 w-full font-mono font-normal`}
                 value={cwd}
                 maxLength={4096}
                 disabled={busy}
                 onChange={event => setCwd(event.target.value)}
               />
             </label>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground legacy:text-[11px]">
               Names: letters, digits, hyphens and underscores. Commands run as the guest agent account, including its
               configured sudo permissions.
             </p>

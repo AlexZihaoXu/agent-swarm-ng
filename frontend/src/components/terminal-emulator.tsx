@@ -11,6 +11,7 @@ import '@xterm/xterm/css/xterm.css';
 import { Button } from '@/components/ui/button';
 import { MouseIcon } from '@/components/ui/icons';
 import { setTerminalMouse, useTerminalMouse } from '@/lib/terminal-mouse';
+import { windowFrame } from './computer-styles';
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const ctrl = (letter: string) => String.fromCharCode(letter.charCodeAt(0) & 0x1f);
 
@@ -432,7 +433,7 @@ export function TerminalEmulator({
       className={`flex min-h-0 min-w-0 flex-1 ${fill ? '' : 'items-center justify-center overflow-hidden p-2 sm:p-4'}`}
     >
       <div
-        className={`flex max-h-full min-h-0 max-w-full flex-col overflow-hidden rounded-xl border bg-[#141414] transition-[border-color,box-shadow] duration-200 ${inactive ? 'border-white/[0.08] ao-top shadow-lg shadow-black/40' : 'border-white/15 shadow-2xl shadow-black/60'}`}
+        className={`flex max-h-full min-h-0 max-w-full flex-col overflow-hidden bg-[#141414] text-[#ededed] ${fill ? windowFrame(!inactive) : 'rounded-xl border border-border legacy:border-white/15 legacy:shadow-2xl legacy:shadow-black/60'}`}
         style={fill || fit.pan ? { width: '100%', height: '100%' } : undefined}
       >
         <div
@@ -450,16 +451,16 @@ export function TerminalEmulator({
           )}
           {titleContent ?? (
             <span
-              className={`min-w-0 flex-1 truncate text-center font-mono text-[11px] transition-colors ${inactive ? 'text-muted-foreground/60' : 'text-muted-foreground'}`}
+              className={`min-w-0 flex-1 truncate text-center font-mono text-[11px] transition-colors ${inactive ? 'text-[#a3a3a3]/60' : 'text-[#a3a3a3]'}`}
             >
               {title}
             </span>
           )}
           {badge}
-          <span role="status" className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span role="status" className="flex shrink-0 items-center gap-1.5 text-[11px] text-[#a3a3a3]">
             <span
               aria-hidden="true"
-              className={`size-1.5 rounded-full ${connectedNow ? 'bg-teal-400' : status.startsWith('Disconnected') ? 'bg-red-400' : 'bg-muted-foreground'}`}
+              className={`size-1.5 rounded-full ${connectedNow ? 'bg-teal-400' : status.startsWith('Disconnected') ? 'bg-red-400' : 'bg-[#a3a3a3]'}`}
             />
             <span className="sr-only md:not-sr-only">
               {connectedNow ? `${status} · ${mouse && interactive ? 'Keyboard and mouse' : 'Keyboard only'}` : status}
@@ -513,7 +514,7 @@ export function TerminalEmulator({
                 Ctrl
               </button>
             ) : (
-              <span className="shrink-0 px-1 text-[11px] text-muted-foreground">Keys the browser keeps:</span>
+              <span className="shrink-0 px-1 text-[11px] text-[#a3a3a3]">Keys the browser keeps:</span>
             )}
             {keyBar
               .filter(key => touch || key.reserved)
@@ -556,7 +557,7 @@ export function TerminalEmulator({
             <Button
               size="sm"
               variant="outline"
-              className="min-h-9 shrink-0"
+              className={`${keyClass(false)} min-h-9`}
               onClick={() => setAttempt(value => value + 1)}
             >
               Reconnect
@@ -568,7 +569,10 @@ export function TerminalEmulator({
   );
 }
 
+// The terminal is dark in every theme, so these colours are its own.
 const keyClass = (on: boolean) =>
   `flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border px-2 font-mono text-xs outline-none transition-[background-color,border-color,transform] duration-100 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:opacity-40 motion-reduce:active:scale-100 sm:min-h-7 ${
-    on ? 'border-live/60 bg-live/15 text-live' : 'border-border bg-background hover:bg-muted'
+    on
+      ? 'border-teal-300/60 bg-teal-300/15 text-teal-300'
+      : 'border-[#363636] bg-[#242424] text-[#ededed] hover:bg-[#303030]'
   }`;

@@ -69,7 +69,7 @@ export function PortalWindows({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.18 }}
-            className="portal-glass fixed bottom-3 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 gap-1 overflow-x-auto rounded-xl border border-white/10 p-1 shadow-xl shadow-black/50 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+            className="portal-glass fixed bottom-3 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 gap-1 overflow-x-auto rounded-2xl border border-border p-1.5 shadow-xl shadow-black/20 dark:shadow-black/50 legacy:rounded-xl legacy:border-white/10 legacy:p-1 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
           >
             {docked.map(item => (
               <button
@@ -80,7 +80,7 @@ export function PortalWindows({
                   const rect = event.currentTarget.getBoundingClientRect();
                   openWindow(item.target, item.title, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
                 }}
-                className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs outline-none transition-colors hover:bg-accent focus-visible:bg-accent legacy:hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
               >
                 {item.target.kind === 'chat' ? (
                   <ChatIcon className="size-3.5" />

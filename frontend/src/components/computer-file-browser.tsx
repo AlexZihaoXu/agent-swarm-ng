@@ -32,7 +32,7 @@ const home = '/home/agent';
 const REFRESH_MS = 4000;
 const REFRESH_LARGE_MS = 15_000;
 const inputClass =
-  'h-10 min-w-0 rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
+  'h-10 min-w-0 rounded-xl border border-input bg-field px-3 text-base legacy:rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 function modified(time: number | null) {
   return time === null ? '—' : new Date(time).toLocaleDateString();
 }
@@ -181,11 +181,11 @@ export function ComputerFileBrowser({
     <Button
       type="button"
       size="sm"
-      variant="outline"
+      variant={compact ? 'tool' : 'outline'}
       aria-label={`Download ${file.name}`}
       disabled={!available || busy}
       title={`Download ${file.name}`}
-      className="min-h-10 shrink-0"
+      className={compact ? 'min-h-10 shrink-0 text-muted-foreground legacy:text-foreground' : 'min-h-10 shrink-0'}
       onClick={() => void startDownload(file)}
     >
       {compact ? (
@@ -220,7 +220,7 @@ export function ComputerFileBrowser({
           {...drop.handlers}
           // Full screen on phones (narrow, or short in landscape), with the notch and home bar kept clear; a centered
           // dialog on larger screens.
-          className="fixed inset-0 z-50 flex min-w-0 flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] [@media(min-width:40rem)_and_(min-height:32rem)]:inset-auto [@media(min-width:40rem)_and_(min-height:32rem)]:left-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:top-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:h-[min(85dvh,48rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:w-[calc(100%-2rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:max-w-5xl [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-x-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-y-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:rounded-xl [@media(min-width:40rem)_and_(min-height:32rem)]:border [@media(min-width:40rem)_and_(min-height:32rem)]:border-border [@media(min-width:40rem)_and_(min-height:32rem)]:ao-card [@media(min-width:40rem)_and_(min-height:32rem)]:shadow-xl [@media(min-width:40rem)_and_(min-height:32rem)]:p-0 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="fixed inset-0 z-50 flex min-w-0 flex-col overflow-hidden bg-dialog pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] [@media(min-width:40rem)_and_(min-height:32rem)]:inset-auto [@media(min-width:40rem)_and_(min-height:32rem)]:left-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:top-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:h-[min(85dvh,48rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:w-[calc(100%-2rem)] [@media(min-width:40rem)_and_(min-height:32rem)]:max-w-5xl [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-x-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:-translate-y-1/2 [@media(min-width:40rem)_and_(min-height:32rem)]:rounded-2xl legacy:[@media(min-width:40rem)_and_(min-height:32rem)]:rounded-xl [@media(min-width:40rem)_and_(min-height:32rem)]:border [@media(min-width:40rem)_and_(min-height:32rem)]:border-border [@media(min-width:40rem)_and_(min-height:32rem)]:ao-card [@media(min-width:40rem)_and_(min-height:32rem)]:shadow-xl [@media(min-width:40rem)_and_(min-height:32rem)]:p-0 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
         >
           <header className="shrink-0 border-b border-border px-3 py-3 sm:px-5">
             <div className="flex min-w-0 items-center justify-between gap-3">
@@ -228,7 +228,12 @@ export function ComputerFileBrowser({
                 File browser · {computer.name}
               </Dialog.Title>
               <Dialog.Close asChild>
-                <Button variant="flat" size="sm" className="size-10 shrink-0 p-0" aria-label="Close file browser">
+                <Button
+                  variant="flat"
+                  size="sm"
+                  className="size-10 shrink-0 p-0 text-lg font-normal legacy:text-sm legacy:font-medium"
+                  aria-label="Close file browser"
+                >
                   ×
                 </Button>
               </Dialog.Close>
@@ -238,10 +243,11 @@ export function ComputerFileBrowser({
               folder you are viewing.
             </Dialog.Description>
           </header>
-          <div className="shrink-0 space-y-2 border-b border-border px-3 py-2 sm:px-5">
+          {/* The path and the filter share a row where there is room, leaving more of the files (Legacy: two rows). */}
+          <div className="flex shrink-0 flex-col gap-2 border-b border-border px-3 py-2 sm:flex-row sm:items-center sm:px-5 legacy:sm:flex-col legacy:sm:items-stretch">
             {editingPath ? (
               <form
-                className="flex min-w-0 gap-2"
+                className="flex min-w-0 gap-2 sm:flex-1 legacy:sm:flex-none"
                 onSubmit={event => {
                   event.preventDefault();
                   if (pathDraft) navigate(pathDraft);
@@ -266,11 +272,11 @@ export function ComputerFileBrowser({
                 </Button>
               </form>
             ) : (
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-1 sm:flex-1 legacy:gap-2 legacy:sm:flex-none">
                 <BorderedBreadcrumb
                   label="Folder breadcrumbs"
                   disabled={!available || busy}
-                  className="max-h-28 overflow-y-auto"
+                  className="max-h-28 overflow-y-auto border-transparent px-0 legacy:border-border legacy:px-3 max-sm:px-1"
                   items={crumbs.map((crumb, index) => ({
                     id: crumb.path,
                     text: crumb.name,
@@ -279,7 +285,7 @@ export function ComputerFileBrowser({
                   }))}
                 />
                 <Button
-                  variant="outline"
+                  variant="tool"
                   size="sm"
                   aria-label="Edit path"
                   title="Edit path"
@@ -313,7 +319,7 @@ export function ComputerFileBrowser({
                 value={filter}
                 disabled={!available}
                 onChange={event => setFilter(event.target.value)}
-                className={`${inputClass} w-full`}
+                className={`${inputClass} w-full sm:w-64 sm:shrink-0 legacy:sm:w-full`}
               />
             )}
           </div>
@@ -368,7 +374,7 @@ export function ComputerFileBrowser({
                         ) : (
                           <pre
                             aria-label="File preview"
-                            className="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-sidebar p-3 font-mono text-xs [overflow-wrap:anywhere]"
+                            className="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-code p-3 font-mono text-xs [overflow-wrap:anywhere]"
                           >
                             {preview.data.text || '(Empty file)'}
                           </pre>
@@ -400,7 +406,7 @@ export function ComputerFileBrowser({
                         {listing.data.truncated && (
                           <p
                             role="status"
-                            className="mb-3 rounded-md border border-border p-2 text-xs text-muted-foreground"
+                            className="mb-3 rounded-lg border border-border p-2 text-xs text-muted-foreground"
                           >
                             This folder exceeds the scan limit. Results are partial; open a more specific path.
                           </p>
@@ -431,16 +437,19 @@ export function ComputerFileBrowser({
                           <span>Modified</span>
                           <span className="sr-only">Download</span>
                         </div>
-                        <ul aria-label="Folder entries" className="min-w-0 divide-y divide-border">
+                        <ul
+                          aria-label="Folder entries"
+                          className="min-w-0 pt-1 legacy:divide-y legacy:divide-border legacy:pt-0"
+                        >
                           {listing.data.entries.map(file => (
                             <li
                               key={file.path}
-                              className="grid min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-3 px-2 py-2 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_2.5rem]"
+                              className="grid min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-3 rounded-lg px-2 py-0.5 transition-colors has-[button:enabled]:hover:bg-accent/60 legacy:rounded-none legacy:py-2 legacy:has-[button:enabled]:hover:bg-transparent sm:grid-cols-[minmax(0,1fr)_5rem_6rem_2.5rem]"
                             >
                               <button
                                 type="button"
                                 disabled={file.type === 'other' || busy}
-                                className="flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded text-left outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                                className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded text-left legacy:min-h-10 sm:min-h-10 outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 legacy:hover:text-primary"
                                 title={file.name}
                                 onClick={() => {
                                   setDownloadError('');

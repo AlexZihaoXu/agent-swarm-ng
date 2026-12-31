@@ -549,7 +549,11 @@ test('computer card offers a shared context menu and power control', async ({ pa
   expect(rest.border).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
   await actions.hover();
   await expect.poll(() => actions.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe(rest.background);
+  // The Legacy theme outlines it as well (its layout moves the button, so hover it again).
+  await page.evaluate(() => (document.documentElement.dataset.look = 'legacy'));
+  await actions.hover();
   await expect.poll(() => actions.evaluate(node => getComputedStyle(node).borderTopColor)).not.toBe(rest.border);
+  await page.evaluate(() => (document.documentElement.dataset.look = 'modern'));
   // The "..." trigger opens the same menu as a right click.
   await actions.click();
   const menu = page.getByRole('menu');

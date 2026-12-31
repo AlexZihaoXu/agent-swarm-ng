@@ -28,6 +28,7 @@ import type { ComputerAgentState } from './computer-control';
 import { ConversationMessages } from './conversation-messages';
 import { CloseLight } from './ui/close-light';
 import { ScrollArea } from './ui/scroll-area';
+import { windowFrame } from './computer-styles';
 
 /** Any size from 300×320 up to the page. */
 const size = (want: { width: number; height: number }) => ({
@@ -171,7 +172,7 @@ export function FloatingChat({
             data-floating-window
             data-floating-chat={agent.id}
             data-focused={layer.focused ? '' : undefined}
-            className={`fixed flex flex-col overflow-hidden rounded-xl border bg-popover transition-[border-color,box-shadow] duration-200 ${layer.focused ? 'border-white/15 shadow-2xl shadow-black/60' : 'border-white/[0.08] ao-top shadow-lg shadow-black/40'}`}
+            className={`fixed flex flex-col overflow-hidden bg-popover ${windowFrame(layer.focused)}`}
             onPointerDownCapture={() => raiseWindow(windowId)}
             style={{
               left: box.x,
@@ -187,7 +188,7 @@ export function FloatingChat({
           >
             <header
               onPointerDown={start('move')}
-              className="flex h-8 shrink-0 cursor-grab touch-none select-none items-center gap-3 border-b border-white/10 bg-[#1d1d1d] px-3 active:cursor-grabbing"
+              className="flex h-8 shrink-0 cursor-grab touch-none select-none items-center gap-3 border-b border-border bg-sidebar px-3 legacy:border-white/10 legacy:bg-[#1d1d1d] active:cursor-grabbing"
             >
               {lights ?? (
                 <CloseLight label={`Close chat with ${agent.name}`} onClick={onMinimize} dim={!layer.focused} />
