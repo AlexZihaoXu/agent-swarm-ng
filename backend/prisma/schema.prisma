@@ -293,6 +293,8 @@ model Agent {
   unresolved          String               @default("")
   /// The ticket tools its owner granted (JSON list of names; docs/tickets.md). None by default.
   ticketTools         String               @default("[]")
+  /// Whether it may set reminders at a clock time and quiet ones (docs/agent-time.md#quiet-checks); off by default.
+  quietChecks         Boolean              @default(false)
   tickets             Ticket[]
   createdAt           DateTime             @default(now())
   channels            Channel[]
@@ -401,6 +403,8 @@ model PendingTimerEvent {
   kind      String
   text      String
   human     Boolean  @default(false)
+  /// The reminder a quiet check belongs to: its newest unseen check replaces an older one.
+  timerId   String?
   createdAt DateTime @default(now())
   agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
 
@@ -414,6 +418,15 @@ model AgentTimer {
   note        String    @default("")
   nextAt      DateTime
   intervalMs  Int?
+  // A reminder at a clock time instead of an interval: "HH:MM" in the owner's zone, on these days ("mon,tue"; empty:
+  // every day).
+  at          String    @default("")
+  days        String    @default("")
+  // A quiet reminder's firing runs as a branch that is dropped when nothing changed (docs/agent-time.md#quiet-checks).
+  quiet       Boolean   @default(false)
+  // The note its last quiet check left for the next one, and how its last few ended (JSON, newest first).
+  lastNote    String    @default("")
+  outcomes    String    @default("[]")
   // How many times it fires in all; null repeats until cancelled.
   total       Int?
   fired       Int       @default(0)

@@ -52,6 +52,7 @@ const SETTINGS = [
   'todos',
   'timeNoteMinutes',
   'ticketTools',
+  'quietChecks',
   'memoryIndex',
   'sleepFrom',
   'sleepTo',
@@ -123,7 +124,8 @@ export async function exportAgent(
       dmPeers: [...peers.values()],
       groups: memberships.map(row => ({ id: row.groupId, name: row.group.name })),
     }),
-    jsonPart('timers.json', { timers, pending }),
+    // How its quiet checks ended quotes its private chat, which may be left out.
+    jsonPart('timers.json', { timers: timers.map(({ outcomes: _, ...timer }) => timer), pending }),
     jsonPart('emojis.json', emojis),
   ];
   if (includes.context) {

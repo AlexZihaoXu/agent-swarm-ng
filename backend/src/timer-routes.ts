@@ -1,10 +1,12 @@
 import { Type, type Static } from '@sinclair/typebox';
 import type { FastifyInstance } from 'fastify';
 import type { PlatformStore } from './platform-store';
+import { CLOCK_TIME, DAYS } from './clock-times';
 import { TIMER_NOTE_MAX, TimerError, type AgentTimers } from './agent-timers';
 
 const error = Type.Object({ message: Type.String() });
 const params = Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 }) });
+const Day = Type.Union(DAYS.map(day => Type.Literal(day)));
 const timer = Type.Object({
   id: Type.String(),
   kind: Type.Union([Type.Literal('timer'), Type.Literal('reminder')]),
@@ -13,6 +15,29 @@ const timer = Type.Object({
   everySeconds: Type.Optional(Type.Number()),
   fired: Type.Optional(Type.Integer()),
   total: Type.Optional(Type.Union([Type.Integer(), Type.Literal('unlimited')])),
+  /** A reminder at a time of day ("HH:MM" in timeZone, its owner's) on these days, instead of an interval. */
+  at: Type.Optional(Type.String()),
+  days: Type.Optional(Type.Array(Day)),
+  timeZone: Type.Optional(Type.String()),
+  /** Its firings are quiet checks (docs/agent-time.md#quiet-checks), and how the last few ended, newest first. */
+  quiet: Type.Optional(Type.Boolean()),
+  outcomes: Type.Optional(
+    Type.Array(
+      Type.Object({
+        at: Type.String(),
+        result: Type.Union([
+          Type.Literal('nothing'),
+          Type.Literal('told'),
+          Type.Literal('acted'),
+          Type.Literal('joined'),
+          Type.Literal('failed'),
+        ]),
+        text: Type.Optional(Type.String()),
+      }),
+    ),
+  ),
+  /** Kept but not firing: the agent may not have clock times and quiet checks now. */
+  paused: Type.Optional(Type.Boolean()),
   createdAt: Type.String(),
 });
 const listing = Type.Object({ timers: Type.Array(timer) });
@@ -24,6 +49,9 @@ const Change = Type.Object(
     nextAt: Type.Optional(Type.String({ format: 'date-time' })),
     everySeconds: Type.Optional(Type.Number({ minimum: 1 })),
     total: Type.Optional(Type.Union([Type.Integer({ minimum: 1 }), Type.Null()])),
+    at: Type.Optional(Type.String({ pattern: CLOCK_TIME.source })),
+    days: Type.Optional(Type.Array(Day, { minItems: 1, maxItems: 7, uniqueItems: true })),
+    quiet: Type.Optional(Type.Boolean()),
   },
   { additionalProperties: false },
 );

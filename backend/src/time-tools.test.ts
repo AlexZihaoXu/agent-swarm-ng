@@ -43,6 +43,19 @@ it('timer tools act for this agent, keep its authority, and return mistakes to t
     expect(await call('set_reminder', { every_seconds: 5, note: 'too often' })).toMatchObject({ isError: true });
     const reminder = await call('set_reminder', { every_seconds: 60, times: 3, note: 'stand up' });
     expect(reminder).toMatchObject({ kind: 'reminder', total: 3, everySeconds: 60 });
+    // Clock times and quiet reminders: the owner's to allow.
+    const weekly = { at: '08:30', days: ['mon'], quiet: true, note: 'new grades?' };
+    const refused = await call('set_reminder', weekly);
+    expect(refused).toMatchObject({ isError: true });
+    expect(refused.error).toContain('Your owner can allow it');
+    await timers.grant(agent.id, true);
+    const clock = await call('set_reminder', weekly);
+    expect(clock).toMatchObject({ at: '08:30', days: ['mon'], quiet: true, isError: false });
+    expect(await call('set_reminder', { ...weekly, every_seconds: 600 })).toMatchObject({ isError: true });
+    await timers.grant(agent.id, false);
+    const paused = (await call('list_timers', {})).timers.find((item: { id: string }) => item.id === clock.id);
+    expect(paused.paused).toContain('Your owner does not allow');
+    expect(await call('cancel_timer', { id: clock.id })).toMatchObject({ cancelled: true });
     expect((await call('list_timers', {})).timers.map((item: { id: string }) => item.id)).toEqual([
       reminder.id, // soonest first
       timer.id,

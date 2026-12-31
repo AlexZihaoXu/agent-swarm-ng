@@ -157,8 +157,8 @@ export class ActivityStore {
   }
   /**
    * Real work a restart is about to interrupt, one per agent (its latest): runs whose status is still active and that
-   * were real turns or a promoted heartbeat, or a restart check still deciding (its work is still undecided); not a
-   * heartbeat that never changed anything (docs/agent-time.md#restart-checks).
+   * were real turns or a promoted heartbeat or quiet check, or a restart check still deciding (its work is still
+   * undecided); not one that never changed anything (docs/agent-time.md#restart-checks).
    * Read before interruptActive.
    */
   async interruptedWork(): Promise<InterruptedWork[]> {
@@ -177,7 +177,7 @@ export class ActivityStore {
           where: {
             agentId: row.agentId,
             runId: row.runId,
-            label: { in: ['Heartbeat promoted', 'Restart check: resuming'] },
+            label: { in: ['Heartbeat promoted', 'Quiet check promoted', 'Restart check: resuming'] },
           },
         });
         if (!promoted) continue;

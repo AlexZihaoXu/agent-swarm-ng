@@ -140,6 +140,8 @@ const Agent = Type.Object(
     timeNoteMinutes: Type.Integer(),
     /** The ticket tools its owner granted (docs/tickets.md); none by default. */
     ticketTools: Type.Array(TicketTool),
+    /** Whether it may set reminders at a time of day and quiet ones (docs/agent-time.md#quiet-checks). */
+    quietChecks: Type.Boolean(),
     /** Its todo list (todo_write, docs/agent-todos.md); live changes come as todos_updated events. */
     todos: Type.Array(
       Type.Object({
@@ -210,6 +212,7 @@ function agentView(
     todos: parseTodos(agent.todos),
     timeNoteMinutes: agent.timeNoteMinutes,
     ticketTools: parseGrant(agent.ticketTools) as TicketToolName[],
+    quietChecks: agent.quietChecks,
     heartbeat: {
       enabled: agent.heartbeatEnabled,
       minutes: agent.heartbeatMinutes,
@@ -565,6 +568,7 @@ export function registerChat(
       heartbeat?: Partial<Static<typeof Heartbeat>>;
       timeNoteMinutes?: number;
       ticketTools?: TicketToolName[];
+      quietChecks?: boolean;
       instructions?: string;
       models?: Static<typeof ModelChoice>[];
     };
@@ -586,6 +590,8 @@ export function registerChat(
             timeNoteMinutes: Type.Optional(Type.Union(TIME_NOTE_CHOICES.map(value => Type.Literal(value)))),
             /** The ticket tools granted (docs/tickets.md), the whole list; they apply from its next turn. */
             ticketTools: Type.Optional(Type.Array(TicketTool, { maxItems: TICKET_TOOLS.length, uniqueItems: true })),
+            /** Allow reminders at a time of day and quiet ones; off pauses those it has (docs/agent-time.md#quiet-checks). */
+            quietChecks: Type.Optional(Type.Boolean()),
             instructions: Type.Optional(Type.String({ maxLength: 20000 })),
             /** The whole ranked list, #1 first (replaces endpointId, model and thinkingLevel; docs/agent-models.md). */
             models: Type.Optional(Type.Array(ModelChoice, { minItems: 1, maxItems: MAX_CHOICES })),
@@ -603,7 +609,16 @@ export function registerChat(
       // policy alone can change at any time (it is read when the next summary starts).
       // Instructions and the name too: the next turn reads them; a running turn keeps the ones it started with.
       const identity = Object.keys(request.body).some(
-        key => !['compaction', 'instructions', 'heartbeat', 'timeNoteMinutes', 'ticketTools', 'name'].includes(key),
+        key =>
+          ![
+            'compaction',
+            'instructions',
+            'heartbeat',
+            'timeNoteMinutes',
+            'ticketTools',
+            'quietChecks',
+            'name',
+          ].includes(key),
       );
       if (active.has(id) || (identity && runs.has(id)))
         return reply
@@ -651,6 +666,8 @@ export function registerChat(
           return reply.code(400).send({ message: 'Set both heartbeat hours, or neither for all day.' });
         // A running agent's time notes follow the new setting from its next model call.
         if (request.body.timeNoteMinutes !== undefined) broker.setTimeNoteMinutes(id, request.body.timeNoteMinutes);
+        if (body.quietChecks !== undefined && body.quietChecks !== record.quietChecks)
+          await broker.timers.grant(id, body.quietChecks);
         return agentView(
           await database.updateAgent(id, {
             ...next,

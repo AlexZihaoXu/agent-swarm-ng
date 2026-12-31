@@ -4594,6 +4594,16 @@ export interface operations {
                             everySeconds?: number;
                             fired?: number;
                             total?: number | "unlimited";
+                            at?: string;
+                            days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+                            timeZone?: string;
+                            quiet?: boolean;
+                            outcomes?: {
+                                at: string;
+                                result: "nothing" | "told" | "acted" | "joined" | "failed";
+                                text?: string;
+                            }[];
+                            paused?: boolean;
                             createdAt: string;
                         }[];
                     };
@@ -4633,6 +4643,9 @@ export interface operations {
                         nextAt?: string;
                         everySeconds?: number;
                         total?: number | null;
+                        at?: string;
+                        days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+                        quiet?: boolean;
                     }[];
                 };
             };
@@ -4653,6 +4666,16 @@ export interface operations {
                             everySeconds?: number;
                             fired?: number;
                             total?: number | "unlimited";
+                            at?: string;
+                            days?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+                            timeZone?: string;
+                            quiet?: boolean;
+                            outcomes?: {
+                                at: string;
+                                result: "nothing" | "told" | "acted" | "joined" | "failed";
+                                text?: string;
+                            }[];
+                            paused?: boolean;
                             createdAt: string;
                         }[];
                     };
@@ -8832,6 +8855,7 @@ export interface operations {
                             paused: boolean;
                             timeNoteMinutes: number;
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
+                            quietChecks: boolean;
                             todos: {
                                 content: string;
                                 status: "pending" | "in_progress" | "completed";
@@ -8983,6 +9007,7 @@ export interface operations {
                         paused: boolean;
                         timeNoteMinutes: number;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
+                        quietChecks: boolean;
                         todos: {
                             content: string;
                             status: "pending" | "in_progress" | "completed";
@@ -9205,6 +9230,7 @@ export interface operations {
                     };
                     timeNoteMinutes?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 10 | 12 | 15 | 20 | 30 | 60;
                     ticketTools?: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
+                    quietChecks?: boolean;
                     instructions?: string;
                     models?: {
                         endpointId: string;
@@ -9326,6 +9352,7 @@ export interface operations {
                         paused: boolean;
                         timeNoteMinutes: number;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
+                        quietChecks: boolean;
                         todos: {
                             content: string;
                             status: "pending" | "in_progress" | "completed";
@@ -9496,6 +9523,7 @@ export interface operations {
                         paused: boolean;
                         timeNoteMinutes: number;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
+                        quietChecks: boolean;
                         todos: {
                             content: string;
                             status: "pending" | "in_progress" | "completed";
@@ -14628,6 +14656,7 @@ export interface operations {
                             paused: boolean;
                             timeNoteMinutes: number;
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
+                            quietChecks: boolean;
                             todos: {
                                 content: string;
                                 status: "pending" | "in_progress" | "completed";

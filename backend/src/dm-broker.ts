@@ -1,7 +1,7 @@
 import { capsOf } from './model-chain';
 import { ConnectionError } from './chat-connection';
 import { TerminalWatcher } from './computer-use/terminal-watcher';
-import { AgentTimers } from './agent-timers';
+import { AgentTimers, type QuietResult } from './agent-timers';
 import { createTimeTools } from './time-tools';
 import { createTodoTools, Todos } from './todos';
 import { Tickets } from './tickets/store';
@@ -194,7 +194,10 @@ export class DmBroker {
     this.files.onDeleted = file => runs.fileDeleted(file);
     this.timers = new AgentTimers(
       database,
-      (agentId, kind, text, human, eventId) => this.deliverPlatformEvent(agentId, kind, text, human, eventId),
+      async (agentId, kind, text, human, eventId, timerId) =>
+        kind === 'quiet'
+          ? { finished: this.startQuietCheck({ agentId, text, human, eventId, timerId }).catch(() => {}) }
+          : this.deliverPlatformEvent(agentId, kind, text, human, eventId),
       undefined,
       agentId => this.runs.timersChanged(agentId),
     );
@@ -625,6 +628,47 @@ export class DmBroker {
       { provisional: true },
     );
   }
+  /**
+   * A quiet reminder's check (docs/agent-time.md#quiet-checks): a branch like a heartbeat, with the authority the
+   * reminder was set with. It waits until the agent is idle instead of queueing, where the next message would join it
+   * and not the running turn. Settles once the check is over; one that never started stays pending.
+   */
+  private async startQuietCheck(firing: {
+    agentId: string;
+    text: string;
+    human: boolean;
+    eventId: string;
+    timerId?: string;
+  }) {
+    const { agentId, eventId } = firing;
+    const due = Date.now();
+    for (;;) {
+      const minutes = Math.round((Date.now() - due) / 60_000);
+      const late = minutes ? `[This check waited ${minutes} min until you were free.]\n` : '';
+      const event = await this.platformInput(agentId, 'quiet', late + firing.text, firing.human, eventId);
+      if (!event || !(await this.timers.mayCheck(agentId, eventId))) return;
+      if (this.runs.has(agentId) || this.compactor.running(agentId)) {
+        await Promise.all([this.runs.settled(agentId), this.compactor.settled(agentId)]);
+        continue;
+      }
+      const { input, channelId, id } = event;
+      const run = this.runs.enqueue(
+        { agentId, channelId, clientMessageId: id, inputSource: 'agent' },
+        async context => {
+          const check: QuietCheck = { failed: true };
+          try {
+            await this.runInbox(agentId, input, context, { heartbeat: true, check });
+          } finally {
+            // Stopped (by a person, or the platform going down): it stays pending, like any event not seen.
+            if (firing.timerId && !context.signal.aborted)
+              await this.timers.checked(agentId, firing.timerId, eventId, quietOutcome(check));
+          }
+        },
+        { provisional: true },
+      );
+      return run.finished;
+    }
+  }
   private shutdownNote() {
     return join(this.database.dataDirectory, 'restart-checks.json');
   }
@@ -1001,7 +1045,7 @@ export class DmBroker {
     agentId: string,
     incoming: ChannelMessage,
     context: RunContext,
-    options: { heartbeat?: boolean; restart?: boolean } = {},
+    options: { heartbeat?: boolean; restart?: boolean; check?: QuietCheck } = {},
   ) {
     await this.ready();
     const agent = await this.database.findAgent(agentId);
@@ -1130,12 +1174,13 @@ ${preview.text}`
     const held = options.heartbeat ? await this.computers?.heldState(agentId).catch(() => undefined) : undefined;
     const branch: HeartbeatBranch | undefined = options.heartbeat
       ? {
-          kind: options.restart ? 'restart' : 'heartbeat',
+          kind: options.restart ? 'restart' : options.check ? 'quiet' : 'heartbeat',
           claimPromotes: args =>
             Boolean(held?.claim) &&
             (args.write === false || (args.computer !== held!.claim!.id && args.computer !== held!.claim!.name)),
         }
       : undefined;
+    if (options.check) options.check.branch = branch;
     // Notices are best effort: an unreachable controller must not block the turn (its tools report the problem).
     // A heartbeat leaves them for the next real turn.
     const notices = options.heartbeat ? [] : ((await this.computers?.notices(agentId).catch(() => [])) ?? []);
@@ -1210,6 +1255,7 @@ ${preview.text}`
           replyToId,
         );
         const attached = await this.files.attach(fileIds, { ...upload, messageKind: 'chat', messageId: message.id });
+        if (options.check) options.check.told ??= text;
         return {
           id: message.id,
           sequence: message.sequence,
@@ -1334,7 +1380,8 @@ ${preview.text}`
                 branch,
                 dropped: async (note?: string) => {
                   if (held) await this.computers?.restoreHeld(agentId, held).catch(() => {});
-                  if (note) await this.keepHeartbeatNote(agentId, note);
+                  // A quiet check's note is kept with its reminder instead (startQuietCheck).
+                  if (note && !options.check) await this.keepHeartbeatNote(agentId, note);
                 },
               },
             }
@@ -1395,6 +1442,8 @@ ${preview.text}`
           return admitted;
         },
         complete: async (messages, failed) => {
+          if (options.check && messages.some(message => message.source?.platform === 'quiet'))
+            options.check.failed = failed;
           // Timer firings and ticket wake-ups a finished turn saw are done; a failed turn's stay, delivered again
           // after a restart.
           if (!failed && !context.signal.aborted)
@@ -1655,6 +1704,21 @@ ${preview.text}`
     await Promise.all([...this.jobs.values()].map(job => job.cleanup));
     await Promise.all(this.cancelling.values());
   }
+}
+
+/** What a quiet check's run tells about how it went. */
+type QuietCheck = {
+  branch?: HeartbeatBranch;
+  /** The first thing it told its owner in the private chat. */
+  told?: string;
+  failed: boolean;
+};
+
+function quietOutcome({ branch, told, failed }: QuietCheck): { result: QuietResult; text?: string; note?: string } {
+  const note = branch?.note;
+  if (!branch?.promoted) return { result: failed ? 'failed' : 'nothing', note };
+  if (branch.joined) return { result: 'joined', note };
+  return told ? { result: 'told', text: told } : { result: 'acted' };
 }
 
 /** One restart check per agent: its latest interrupted work, from a crash or a shutdown's note. */

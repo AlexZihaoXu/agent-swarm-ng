@@ -110,6 +110,23 @@ it('carries everything inside an agent to a new, paused agent, with its ids rewr
     await client.agentTimer.create({
       data: { agentId: source.id, kind: 'reminder', note: 'Stand up', nextAt: new Date() },
     });
+    await client.agent.update({ where: { id: source.id }, data: { quietChecks: true } });
+    const quiet = await client.agentTimer.create({
+      data: {
+        agentId: source.id,
+        kind: 'reminder',
+        note: 'Course page',
+        nextAt: new Date(),
+        at: '08:30',
+        days: 'mon,fri',
+        quiet: true,
+        lastNote: 'Newest: 2',
+        outcomes: '[{"at":"2027-01-01T00:00:00.000Z","result":"told","text":"private words"}]',
+      },
+    });
+    await client.pendingTimerEvent.create({
+      data: { id: 'waiting', agentId: source.id, kind: 'quiet', text: 'check', timerId: quiet.id },
+    });
     await client.scratchFile.create({ data: { agentId: source.id, path: 'plan.md', content: '# Plan', size: 6 } });
     await client.discordChannel.create({
       data: { agentId: source.id, channelId: '123456789012345678', name: 'general', kind: 'text', allowed: true },
@@ -149,7 +166,16 @@ it('carries everything inside an agent to a new, paused agent, with its ids rewr
     expect(await client.agentMemory.findMany({ where: { agentId }, include: { versions: true } })).toMatchObject([
       { name: 'owner-likes-tea', trust: 'owner', versions: [{ changedBy: 'owner' }] },
     ]);
-    expect(await client.agentTimer.count({ where: { agentId } })).toBe(1);
+    expect(copy.quietChecks).toBe(true);
+    const timers = await client.agentTimer.findMany({ where: { agentId }, orderBy: { note: 'asc' } });
+    expect(timers).toMatchObject([
+      { at: '08:30', days: 'mon,fri', quiet: true, intervalMs: null, lastNote: 'Newest: 2', outcomes: '[]' },
+      { note: 'Stand up', at: '', quiet: false },
+    ]);
+    expect(timers[0]!.nextAt.getTime()).toBeGreaterThan(Date.now());
+    expect(await client.pendingTimerEvent.findMany({ where: { agentId } })).toMatchObject([
+      { kind: 'quiet', timerId: timers[0]!.id },
+    ]);
     expect(await client.scratchFile.findMany({ where: { agentId } })).toMatchObject([{ path: 'plan.md' }]);
     expect(skipped.dms).toBe(0);
 

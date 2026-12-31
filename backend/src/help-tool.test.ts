@@ -54,7 +54,7 @@ it('lists classes by default, one line each, and filters which tools and which f
   );
   expect(await ask({ tools: ['nope'] })).toBe('Not your tools: nope.\nNo tool matches.');
   expect(await ask({ class: 'w' }, true)).toContain(
-    'In this heartbeat: r is free; the first w or rw call makes it your real turn.',
+    'In this private branch: r is free; the first w or rw call makes it your real turn.',
   );
   expect(await ask({ class: 'r' }, true)).not.toContain('heartbeat');
 });
