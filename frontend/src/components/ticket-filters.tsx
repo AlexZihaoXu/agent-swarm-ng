@@ -116,7 +116,7 @@ export function TicketToolbar({
               event.currentTarget.blur();
             }
           }}
-          className="ao-inset h-11 w-full rounded-xl border border-input bg-field pl-8 pr-8 legacy:rounded-lg text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-9 sm:text-sm legacy:sm:h-8 [&::-webkit-search-cancel-button]:hidden"
+          className="ao-inset h-11 w-full rounded-lg border border-input bg-field pl-8 pr-8 legacy:rounded-lg text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-9 sm:text-sm legacy:sm:h-8 [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd
           aria-hidden="true"

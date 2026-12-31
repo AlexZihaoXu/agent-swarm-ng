@@ -8,7 +8,7 @@ export const sectionRow =
   'space-y-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:space-y-0 sm:legacy:block sm:legacy:space-y-4';
 /** Text fields without their height. */
 export const fieldBase =
-  'w-full min-w-0 rounded-xl border border-input bg-field px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 legacy:rounded-lg legacy:placeholder:text-foreground/50';
+  'w-full min-w-0 rounded-lg border border-input bg-field px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 legacy:rounded-lg legacy:placeholder:text-foreground/50';
 export const field = `${fieldBase} h-11 sm:h-10`;
 
 /** The panel of a dialog: lies flat on the dimmed page. */

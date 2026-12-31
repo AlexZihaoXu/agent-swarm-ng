@@ -239,7 +239,6 @@ export function TicketsPanel({
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3 pt-1 md:px-6 legacy:border-b legacy:border-border legacy:py-2.5">
         <ChoiceChips
           label="View"
-          className="board-segments"
           value={view}
           options={VIEWS}
           onChange={next => onNavigate(`${next === 'list' ? '/tickets/list' : ticketPath()}${window.location.search}`)}

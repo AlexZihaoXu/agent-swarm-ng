@@ -32,7 +32,7 @@ const home = '/home/agent';
 const REFRESH_MS = 4000;
 const REFRESH_LARGE_MS = 15_000;
 const inputClass =
-  'h-10 min-w-0 rounded-xl border border-input bg-field px-3 text-base legacy:rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
+  'h-10 min-w-0 rounded-lg border border-input bg-field px-3 text-base legacy:rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 function modified(time: number | null) {
   return time === null ? '—' : new Date(time).toLocaleDateString();
 }

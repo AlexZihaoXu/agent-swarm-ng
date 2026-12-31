@@ -13,7 +13,7 @@ import { deleteChatFile, fileContentUrl, listChatFiles, type ChatFile, type Chat
 import { cn } from '@/lib/utils';
 
 const inputClass =
-  'h-10 min-w-0 rounded-xl border border-input bg-field legacy:rounded-md px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
+  'h-10 min-w-0 rounded-lg border border-input bg-field legacy:rounded-md px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 const kindLabel: Record<ChatFile['kind'], string> = {
   image: 'Image',
   video: 'Video',

@@ -28,3 +28,9 @@ On wide screens a sidebar holds the organization switcher, the main tabs, the ch
 - Surfaces are flat with hairline borders; shadows only under what floats. The `ao-*` lighting paints in Legacy only.
 - `legacy:` styles something for Legacy alone, `dark:` for dark themes. Both looks share one DOM, so changing theme never reloads a page.
 - Adding a theme: one entry in `PRESETS`.
+
+## Settings page
+
+On wide windows, Settings has a list of its sections beside the page, in three groups (You, Connections, Swarm), with a
+search that also finds single settings. `/settings#<section>` opens the page at that section. The page still scrolls as
+one.

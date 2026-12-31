@@ -82,7 +82,7 @@ export function AgentInstructionsSettings({
         </p>
       </div>
       <div className={`space-y-2 ${sectionBody}`}>
-        <div className="relative rounded-xl border border-input bg-field focus-within:ring-1 legacy:rounded-lg legacy:border-border legacy:bg-background focus-within:ring-ring">
+        <div className="relative rounded-lg border border-input bg-field focus-within:ring-1 legacy:rounded-lg legacy:border-border legacy:bg-background focus-within:ring-ring">
           <EditorProvider
             key={`${agent.id}:${version}`}
             markdown={draft}

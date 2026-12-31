@@ -484,7 +484,7 @@ export function MessageSearchPanel({
             </div>
             <Command label="Search messages" shouldFilter={false} loop className="relative mt-2">
               <div
-                className="ao-inset flex min-h-10 flex-wrap items-center gap-1 rounded-xl border border-input bg-field px-2.5 py-1 legacy:rounded-md legacy:bg-background legacy:px-2 focus-within:ring-1 focus-within:ring-ring"
+                className="ao-inset flex min-h-10 flex-wrap items-center gap-1 rounded-lg border border-input bg-field px-2.5 py-1 legacy:rounded-md legacy:bg-background legacy:px-2 focus-within:ring-1 focus-within:ring-ring"
                 onClick={() => field.current?.focus()}
               >
                 <SearchIcon className="size-4 shrink-0 text-muted-foreground" />

@@ -123,6 +123,7 @@ export function MoveToOrganization({
         onOpenChange={open => {
           if (!open) setDropped(null);
         }}
+        tone="caution"
         title={`Move ${name} to ${nameOf(to)}?`}
         description={
           dropped?.length ? (

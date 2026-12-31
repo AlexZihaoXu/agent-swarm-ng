@@ -84,7 +84,7 @@ export function DeleteGroupForm({
               disabled={busy}
               {...noAutofill}
               spellCheck={false}
-              className="mt-2 ao-inset h-11 w-full rounded-xl border border-input bg-field legacy:rounded-lg px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
+              className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field legacy:rounded-lg px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
             />
             {error && (
               <p role="alert" className="mt-4 text-sm text-destructive">

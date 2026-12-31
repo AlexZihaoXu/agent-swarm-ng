@@ -13,7 +13,7 @@ const zones = [
 
 // The − and + sit inside the field (Legacy: beside it).
 const stepButton =
-  'min-h-11 min-w-11 cursor-pointer rounded-xl border-transparent bg-transparent px-2 legacy:rounded-md legacy:border-input legacy:bg-background';
+  'min-h-11 min-w-11 cursor-pointer rounded-lg border-transparent bg-transparent px-2 legacy:rounded-md legacy:border-input legacy:bg-background';
 
 export function NumberField({
   label,
@@ -55,7 +55,7 @@ export function NumberField({
         primitives and bounded values rather than its demo-only state. */}
       <div
         className={cn(
-          'flex rounded-xl border border-input bg-field legacy:gap-2 legacy:rounded-none legacy:border-0 legacy:bg-transparent',
+          'flex rounded-lg border border-input bg-field legacy:gap-2 legacy:rounded-none legacy:border-0 legacy:bg-transparent',
           row && 'row-span-2 w-40 legacy:w-auto',
         )}
       >

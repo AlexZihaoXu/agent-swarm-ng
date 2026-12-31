@@ -136,7 +136,7 @@ export function GroupEditor({
                 maxLength={80}
                 required
                 disabled={saving}
-                className="h-11 rounded-xl border border-input bg-field px-3 legacy:rounded-md legacy:bg-background text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
+                className="h-11 rounded-lg border border-input bg-field px-3 legacy:rounded-md legacy:bg-background text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
               />
             </label>
             {!group && (

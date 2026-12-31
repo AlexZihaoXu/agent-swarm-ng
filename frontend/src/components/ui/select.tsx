@@ -130,7 +130,7 @@ export function Select({
           }
         }}
         className={cn(
-          'ao-raised flex h-11 min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-input bg-field px-3 text-left text-sm outline-none [contain:inline-size] data-[placeholder]:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-accent enabled:data-[state=open]:bg-accent legacy:rounded-lg transition-colors duration-120 motion-reduce:transition-none sm:h-10 sm:min-h-0',
+          'ao-raised flex h-11 min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-field px-3 text-left text-sm outline-none [contain:inline-size] data-[placeholder]:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-accent enabled:data-[state=open]:bg-accent legacy:rounded-lg transition-colors duration-120 motion-reduce:transition-none sm:h-10 sm:min-h-0',
           triggerClassName,
         )}
       >

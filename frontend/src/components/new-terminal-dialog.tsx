@@ -6,7 +6,7 @@ import { dialogMotion, dialogOverlay } from '@/lib/styles';
 import { dialogSurface } from './computer-styles';
 
 const field =
-  'min-h-10 min-w-0 rounded-xl legacy:rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
+  'min-h-10 min-w-0 rounded-lg legacy:rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
 
 /**
  * The New terminal form as its own modal, shared by the Terminal view and the desktop's Terminals drawer.

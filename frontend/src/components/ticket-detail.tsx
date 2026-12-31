@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils';
 
 const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
 const field =
-  'ao-inset w-full resize-y rounded-xl legacy:rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
+  'ao-inset w-full resize-y rounded-lg legacy:rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
 const card = 'space-y-2 rounded-card border border-border bg-card ao-card p-4';
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });

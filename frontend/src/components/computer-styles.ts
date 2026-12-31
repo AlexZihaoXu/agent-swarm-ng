@@ -4,7 +4,7 @@ export const dialogSurface =
 
 /** Text fields in them. */
 export const dialogField =
-  'ao-inset h-11 w-full rounded-xl border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 legacy:rounded-lg sm:text-sm';
+  'ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 legacy:rounded-lg sm:text-sm';
 
 /** Context and dropdown menus, and their items. */
 export const menuSurface =

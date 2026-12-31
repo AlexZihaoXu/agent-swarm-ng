@@ -335,7 +335,7 @@ export function Dashboard() {
             value={range}
             options={RANGES}
             onChange={setRange}
-            className="board-segments max-md:hidden"
+            className="choices-fill max-md:hidden"
           />
         }
       />
@@ -347,7 +347,7 @@ export function Dashboard() {
             value={range}
             options={RANGES}
             onChange={setRange}
-            className="board-segments md:hidden"
+            className="choices-fill md:hidden"
           />
           {query.isError && (
             <p role="alert" className="text-sm text-destructive">
