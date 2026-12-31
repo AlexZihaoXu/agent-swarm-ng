@@ -10,6 +10,7 @@ import { computerStorageFolders } from './computer-storage-routes';
 import { ControllerError, type ComputerController, type ComputerObservation } from './computer-controller-client';
 import type { ComputerUseService } from './computer-use/service';
 import { restartAround } from './computer-power';
+import { ComputerRestarts, type RestartView } from './computer-restarts';
 import { registerComputerFileRoutes } from './computer-file-routes';
 
 const idParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 80 }) });
@@ -48,6 +49,19 @@ const viewSchema = Type.Object({
   outdated: Type.Union([Type.Boolean(), Type.Null()]),
   // Running, but its own memory/CPU view (LXCFS) is broken until it restarts; null when unknown.
   resourceViewStale: Type.Union([Type.Boolean(), Type.Null()]),
+  // Restart and update, running in the background: `state` is "restarting" meanwhile. "failed" keeps the last failure.
+  restart: Type.Union([
+    Type.Object({
+      step: Type.Unsafe<RestartView['step']>({
+        type: 'string',
+        enum: ['stopping', 'rebuilding', 'starting', 'failed'],
+      }),
+      update: Type.Boolean(),
+      at: Type.Number(),
+      message: Type.Union([Type.String(), Type.Null()]),
+    }),
+    Type.Null(),
+  ]),
 });
 
 function view(
@@ -65,8 +79,11 @@ function view(
     keptPaths: string;
   },
   observed?: ComputerObservation,
+  restart: RestartView | null = null,
 ) {
+  const restarting = restart !== null && restart.step !== 'failed';
   return {
+    restart,
     ...storageOf(record),
     outdated: observed ? (observed.outdated ?? false) : null,
     resourceViewStale: observed ? (observed.resourceViewStale ?? false) : null,
@@ -79,7 +96,7 @@ function view(
         ? observed.memoryLimitBytes / 1024 ** 3
         : record.memoryGiB,
     timezone: record.timezone,
-    state: record.state === 'running' ? (observed?.status ?? 'unavailable') : record.state,
+    state: record.state !== 'running' ? record.state : restarting ? 'restarting' : (observed?.status ?? 'unavailable'),
     createdAt: record.createdAt.getTime(),
     cpuPercent: observed?.cpuPercent ?? null,
     memoryBytes: observed?.memoryBytes ?? null,
@@ -104,6 +121,15 @@ function failure(reply: FastifyReply, error: unknown) {
   return unavailable(reply);
 }
 
+/** What changes a computer as a whole, and so has to wait for its restart. */
+const CHANGES = new Set([
+  'POST /api/computers/:id/power',
+  'PATCH /api/computers/:id/settings',
+  'POST /api/computers/:id/settings/replacement',
+  'POST /api/computers/:id/cache/clear',
+  'DELETE /api/computers/:id',
+]);
+
 export function registerComputerRoutes(
   app: FastifyInstance,
   platform: PlatformStore,
@@ -112,6 +138,16 @@ export function registerComputerRoutes(
   swarmSettings: SwarmSettingsStore = new SwarmSettingsStore(platform),
 ) {
   const store = new ComputerStore(platform);
+  const restarts = new ComputerRestarts();
+  app.addHook('onClose', () => restarts.settled());
+  // While a computer restarts in the background nothing else may change it; anything done to it later replaces the
+  // notice of a failed restart. (Agents and terminals are refused already: it is recorded as powered off.)
+  app.addHook<{ Params: { id: string } }>('preHandler', async (request, reply) => {
+    if (!CHANGES.has(`${request.method} ${request.routeOptions.url}`)) return;
+    if (restarts.active(request.params.id))
+      return reply.code(409).send({ message: 'This computer is restarting. Try again when it is back.' });
+    restarts.clearFailure(request.params.id);
+  });
   registerComputerFileRoutes(app, store, controller);
   app.get(
     '/api/computers',
@@ -150,7 +186,7 @@ export function registerComputerRoutes(
           }),
         );
         return {
-          computers: reconciled.map(record => view(record, observed?.get(record.id))),
+          computers: reconciled.map(record => view(record, observed?.get(record.id), restarts.view(record.id))),
           controllerConnected: observed !== null,
         };
       } catch (error) {
@@ -372,7 +408,7 @@ export function registerComputerRoutes(
       try {
         const updated = await store.rename(request.params.id, request.body.name);
         const observed = controller ? await controller.observe().catch(() => undefined) : undefined;
-        return view(updated, observed?.get(updated.id));
+        return view(updated, observed?.get(updated.id), restarts.view(updated.id));
       } catch (error) {
         return failure(reply, error);
       }
@@ -449,11 +485,12 @@ export function registerComputerRoutes(
             // 'current' rebuilds it on the current computer image (Update image).
             image: Type.Optional(Type.Union([Type.Literal('current'), Type.Literal('same')])),
             // For a running computer: power it off, rebuild it and power it on again. Everything running on it stops.
+            // Answers 202 at once; the list shows its progress (`restart`).
             restart: Type.Optional(Type.Literal(true)),
           },
           { additionalProperties: false },
         ),
-        response: { 200: viewSchema, ...errors },
+        response: { 200: viewSchema, 202: viewSchema, ...errors },
       },
     },
     async (request, reply) => {
@@ -506,10 +543,33 @@ export function registerComputerRoutes(
             const refusal = await replace().catch((error: unknown) => error);
             if (refusal instanceof ControllerError && refusal.status === 400) throw refusal;
           }
-          // Recordings on it are saved before it goes (its /tmp, where they are cut, does not survive).
-          await use?.recordings?.stopComputer(record.id, 'the computer was restarted').catch(() => {});
-          await restartAround(store, controller, record, apply);
-        } else await apply();
+          const actor = request.signedIn?.name ?? null;
+          const begun = restarts.begin(
+            record.id,
+            request.body.image === 'current',
+            async step => {
+              // Recordings on it are saved before it goes (its /tmp, where they are cut, does not survive).
+              await use?.recordings?.stopComputer(record.id, 'the computer was restarted').catch(() => {});
+              await restartAround(store, controller, record, apply, step);
+            },
+            // The request itself was logged as accepted: how it ended is logged when it went wrong.
+            message =>
+              void app.audit
+                .record({
+                  kind: 'computer.update',
+                  outcome: 'failed',
+                  actor,
+                  targetId: record.id,
+                  targetName: record.name,
+                  detail: { section: 'restart and rebuild', reason: message },
+                })
+                .catch(() => {}),
+          );
+          if (!begun)
+            return reply.code(409).send({ message: 'This computer is restarting. Try again when it is back.' });
+          return reply.code(202).send(view(record, observed.get(record.id), restarts.view(record.id)));
+        }
+        await apply();
         const updated = (await store.get(record.id))!;
         const current = await controller.observe();
         return view(updated, current.get(record.id));

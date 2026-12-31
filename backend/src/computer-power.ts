@@ -1,9 +1,10 @@
 import { ControllerError, type ComputerController } from './computer-controller-client';
+import type { RestartStep } from './computer-restarts';
 import { controllerName, type ComputerStore } from './computer-store';
 
 /**
- * Powers a running computer off, applies a change that needs it off (a rebuild), and powers it on again, all in one
- * request so a closed browser tab cannot leave it off halfway. When the change fails, the computer as it was is
+ * Powers a running computer off, applies a change that needs it off (a rebuild), and powers it on again, on
+ * the server so a closed browser tab cannot leave it off halfway. When the change fails, the computer as it was is
  * started again. The intent is saved as "stopped" meanwhile, so the periodic reconciliation agrees with what happens.
  */
 export async function restartAround(
@@ -11,9 +12,11 @@ export async function restartAround(
   controller: ComputerController,
   record: { id: string; name: string; labelName: string | null },
   change: () => Promise<void>,
+  onStep: (step: RestartStep) => void = () => {},
 ) {
   const name = controllerName(record);
   const powerOn = async () => {
+    onStep('starting');
     await store.setDesiredState(record.id, 'running');
     try {
       await controller.start(record.id, name);
@@ -32,6 +35,7 @@ export async function restartAround(
   await store.setDesiredState(record.id, 'stopped');
   try {
     await controller.stop(record.id, name);
+    onStep('rebuilding');
     await change();
   } catch (error) {
     const back = await powerOn().then(
@@ -78,6 +82,8 @@ export async function reconcileStoppedComputers(store: ComputerStore, controller
     if (observed.get(id)?.status !== 'running') continue;
     try {
       const record = await store.get(id);
+      // Powered on again since the list was read (a restart does that within seconds).
+      if (record && record.desiredState !== 'stopped') continue;
       await controller.stop(id, record ? controllerName(record) : '');
       summary.stopped += 1;
     } catch {

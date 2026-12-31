@@ -7,6 +7,7 @@ import { Command } from 'cmdk';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { computersQuery } from '@/lib/computers-query';
+import { stateWord } from '@/lib/computer-restart';
 import { terminalSessionsQuery } from '@/lib/computer-terminals';
 import type { ChatAgent } from '@/use-chat';
 import {
@@ -254,7 +255,8 @@ export function Portal({
         id: `computer:${computer.id}`,
         kind: 'computer',
         title: computer.name,
-        subtitle: computer.state === 'running' ? 'Running' : computer.state,
+        subtitle:
+          computer.state === 'running' || computer.state === 'restarting' ? stateWord(computer.state) : computer.state,
         path: computerPath(computer.id),
         float: { kind: 'computer', computerId: computer.id },
       });

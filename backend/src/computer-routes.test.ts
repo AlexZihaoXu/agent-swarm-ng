@@ -872,7 +872,7 @@ it('keeps computers’ files where Settings → Storage says when they are made,
   }
 });
 
-it('restarts a running computer to rebuild it, and starts it again as it was when that fails', async () => {
+it('restarts a running computer in the background to rebuild it, and starts it again as it was when that fails', async () => {
   const { app, database, calls, controller, observed } = await fixture();
   try {
     const created = await app.inject({
@@ -882,19 +882,25 @@ it('restarts a running computer to rebuild it, and starts it again as it was whe
     });
     const id = created.json().id;
     let refuse: ControllerError | null = null;
+    let release = () => {};
+    let gate = Promise.resolve();
     // Like the real controller: bad paths first, then the power state, then the rebuild itself.
     controller.replaceStopped = async (_id, _name, _settings, options) => {
       if (options?.keptPaths?.includes('/etc')) throw new ControllerError(400, 'That path cannot be kept.');
       if (observed.get(id)?.status === 'running') throw new ControllerError(409, 'Power off this computer first.');
+      await gate;
       if (refuse) throw refuse;
       calls.push(`rebuild:${options?.image}`);
     };
+    const url = `/api/computers/${id}`;
     const rebuild = (extra: object) =>
       app.inject({
         method: 'POST',
-        url: `/api/computers/${id}/settings/replacement`,
+        url: `${url}/settings/replacement`,
         payload: { cpuCores: 4, memoryGiB: 4, timezone: 'America/Toronto', confirmReplacement: true, ...extra },
       });
+    const shown = async () => (await app.inject('/api/computers')).json().computers[0];
+    const finished = () => vi.waitFor(async () => expect((await shown()).state).not.toBe('restarting'));
     const desired = async () => (await database.client.computer.findUnique({ where: { id } }))?.desiredState;
     calls.length = 0;
     // Without `restart` a running computer is never touched, nor is it for a path that would be refused anyway.
@@ -902,31 +908,71 @@ it('restarts a running computer to rebuild it, and starts it again as it was whe
     const badPath = await rebuild({ restart: true, keptPaths: ['/etc'] });
     expect([badPath.statusCode, badPath.json().message]).toEqual([400, 'That path cannot be kept.']);
     expect(calls).toEqual([]);
+    expect(await shown()).toMatchObject({ state: 'running', restart: null });
 
-    const updated = await rebuild({ restart: true, image: 'current', keptPaths: ['/var/lib/postgresql'] });
-    expect(updated.statusCode).toBe(200);
-    expect(updated.json()).toMatchObject({ state: 'running', keptPaths: ['/home/agent', '/var/lib/postgresql'] });
+    // Answered at once; the list then follows it, and everything else that changes the computer waits.
+    gate = new Promise(resolve => (release = resolve));
+    const accepted = await rebuild({ restart: true, image: 'current', keptPaths: ['/var/lib/postgresql'] });
+    expect(accepted.statusCode).toBe(202);
+    expect(accepted.json()).toMatchObject({ state: 'restarting', restart: { step: 'stopping', update: true } });
+    await vi.waitFor(async () => expect((await shown()).restart.step).toBe('rebuilding'));
+    const blocked = await Promise.all([
+      app.inject({ method: 'POST', url: `${url}/power`, payload: { action: 'start' } }),
+      app.inject({
+        method: 'PATCH',
+        url: `${url}/settings`,
+        payload: { cpuCores: 2, memoryGiB: 4, timezone: 'America/Toronto' },
+      }),
+      app.inject({ method: 'POST', url: `${url}/cache/clear` }),
+      app.inject({ method: 'DELETE', url, payload: { confirmation: 'Busy' } }),
+      rebuild({ restart: true, image: 'current' }),
+    ]);
+    for (const answer of blocked)
+      expect([answer.statusCode, answer.json().message]).toEqual([
+        409,
+        'This computer is restarting. Try again when it is back.',
+      ]);
+    release();
+    await finished();
+    expect(await shown()).toMatchObject({
+      state: 'running',
+      restart: null,
+      keptPaths: ['/home/agent', '/var/lib/postgresql'],
+    });
     expect(calls).toEqual([`stop:${id}:Busy`, 'rebuild:current', `start:${id}:Busy`]);
     expect(await desired()).toBe('running');
 
     calls.length = 0;
     refuse = new ControllerError(503, 'Docker is busy.');
-    const failed = await rebuild({ restart: true, image: 'current' });
-    expect(failed.statusCode).toBe(503);
-    expect(failed.json().message).toBe('The computer was not rebuilt; it was started again as it was. Docker is busy.');
+    expect((await rebuild({ restart: true, image: 'current' })).statusCode).toBe(202);
+    await finished();
+    const message = 'The computer was not rebuilt; it was started again as it was. Docker is busy.';
+    expect(await shown()).toMatchObject({ state: 'running', restart: { step: 'failed', message } });
     expect(calls).toEqual([`stop:${id}:Busy`, `start:${id}:Busy`]);
     expect(await desired()).toBe('running');
+    await vi.waitFor(async () => {
+      const row = await database.client.auditEvent.findFirst({
+        where: { targetId: id, outcome: 'failed' },
+        orderBy: { sequence: 'desc' },
+      });
+      expect(row?.detail).toContain('Docker is busy.');
+    });
 
     // Rebuilt, but it cannot start: it says so and stays off, so it can be fixed and powered on.
     refuse = null;
+    const start = controller.start;
     controller.start = async () => {
       throw new ControllerError(409, 'The Keep folder is not ready.');
     };
-    const stuck = await rebuild({ restart: true, image: 'current' });
-    expect(stuck.statusCode).toBe(409);
-    expect(stuck.json().message).toContain('was rebuilt but did not start');
+    await rebuild({ restart: true, image: 'current' });
+    await finished();
+    expect((await shown()).restart.message).toContain('was rebuilt but did not start');
     expect(await desired()).toBe('stopped');
     expect((await rebuild({ restart: true, image: 'current' })).statusCode).toBe(409);
+    // The next action on it takes the notice away.
+    controller.start = start;
+    await app.inject({ method: 'POST', url: `${url}/power`, payload: { action: 'start' } });
+    expect(await shown()).toMatchObject({ state: 'running', restart: null });
   } finally {
     await app.close();
     await database.close();

@@ -5,6 +5,8 @@ import { advanceFrames, settleFrames, type PreviewLayer } from '@/lib/computer-p
 import { UsageDial } from './usage-dial';
 import type { paths } from '@/api/schema';
 import { useQuery } from '@tanstack/react-query';
+import { useRetained } from '@/lib/use-retained';
+import { ComputerRestartProgress } from './computer-restart-progress';
 import { terminalSessionsQuery } from '@/lib/computer-terminals';
 import { TerminalIcon } from '@/components/ui/icons';
 import { AgentAvatar } from './chat-identity';
@@ -28,6 +30,7 @@ export function ComputerCard({
   canManage,
   index = 0,
   onOpen,
+  onDismissFailure,
   recording = [],
   holder,
   readers = [],
@@ -42,6 +45,8 @@ export function ComputerCard({
   /** Position in the grid, for the entrance cascade. */
   index?: number;
   onOpen: (computer: Computer) => void;
+  /** Hides the notice of a failed restart. */
+  onDismissFailure?: () => void;
 }) {
   const card = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
@@ -50,6 +55,16 @@ export function ComputerCard({
   const [failed, setFailed] = useState(false);
   const running = computer.state === 'running';
   const stopped = computer.state === 'exited';
+  const restarting = computer.state === 'restarting';
+  // The progress stays a moment after the restart, to fill up and fade into the desktop.
+  const [covered, setCovered] = useState(restarting);
+  useEffect(() => {
+    if (restarting) return setCovered(true);
+    const timer = window.setTimeout(() => setCovered(false), 700);
+    return () => window.clearTimeout(timer);
+  }, [restarting]);
+  const progress = useRetained(computer.restart, restarting);
+  const failure = computer.restart?.step === 'failed' ? computer.restart : null;
   const polling = running && visible && pageVisible;
   // Open terminals, for the chip beside the status: refreshed while the card is on screen (Portal shares the list).
   const terminals = useQuery({
@@ -123,11 +138,13 @@ export function ComputerCard({
       ? 'Stopped'
       : computer.state === 'unavailable'
         ? 'Unavailable'
-        : computer.state === 'creating'
-          ? 'Creating'
-          : computer.state === 'deleting'
-            ? 'Deleting'
-            : computer.state;
+        : restarting
+          ? 'Restarting'
+          : computer.state === 'creating'
+            ? 'Creating'
+            : computer.state === 'deleting'
+              ? 'Deleting'
+              : computer.state;
   // Docker sums CPU across cores, so divide by the container's own CPU count to
   // keep the dial a true fraction of capacity instead of saturating at 100%.
   const cpuFraction =
@@ -172,7 +189,7 @@ export function ComputerCard({
         {/* At most two layers, in paint order: the previous frame is a fully
           opaque floor and the newest dissolves over it, so brightness never
           dips the way a sum-to-one crossfade does. */}
-        {polling &&
+        {(polling || restarting) &&
           layers.map(layer => (
             <img
               key={layer.id}
@@ -181,10 +198,11 @@ export function ComputerCard({
               data-testid="computer-preview-layer"
               src={`/api/computers/${encodeURIComponent(computer.id)}/preview?at=${layer.id}`}
               style={{ opacity: layer.opacity }}
-              className="absolute inset-0 h-full w-full object-cover will-change-[opacity]"
+              data-covered={restarting}
+              className="computer-picture absolute inset-0 h-full w-full object-cover will-change-[opacity]"
             />
           ))}
-        {(!running || !layers.length) && (
+        {!restarting && !covered && (!running || !layers.length) && (
           <div
             role="status"
             className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground"
@@ -192,9 +210,21 @@ export function ComputerCard({
             {!running ? 'Desktop offline' : failed ? 'Preview unavailable' : 'Loading preview…'}
           </div>
         )}
+        {(restarting || covered) && progress && (
+          <span
+            data-testid="restart-progress"
+            data-leaving={!restarting}
+            className="restart-cover absolute inset-0 flex items-center justify-center bg-black/60 px-6 pb-6"
+          >
+            <ComputerRestartProgress restart={progress} done={running} />
+          </span>
+        )}
         <span className="absolute bottom-2 left-2 flex items-center gap-1.5">
           <span className="flex items-center gap-1.5 rounded-md bg-black/75 px-2 py-1 text-xs text-white">
             {running && <span aria-hidden="true" className="size-2 rounded-full bg-emerald-400" />}
+            {restarting && (
+              <span aria-hidden="true" className="size-2 rounded-full bg-amber-400 motion-safe:animate-pulse" />
+            )}
             {status}
           </span>
           {openTerminals > 0 && (
@@ -269,7 +299,7 @@ export function ComputerCard({
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold" title={computer.name}>
             {computer.name}
           </h3>
-          {computer.outdated && (
+          {computer.outdated && !restarting && (
             <span
               title="A newer computer image exists: Settings → Update to the latest computer image"
               className="shrink-0 rounded-full bg-sky-500/15 px-1.5 py-px text-[10px] font-medium text-sky-300"
@@ -302,6 +332,25 @@ export function ComputerCard({
             </svg>
           </Button>
         </div>
+        {failure && (
+          <div
+            role="alert"
+            className="restart-note flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1.5 text-xs text-red-300"
+          >
+            <span className="min-w-0 flex-1 break-words">{failure.message ?? 'The restart failed.'}</span>
+            {onDismissFailure && (
+              <button
+                type="button"
+                aria-label={`Dismiss the failed restart of ${computer.name}`}
+                title="Dismiss"
+                onClick={onDismissFailure}
+                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-red-300 outline-none hover:bg-red-500/15 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
         {/* CPU starts at the left edge; memory begins at the card's centre. */}
         <div className="flex items-center gap-3 text-xs">
           <div className="min-w-0 flex-1">

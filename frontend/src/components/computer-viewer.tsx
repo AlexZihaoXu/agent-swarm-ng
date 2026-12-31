@@ -1,3 +1,4 @@
+import { ComputerRestartProgress } from './computer-restart-progress';
 import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { api } from '@/api/client';
@@ -509,7 +510,11 @@ export function ComputerViewer({
       <div
         className={`relative min-h-0 flex-1 flex-col bg-black pb-[env(safe-area-inset-bottom)] md:pb-0 ${view === 'terminal' && running ? 'hidden' : 'flex'}`}
       >
-        {!running ? (
+        {computer.state === 'restarting' && computer.restart ? (
+          <div className="restart-cover m-auto flex w-full justify-center px-5">
+            <ComputerRestartProgress restart={computer.restart} />
+          </div>
+        ) : !running ? (
           <p role="status" className="m-auto px-5 text-center text-sm text-muted-foreground">
             Desktop unavailable. Its saved files remain until confirmed deletion.
           </p>

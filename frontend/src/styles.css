@@ -750,3 +750,58 @@ input[data-masked='true'] {
     animation: none;
   }
 }
+
+/* A computer restarting: its last picture blurs behind the progress, which fades in, and away again once it is back. */
+.computer-picture {
+  transition: filter 400ms ease;
+}
+.computer-picture[data-covered='true'] {
+  filter: blur(8px) saturate(0.6);
+}
+.restart-cover {
+  opacity: 1;
+  transition: opacity 450ms ease 150ms;
+}
+.restart-cover[data-leaving='true'] {
+  opacity: 0;
+}
+.restart-segment {
+  background-color: rgb(255 255 255 / 0.9);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.restart-segment[data-state='done'] {
+  transform: scaleX(1);
+}
+/* How long a step takes is unknown: the current one fills part of the way and breathes. */
+.restart-segment[data-state='active'] {
+  transform: scaleX(0.55);
+}
+@keyframes restart-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .restart-cover {
+    animation: fade-in 300ms ease both;
+  }
+  .restart-cover[data-leaving='true'] {
+    animation: none;
+  }
+  .restart-step,
+  .restart-note {
+    animation: computer-view-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .restart-segment[data-state='active'] {
+    animation: restart-breathe 1.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .computer-picture,
+  .restart-cover,
+  .restart-segment {
+    transition: none;
+  }
+}

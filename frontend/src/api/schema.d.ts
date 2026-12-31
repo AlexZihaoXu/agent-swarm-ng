@@ -11212,6 +11212,13 @@ export interface operations {
                             keptPaths: string[];
                             outdated: boolean | null;
                             resourceViewStale: boolean | null;
+                            restart: {
+                                /** @enum {string} */
+                                step: "stopping" | "rebuilding" | "starting" | "failed";
+                                update: boolean;
+                                at: number;
+                                message: string | null;
+                            } | null;
                         }[];
                         controllerConnected: boolean;
                     };
@@ -11309,6 +11316,13 @@ export interface operations {
                         keptPaths: string[];
                         outdated: boolean | null;
                         resourceViewStale: boolean | null;
+                        restart: {
+                            /** @enum {string} */
+                            step: "stopping" | "rebuilding" | "starting" | "failed";
+                            update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11337,6 +11351,13 @@ export interface operations {
                         keptPaths: string[];
                         outdated: boolean | null;
                         resourceViewStale: boolean | null;
+                        restart: {
+                            /** @enum {string} */
+                            step: "stopping" | "rebuilding" | "starting" | "failed";
+                            update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11656,6 +11677,13 @@ export interface operations {
                         keptPaths: string[];
                         outdated: boolean | null;
                         resourceViewStale: boolean | null;
+                        restart: {
+                            /** @enum {string} */
+                            step: "stopping" | "rebuilding" | "starting" | "failed";
+                            update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11749,6 +11777,13 @@ export interface operations {
                         keptPaths: string[];
                         outdated: boolean | null;
                         resourceViewStale: boolean | null;
+                        restart: {
+                            /** @enum {string} */
+                            step: "stopping" | "rebuilding" | "starting" | "failed";
+                            update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11848,6 +11883,48 @@ export interface operations {
                         keptPaths: string[];
                         outdated: boolean | null;
                         resourceViewStale: boolean | null;
+                        restart: {
+                            /** @enum {string} */
+                            step: "stopping" | "rebuilding" | "starting" | "failed";
+                            update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        organizationId: string;
+                        state: string;
+                        createdAt: number;
+                        cpuCores: number | null;
+                        memoryGiB: number | null;
+                        timezone: string | null;
+                        cpuPercent: number | null;
+                        memoryBytes: number | null;
+                        memoryLimitBytes: number | null;
+                        cpuCount: number | null;
+                        portalFree: boolean | null;
+                        keepFolder: string | null;
+                        cacheFolder: string | null;
+                        keptPaths: string[];
+                        outdated: boolean | null;
+                        resourceViewStale: boolean | null;
+                        restart: {
+                            /** @enum {string} */
+                            step: "stopping" | "rebuilding" | "starting" | "failed";
+                            update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };

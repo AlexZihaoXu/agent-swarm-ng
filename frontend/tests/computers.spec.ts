@@ -92,6 +92,14 @@ async function mockComputers(page: Page, initial: Computer[] = []) {
         .postDataJSON();
       if (!confirmReplacement || row.state !== (restart ? 'running' : 'exited')) return route.fulfill({ status: 409 });
       storageCalls.push(`rebuild:${id}:${JSON.stringify({ keptPaths, image, restart })}`);
+      if (restart) {
+        // Answered at once; the test moves it along by changing the row.
+        Object.assign(row, {
+          state: 'restarting',
+          restart: { step: 'stopping', update: image === 'current', at: Date.now(), message: null },
+        });
+        return route.fulfill({ status: 202, json: row });
+      }
       if (keptPaths) Object.assign(row, { keptPaths: ['/home/agent', ...keptPaths] });
       if (image === 'current') Object.assign(row, { outdated: false });
       Object.assign(row, {
@@ -759,11 +767,36 @@ test('a running computer is restarted and updated only after a second warning', 
   expect(storageCalls).toEqual([]);
   await dialog.getByRole('button', { name: 'Restart and update' }).click();
   await confirm.getByRole('button', { name: 'Restart and update' }).click();
+  // Both dialogs close at once; the card follows the restart and its actions wait.
   await expect(confirm).toBeHidden();
   await expect(dialog).toBeHidden();
+  const card = page.getByRole('article', { name: 'Live desk' });
+  const progress = card.getByRole('progressbar', { name: 'Restart and update' });
+  await expect(progress).toHaveAttribute('aria-valuetext', 'Powering off…');
+  await expect(card.getByText('Restarting')).toBeVisible();
   expect(storageCalls).toEqual([`rebuild:${id}:${JSON.stringify({ image: 'current', restart: true })}`]);
-  expect(computers[0]).toMatchObject({ state: 'running', outdated: false });
+  const row = computers[0] as Computer & { restart: object | null };
+  Object.assign(row, { restart: { step: 'rebuilding', update: true, at: 1, message: null } });
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
+  await expect(card.getByText('Updating…')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Open Live desk desktop' })).toBeDisabled();
+  await card.getByRole('button', { name: 'Actions for Live desk' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toContainText('Its actions are back when it finishes');
+  for (const name of ['Open', 'Settings', 'Remove', 'Terminals', 'File browser'])
+    await expect(menu.getByRole('menuitem', { name })).toBeDisabled();
+  await expect(menu.getByRole('menuitem', { name: /Power/ })).toBeDisabled();
+  // Finished while the menu is open: its actions come back by themselves.
+  Object.assign(row, { state: 'running', outdated: false, restart: null });
+  await expect(menu.getByRole('menuitem', { name: 'Settings' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(card.getByTestId('restart-progress')).toHaveCount(0);
   await expect(page.getByText('Update available')).toHaveCount(0);
+  // A failure stays on the card until it is dismissed.
+  Object.assign(row, { restart: { step: 'failed', update: true, at: 2, message: 'Docker is busy.' } });
+  await expect(card.getByRole('alert')).toContainText('Docker is busy.', { timeout: 15_000 });
+  await card.getByRole('button', { name: /Dismiss the failed restart/ }).click();
+  await expect(card.getByRole('alert')).toHaveCount(0);
 });
 
 test('a computer whose LXCFS view went stale says to restart it', async ({ page }) => {

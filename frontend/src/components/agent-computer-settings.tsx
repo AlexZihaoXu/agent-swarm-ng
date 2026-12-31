@@ -1,3 +1,4 @@
+import { stateWord } from '@/lib/computer-restart';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import type { RegisterSection } from '@/lib/settings-sections';
@@ -169,7 +170,7 @@ export function AgentComputerSettings({
                       aria-hidden="true"
                       className={`size-1.5 rounded-full ${running ? 'bg-teal-400' : 'bg-muted-foreground/60'}`}
                     />
-                    {running ? 'Running' : 'Stopped'}
+                    {stateWord(computer.state)}
                   </span>
                 </span>
               </label>

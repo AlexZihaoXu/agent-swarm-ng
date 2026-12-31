@@ -25,6 +25,7 @@ import { PageHeader } from './page-header';
 import type { ComputerAgentState } from './computer-control';
 import { computerPath } from '@/lib/dashboard-location';
 import { computersQuery } from '@/lib/computers-query';
+import { restartLabel as stepLabel, withLocalRestart, type ComputerRestart } from '@/lib/computer-restart';
 import { dialogOverlay } from '@/lib/styles';
 import { RenameDialog } from './rename-dialog';
 import type { CardAgent } from './computer-card';
@@ -86,10 +87,22 @@ export function ComputersPanel({
   const client = useQueryClient();
   const query = useQuery({
     ...computersQuery,
-    refetchInterval: 5000,
+    // Faster while one restarts, so its progress follows along.
+    refetchInterval: current =>
+      current.state.data?.computers.some(computer => computer.state === 'restarting') ? 1000 : 5000,
     refetchIntervalInBackground: false,
   });
-  const computers = query.data?.computers ?? [];
+  // Restarts asked for here that the server has not answered yet, or refused; and failure notices dismissed here.
+  const [localRestarts, setLocalRestarts] = useState<Record<string, ComputerRestart>>({});
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const setLocalRestart = (id: string, restart: ComputerRestart | null) =>
+    setLocalRestarts(({ [id]: _, ...rest }) => (restart ? { ...rest, [id]: restart } : rest));
+  const computers = (query.data?.computers ?? []).map(computer => {
+    const shown = withLocalRestart(computer, localRestarts[computer.id]);
+    return shown.restart?.step === 'failed' && dismissed.includes(`${shown.id}:${shown.restart.at}`)
+      ? { ...shown, restart: null }
+      : shown;
+  });
   // The organization shown (docs/organizations.md); names and the limit stay swarm-wide.
   const { inScope } = useOrganizations();
   const shownComputers = computers.filter(computer => inScope(computer.organizationId));
@@ -170,7 +183,7 @@ export function ComputersPanel({
   );
   // These only apply by rebuilding the powered-off computer (its Keep and Cache folders stay).
   const rebuild = timezoneChanged || keptChanged || updateImage;
-  // A running computer can be restarted to rebuild it. While that runs it is briefly off: keep saying so.
+  // A running computer can be restarted to rebuild it (and stays so named while the dialogs close).
   const restartable = rebuild && (shownSettings?.state === 'running' || restartOpen);
   const restartLabel = updateImage ? 'Restart and update' : 'Restart and apply';
   const viewing = computers.find(computer => computer.id === viewingId);
@@ -216,7 +229,9 @@ export function ComputersPanel({
       ready: Boolean(listed && agentState?.connected),
     };
   };
-  const [menuTarget, setMenuTarget] = useState<Computer | null>(null);
+  const [menuPicked, setMenuTarget] = useState<Computer | null>(null);
+  // As it is now, not as it was when the menu opened: a restart may have begun or ended since.
+  const menuTarget = menuPicked && (computers.find(computer => computer.id === menuPicked.id) ?? menuPicked);
   const [filesTarget, setFilesTarget] = useState<Computer | null>(null);
   const [filesOpen, setFilesOpen] = useState(false);
   const [terminalsTarget, setTerminalsTarget] = useState<Computer | null>(null);
@@ -269,8 +284,42 @@ export function ComputersPanel({
       setCreateBusy(false);
     }
   };
-  /** `restart`: the computer is running and the owner confirmed the restart; errors go to that confirmation. */
-  const applySettings = async (restart: boolean) => {
+  /** Restart and rebuild a running computer, confirmed: both dialogs close at once and its card shows the progress. */
+  const restartComputer = async () => {
+    if (!settingsComputer || !parsedEdit || settingsBusy) return;
+    const { id } = settingsComputer;
+    const body = {
+      ...parsedEdit,
+      confirmReplacement: true as const,
+      restart: true as const,
+      ...(keptChanged && keptDraft ? { keptPaths: keptDraft } : {}),
+      ...(updateImage ? { image: 'current' as const } : {}),
+    };
+    setLocalRestart(id, { step: 'stopping', update: updateImage, at: Date.now(), message: null });
+    onBack();
+    const fail = (message: string) =>
+      setLocalRestart(id, { step: 'failed', update: updateImage, at: Date.now(), message });
+    try {
+      const { data, error } = await api.POST('/api/computers/{id}/settings/replacement', {
+        params: { path: { id } },
+        body,
+      });
+      if (!data || error) fail(error?.message ?? 'The computer could not be restarted.');
+      else {
+        // A list asked for before the restart began must not put the old state back.
+        await client.cancelQueries({ queryKey: ['computers'] });
+        client.setQueryData<ComputerList>(['computers'], previous => ({
+          ...previous,
+          computers: (previous?.computers ?? []).map(item => (item.id === id ? data : item)),
+        }));
+        setLocalRestart(id, null);
+      }
+    } catch {
+      fail('No answer from the server, so it is not known whether the restart began. Check the computer in a minute.');
+    }
+    refresh();
+  };
+  const applySettings = async () => {
     if (!settingsComputer || !parsedEdit || settingsBusy) return;
     setSettingsBusy(true);
     setSettingsError('');
@@ -283,30 +332,19 @@ export function ComputersPanel({
               confirmReplacement: true,
               ...(keptChanged && keptDraft ? { keptPaths: keptDraft } : {}),
               ...(updateImage ? { image: 'current' as const } : {}),
-              ...(restart ? { restart: true as const } : {}),
             },
           })
         : await api.PATCH('/api/computers/{id}/settings', {
             params: { path: { id: settingsComputer.id } },
             body: parsedEdit,
           });
-      if (!result.data || result.error)
-        throw new Error(
-          result.error?.message ??
-            (restart
-              ? 'No answer from the server. The restart may still be finishing: check the computer’s card in a minute.'
-              : 'Could not update computer settings.'),
-        );
+      if (!result.data || result.error) throw new Error(result.error?.message ?? 'Could not update computer settings.');
       client.setQueryData<ComputerList>(['computers'], previous => ({
         computers: (previous?.computers ?? []).map(item => (item.id === settingsComputer.id ? result.data! : item)),
       }));
       onBack();
       refresh();
     } catch (error) {
-      if (restart) {
-        refresh();
-        throw error;
-      }
       setSettingsError(error instanceof Error ? error.message : 'Could not update computer settings.');
     } finally {
       setSettingsBusy(false);
@@ -316,7 +354,7 @@ export function ComputersPanel({
     if (!settingsComputer || !parsedEdit || settingsBusy) return;
     if (rebuild && settingsComputer.state === 'running') return setRestartOpen(true);
     if (rebuild && (settingsComputer.state !== 'exited' || !replaceConfirmed)) return;
-    await applySettings(false);
+    await applySettings();
   };
   const submitDelete = async () => {
     if (!selected || deleteBusy || confirmation !== selected.name) return;
@@ -596,6 +634,11 @@ export function ComputersPanel({
                         computer={computer}
                         canManage={Boolean(query.data?.controllerConnected)}
                         onOpen={target => onOpen(target.id)}
+                        onDismissFailure={() => {
+                          setLocalRestart(computer.id, null);
+                          if (computer.restart)
+                            setDismissed(keys => [...keys, `${computer.id}:${computer.restart!.at}`]);
+                        }}
                         recording={(recordings.data ?? [])
                           .filter(item => item.computerId === computer.id)
                           .map(item => item.agent.name)}
@@ -629,6 +672,11 @@ export function ComputersPanel({
               >
                 {menuTarget ? (
                   <>
+                    {menuTarget.state === 'restarting' && menuTarget.restart && (
+                      <p role="status" className="max-w-56 px-3 py-2 text-xs text-muted-foreground">
+                        {stepLabel(menuTarget.restart)} Its actions are back when it finishes.
+                      </p>
+                    )}
                     <ContextMenu.Item
                       disabled={!menuTarget || menuTarget.state !== 'running' || !query.data?.controllerConnected}
                       onSelect={() => {
@@ -721,7 +769,7 @@ export function ComputersPanel({
                       Danger zone
                     </div>
                     <ContextMenu.Item
-                      disabled={!menuTarget || !query.data?.controllerConnected}
+                      disabled={!menuTarget || menuTarget.state === 'restarting' || !query.data?.controllerConnected}
                       onSelect={() => {
                         setConfirmation('');
                         setDeleteError('');
@@ -855,6 +903,7 @@ export function ComputersPanel({
                   disabled={
                     settingsBusy ||
                     !parsedEdit ||
+                    shownSettings.state === 'restarting' ||
                     (rebuild && !restartable && (shownSettings.state !== 'exited' || !replaceConfirmed)) ||
                     !query.data?.controllerConnected
                   }
@@ -1002,7 +1051,8 @@ export function ComputersPanel({
         title={updateImage ? 'Restart and update computer?' : 'Restart computer to apply?'}
         confirmLabel={restartLabel}
         busyLabel="Restarting…"
-        onConfirm={() => applySettings(true)}
+        // Not awaited: the restart goes on in the background.
+        onConfirm={async () => void restartComputer()}
         description={
           <div className="space-y-2">
             <p>
@@ -1011,8 +1061,8 @@ export function ComputersPanel({
               lost.
             </p>
             <p>
-              The computer is rebuilt and starts again by itself, but services you started by hand do not. Its kept
-              files stay, apt packages are reinstalled, and other system changes are reset.
+              The computer is rebuilt and starts again by itself (its card shows the progress), but services you started
+              by hand do not. Its kept files stay, apt packages are reinstalled, and other system changes are reset.
             </p>
             {(() => {
               const holder = holders.data?.find(item => item.computerId === shownSettings?.id);

@@ -1,3 +1,4 @@
+import { stateWord } from '@/lib/computer-restart';
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { EdgeHandle } from '@/components/ui/edge-handle';
@@ -115,7 +116,7 @@ export function ComputerSwitcher({ currentId, onOpen }: { currentId: string; onO
                           aria-hidden="true"
                           className={`size-1.5 rounded-full ${running ? 'bg-teal-400' : 'bg-muted-foreground/60'}`}
                         />
-                        <span className="text-[11px] text-muted-foreground">{running ? 'Running' : 'Stopped'}</span>
+                        <span className="text-[11px] text-muted-foreground">{stateWord(computer.state)}</span>
                       </span>
                     </button>
                   </li>
