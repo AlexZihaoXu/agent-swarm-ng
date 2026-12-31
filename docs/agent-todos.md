@@ -26,8 +26,10 @@ Each check appears in Activity (`Todo check`, its fork's trace, then `Todo check
 What an agent has going sits on its message box, a bit narrower than it, as lines that unfold upwards (`composer-strips.tsx`, after home-inference-cluster-v1), so it is where you look while you wait and takes no room from the conversation when there is nothing:
 
 - **Todos:** a ring for how much is done, "2 of 4", and the item in progress, or else "Waiting for: …" in amber. Unfolded, the items, each waiting one with its own reason. It updates live. When everything is done it says so for a moment and goes; opened, it stays until it is closed.
-- **In the background:** what goes on besides the turn: helpers at work, commands and conditions it watches, terminals it listens to, recordings, and one-time timers with the time left. One thing shows by itself, several as a count. Repeating reminders are left out, as they are always there (Agent settings → Timers).
+- **Running:** work that goes on besides the turn: helpers, commands it follows, and recordings. One thing shows by itself, several as a count.
+
+What it only **waits for** is in the conversation header instead, as an icon and a count for each kind (`waiting-work.tsx`): one-time timers, conditions it watches for, and terminals it listens to. A click opens the whole list with the time left or gone by. On a phone the counts are in the ⋯ menu. Repeating reminders are left out, as they are always there (Agent settings → Timers).
 
 Helpers come live from the agent's activity. The rest is `GET /api/agents/:id/background` (`background-routes.ts`), read every 5 seconds and whenever a timer changes or a turn begins or ends.
 
-**Legacy** keeps its todo list as a strip under the conversation header, with counts per status, and has the background line on the message box.
+**Legacy** keeps its todo list as a strip under the conversation header, with counts per status, and has the running line on the message box.

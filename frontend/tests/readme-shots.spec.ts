@@ -857,6 +857,22 @@ async function mockAll(page: Page) {
                 startedAt: Date.now() - 4 * 60_000,
                 dueAt: null,
               },
+              {
+                id: 'timer',
+                kind: 'timer',
+                text: 'Check that the nightly build stayed fast',
+                computer: null,
+                startedAt: Date.now() - 60 * 60_000,
+                dueAt: Date.now() + 10 * 3_600_000,
+              },
+              {
+                id: 'until',
+                kind: 'watch',
+                text: 'The release page shows the new version',
+                computer: 'Workbench',
+                startedAt: Date.now() - 20 * 60_000,
+                dueAt: null,
+              },
             ]
           : [],
       },

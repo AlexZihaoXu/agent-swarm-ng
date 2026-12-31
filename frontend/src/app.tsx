@@ -98,6 +98,7 @@ const Dashboard = lazy(() => import('@/components/dashboard').then(module => ({ 
 import { AlertBanner } from '@/components/alert-banner';
 import { AgentTodos } from '@/components/agent-todos';
 import { ComposerStrips } from '@/components/composer-strips';
+import { WaitingWork } from '@/components/waiting-work';
 import { useTabEntrance } from '@/lib/tab-entrance';
 const ComputersPanel = lazy(() => loadComputers().then(module => ({ default: module.ComputersPanel })));
 const loadTickets = () => import('@/components/tickets-panel');
@@ -390,6 +391,8 @@ export function App() {
   const searchOpener = useRef<HTMLElement | null>(null);
   // Chat files, opened by its own header button or (phones) the More menu.
   const [filesOpen, setFilesOpen] = useState(false);
+  // The phone's ⋯ button, while what the agent waits for is open under it.
+  const [waitingOpener, setWaitingOpener] = useState<HTMLElement | null>(null);
   const filesOpener = useRef<HTMLElement | null>(null);
   const openSearch = (opener?: HTMLElement | null) => {
     searchOpener.current = opener ?? (document.activeElement as HTMLElement | null);
@@ -1160,6 +1163,15 @@ export function App() {
                   )}
                   {isPhone && <AgentExchangeIcon />}
                   <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+                    {agent.real && (
+                      <WaitingWork
+                        key={`${agent.id}:waiting`}
+                        agentId={agent.id}
+                        working={Boolean(busy[agent.channelId])}
+                        opener={waitingOpener}
+                        onClose={() => setWaitingOpener(null)}
+                      />
+                    )}
                     <div className="flex items-center gap-2">
                       <label
                         htmlFor="agent-dm-conversation"
@@ -1283,6 +1295,9 @@ export function App() {
                           filesOpener.current = opener;
                           setFilesOpen(true);
                         }}
+                        agentId={agent.id}
+                        working={Boolean(busy[agent.channelId])}
+                        onWaiting={setWaitingOpener}
                         className="border-0 md:hidden"
                       />
                     )}

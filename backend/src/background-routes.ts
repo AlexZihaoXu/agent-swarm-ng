@@ -72,7 +72,7 @@ export async function backgroundOf(agentId: string, sources: BackgroundSources):
   ].sort((a, b) => a.startedAt - b.startedAt);
 }
 
-/** The line above the message box (docs/agent-todos.md#in-the-chat): read only, asked for while a chat is open. */
+/** The line above the message box and the counts in the header (docs/agent-todos.md#in-the-chat): read only, asked for while a chat is open. */
 export function registerBackgroundRoutes(app: FastifyInstance, database: PlatformStore, sources: BackgroundSources) {
   app.get<{ Params: { id: string } }>(
     '/api/agents/:id/background',

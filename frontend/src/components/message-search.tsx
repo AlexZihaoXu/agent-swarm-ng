@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useWaiting } from '@/components/background-work';
+import { WaitingCounts, waitingName } from '@/components/waiting-work';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Command } from 'cmdk';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -75,20 +77,28 @@ export function MessageSearchButton({
 
 /**
  * Phones' one header control for a conversation (below 768px, where Search and Files would crowd the title): a ⋯
- * menu, in the app's dropdown style, with Search messages and Chat files. The chosen action runs once the menu has
+ * menu, in the app's dropdown style, with Search messages, Chat files and what the agent waits for, if anything. The chosen action runs once the menu has
  * closed, with this button as its opener, so focus comes back here.
  */
 export function ConversationMoreMenu({
   conversation,
   onSearch,
   onFiles,
+  agentId,
+  working = false,
+  onWaiting,
   className,
 }: {
   conversation: string;
   onSearch: (opener: HTMLElement) => void;
   onFiles: (opener: HTMLElement) => void;
+  /** An agent's chat: whose timers and watches to offer. */
+  agentId?: string;
+  working?: boolean;
+  onWaiting?: (opener: HTMLElement) => void;
   className?: string;
 }) {
+  const waiting = useWaiting(agentId, working);
   const trigger = useRef<HTMLButtonElement>(null);
   const chosen = useRef<((opener: HTMLElement) => void) | null>(null);
   const item =
@@ -134,6 +144,18 @@ export function ConversationMoreMenu({
             <FolderIcon className="size-4 text-muted-foreground" />
             Chat files
           </DropdownMenu.Item>
+          {waiting.length > 0 && onWaiting && (
+            <DropdownMenu.Item
+              className={item}
+              aria-label={waitingName(waiting)}
+              onSelect={() => (chosen.current = onWaiting)}
+            >
+              Waiting for
+              <span className="ml-auto text-muted-foreground">
+                <WaitingCounts items={waiting} />
+              </span>
+            </DropdownMenu.Item>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
