@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppearance } from '@/lib/appearance';
 import { useAppSidebar } from '@/lib/app-sidebar';
@@ -803,8 +803,45 @@ export function App() {
       </main>
     );
 
-  // Drawn in the sidebar where there is one; the same list beside the conversation otherwise.
-  const inSidebar = (list: ReactElement) => (beside ? sidebarSlot && createPortal(list, sidebarSlot) : list);
+  // The chats: in the sidebar on every page, so any agent and its live state is one click away; in Legacy and on phones
+  // beside the conversation, in Chat only.
+  const open = (path: string, options?: { state?: unknown }) => leave(() => void navigate(path, options));
+  const chatList = (
+    <ChatPanel
+      route={route}
+      onRenamed={applyAgent}
+      onNavigate={open}
+      agents={agents}
+      conversations={conversations}
+      busy={busy}
+      compactions={compactions}
+      typingIn={typingIn}
+      selectedAgent={activeTab === 'chat' ? agent.id : ''}
+      selectedGroup={selectedGroup}
+      mobile={mobileConversation}
+      agentsLoading={agentsLoading}
+      agentsFailed={agentsFailed}
+      agentsCursor={agentsCursor}
+      loadAgents={loadAgents}
+      onPrefetchAgent={item => void loadHistory(item)}
+      onAgent={(id, real) => {
+        if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
+        open(chatAgentPath(id));
+      }}
+      onImported={real => {
+        addAgent(real, false);
+        open(agentPath(real.id));
+      }}
+      onAgentSettings={(id, real) => {
+        if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
+        open(agentPath(id));
+      }}
+      onGroup={group => {
+        open(chatGroupPath(group.id));
+        setActivityOpen(false);
+      }}
+    />
+  );
 
   return (
     <main className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
@@ -918,7 +955,10 @@ export function App() {
             </Tabs.List>
             {beside && (
               <>
-                {/* The page's own list (the chats), under the navigation. */}
+                {/* The chats, under the navigation. */}
+                <p className={cn('px-4 pb-1 pt-2 text-xs text-muted-foreground', sidebar.collapsed && 'invisible')}>
+                  Chats
+                </p>
                 <div
                   ref={setSidebarSlot}
                   className={cn('flex min-h-0 flex-1 flex-col', sidebar.collapsed && 'invisible')}
@@ -964,42 +1004,7 @@ export function App() {
           {/* Under the phone's top bar (which keeps the notch clear); when that bar is hidden, it clears the notch itself. */}
           <AlertBanner onNavigate={navigate} insetTop={computerViewerOpen || narrowDetail} />
           <Tabs.Content value="chat" className="tab-enter min-h-0 flex-1 outline-none data-[state=active]:flex">
-            {inSidebar(
-              <ChatPanel
-                route={route}
-                onRenamed={applyAgent}
-                onNavigate={navigate}
-                agents={agents}
-                conversations={conversations}
-                busy={busy}
-                compactions={compactions}
-                typingIn={typingIn}
-                selectedAgent={agent.id}
-                selectedGroup={selectedGroup}
-                mobile={mobileConversation}
-                agentsLoading={agentsLoading}
-                agentsFailed={agentsFailed}
-                agentsCursor={agentsCursor}
-                loadAgents={loadAgents}
-                onPrefetchAgent={item => void loadHistory(item)}
-                onAgent={(id, real) => {
-                  if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
-                  navigate(chatAgentPath(id));
-                }}
-                onImported={real => {
-                  addAgent(real, false);
-                  navigate(agentPath(real.id));
-                }}
-                onAgentSettings={(id, real) => {
-                  if (real && !agents.some(agent => agent.id === id)) addAgent(real, false);
-                  navigate(agentPath(id));
-                }}
-                onGroup={group => {
-                  navigate(chatGroupPath(group.id));
-                  setActivityOpen(false);
-                }}
-              />,
-            )}
+            {!beside && chatList}
 
             {selectedGroup ? (
               <GroupConversation
@@ -1554,6 +1559,7 @@ export function App() {
             </Suspense>
           </Tabs.Content>
         </div>
+        {beside && sidebarSlot && createPortal(chatList, sidebarSlot)}
       </Tabs.Root>
 
       {/* New messages elsewhere: a toast at the top that opens them (docs/notifications.md#toasts). */}

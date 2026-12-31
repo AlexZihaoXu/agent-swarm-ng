@@ -3,9 +3,9 @@
 **Settings → Appearance** chooses how the dashboard looks. The choice is kept in this browser (`localStorage`, key `appearance`), so a phone and a computer can differ, and applies at once in every open tab.
 
 - **Theme:** **Default** (warm), **Neutral** (plain grays), **Black** (true black in the dark), or **Legacy**, the look before the redesign.
-- **Color mode:** **System** (the default: follows the device), Light or Dark.
+- **Color mode:** **Dark** (the default), Light, or System (follows the device). Also in the account menu at the foot of the sidebar.
 - **Accent:** the theme's own, a ready-made colour, or any other. It colours the main buttons, links, switches, your own chat bubbles and focus rings; text on it and links in it are adjusted until they are readable.
-- **Reset appearance** goes back to System and Default.
+- **Reset appearance** goes back to Dark and Default.
 
 Legacy is always dark, has its own colours, and keeps the header across the top.
 
@@ -13,7 +13,7 @@ The design system comes from [home-inference-cluster-v1](https://github.com/Alex
 
 ## Layout
 
-On wide screens a sidebar holds the organization switcher, the main tabs, the open page's own list (the chats) and, at the foot, who is signed in (a menu with Settings and signing out) and the Settings gear. Its right edge resizes it; the button at its top left folds it down to icons. Both are remembered per browser. Phones have a slim top bar and a floating bar of tabs at the bottom in every theme.
+On wide screens a sidebar holds the organization switcher, the main tabs, the chats (on every page, so any agent and its live state is one click away) and, at the foot, who is signed in (a menu with light or dark, Settings and signing out) and the Settings gear. Its right edge resizes it; the button at its top left folds it down to icons. Both are remembered per browser. Phones have a slim top bar and a floating bar of tabs at the bottom in every theme.
 
 ## How it works
 

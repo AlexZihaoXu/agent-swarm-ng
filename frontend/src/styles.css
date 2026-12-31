@@ -46,7 +46,7 @@
   --live: #0f766e;
   --field: var(--card);
   /* Your own chat bubbles: the accent, quiet enough to read on. */
-  --bubble-own: color-mix(in srgb, var(--primary) 20%, var(--background));
+  --bubble-own: color-mix(in srgb, var(--primary) 28%, var(--background));
   --bubble-own-foreground: var(--foreground);
   --bubble-agent: var(--bubble);
   --control-radius: 9999px;

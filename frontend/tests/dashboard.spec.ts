@@ -4,7 +4,7 @@ import { defaultAvatar } from '../src/lib/agent-avatar';
 test('agents live in Chat: its list opens their settings as a modal; Chat owns messages', async ({ page }) => {
   await page.goto('/');
   // The page behind the panes is the bars' colour (iOS shows it behind the status bar); the panes paint their own.
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(21, 21, 21)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(25, 25, 25)');
   await expect(page.getByRole('tablist', { name: 'Main navigation' }).getByRole('tab')).toHaveText([
     'Dashboard',
     'Chat',
@@ -27,7 +27,7 @@ test('agents live in Chat: its list opens their settings as a modal; Chat owns m
 test('chat list context menu opens the creation form', async ({ page }) => {
   await page.goto('/');
   const list = page.getByRole('complementary', { name: 'Chats', exact: true });
-  await list.click({ button: 'right', position: { x: 50, y: 500 } });
+  await list.click({ button: 'right', position: { x: 50, y: 380 } });
   const create = page.getByRole('menuitem', { name: 'Create new agent' });
   await expect(create).toBeVisible();
   await expect(create).toHaveCSS('cursor', 'pointer');
@@ -237,7 +237,7 @@ test('IME confirmation does not send a message', async ({ page }) => {
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`new messages scroll to the bottom with motion preference: ${reducedMotion}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion });
-    await page.setViewportSize({ width: 1100, height: 360 });
+    await page.setViewportSize({ width: 1100, height: 240 });
     await page.goto('/chat/agents/avery');
     const viewport = page.getByRole('region', { name: 'Chat history', exact: true });
     await viewport.evaluate(element => {
@@ -297,7 +297,44 @@ test('chat scrollbar appears during scrolling and fades away when idle', async (
   await expect(thumb).not.toBeVisible();
 });
 
-test('navigation is centered with a moving indicator and pointer cursors', async ({ page }) => {
+test('the sidebar holds the tabs, the chats on every page and the account; it folds and remembers it', async ({
+  page,
+}) => {
+  await page.goto('/dashboard');
+  const tabs = page.getByRole('tablist', { name: 'Main navigation' });
+  const indicator = page.getByTestId('tab-indicator');
+  const list = page.getByRole('complementary', { name: 'Chats', exact: true });
+  const dashboard = (await tabs.getByRole('tab', { name: 'Dashboard' }).boundingBox())!;
+  await expect.poll(async () => (await indicator.boundingBox())!.y).toBeCloseTo(dashboard.y, 0);
+  // The chats are one click away from any page; none is marked open outside Chat.
+  const morgan = list.getByRole('button', { name: 'Open conversation with Morgan' });
+  await expect(morgan).toBeVisible();
+  await expect(list.locator('[aria-current="true"]')).toHaveCount(0);
+  await morgan.click();
+  await expect(page.getByLabel('Message Morgan')).toBeVisible();
+  await expect(morgan).toHaveAttribute('aria-current', 'true');
+  const chat = (await tabs.getByRole('tab', { name: 'Chat', exact: true }).boundingBox())!;
+  await expect.poll(async () => (await indicator.boundingBox())!.y).toBeCloseTo(chat.y, 0);
+  // Folded, the icons stay; it is still folded after a reload.
+  await page.getByRole('button', { name: 'Close sidebar' }).click();
+  await expect(list).not.toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Open sidebar' })).toBeVisible();
+  await expect(list).not.toBeVisible();
+  await tabs.getByRole('tab', { name: 'Computers' }).click();
+  await expect(page).toHaveURL(/\/computers$/);
+  await page.getByRole('button', { name: 'Open sidebar' }).click();
+  await expect(list).toBeVisible();
+  // The account menu switches light and dark at once.
+  await page.getByRole('button', { name: 'Account: Admin' }).click();
+  await page.getByRole('menuitemradio', { name: 'Light' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+});
+
+test('Legacy: navigation is centered with a moving indicator and pointer cursors', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('appearance', '{"preset":"legacy"}'));
   await page.goto('/');
   const indicator = page.getByTestId('tab-indicator');
   await expect(indicator).toBeVisible();
@@ -336,9 +373,8 @@ test('organization settings is reachable with keyboard-accessible tabs', async (
   await expect(page.getByRole('tab', { name: 'Organization' })).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(/\/organization$/);
   await expect(page.getByRole('heading', { name: 'What it holds' })).toBeVisible();
-  // The global settings gear follows the tabs in keyboard order.
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Settings' })).toBeFocused();
+  // The global settings gear is at the foot of the sidebar.
+  await page.getByRole('link', { name: 'Settings' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'API endpoints' })).toBeVisible();
   await page.getByRole('tab', { name: 'Chat', exact: true }).click();
