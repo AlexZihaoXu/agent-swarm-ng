@@ -4,7 +4,7 @@ import { defaultAvatar } from '../src/lib/agent-avatar';
 test('agents live in Chat: its list opens their settings as a modal; Chat owns messages', async ({ page }) => {
   await page.goto('/');
   // The page behind the panes is the bars' colour (iOS shows it behind the status bar); the panes paint their own.
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(21, 21, 21)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(249, 249, 247)');
   await expect(page.getByRole('tablist', { name: 'Main navigation' }).getByRole('tab')).toHaveText([
     'Dashboard',
     'Chat',
@@ -27,7 +27,7 @@ test('agents live in Chat: its list opens their settings as a modal; Chat owns m
 test('chat list context menu opens the creation form', async ({ page }) => {
   await page.goto('/');
   const list = page.getByRole('complementary', { name: 'Chats', exact: true });
-  await list.click({ button: 'right', position: { x: 50, y: 500 } });
+  await list.click({ button: 'right', position: { x: 50, y: 400 } });
   const create = page.getByRole('menuitem', { name: 'Create new agent' });
   await expect(create).toBeVisible();
   await expect(create).toHaveCSS('cursor', 'pointer');
@@ -279,7 +279,7 @@ test('scrollbar appears only when needed without changing chat width', async ({ 
 });
 
 test('chat scrollbar appears during scrolling and fades away when idle', async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 360 });
+  await page.setViewportSize({ width: 1100, height: 300 });
   await page.goto('/chat/agents/avery');
   const viewport = page.getByRole('region', { name: 'Chat history', exact: true });
   await expect(viewport).toBeVisible();
@@ -298,6 +298,8 @@ test('chat scrollbar appears during scrolling and fades away when idle', async (
 });
 
 test('navigation is centered with a moving indicator and pointer cursors', async ({ page }) => {
+  // Legacy: the tabs across the top, the gear after them.
+  await page.addInitScript(() => localStorage.setItem('appearance', JSON.stringify({ preset: 'legacy' })));
   await page.goto('/');
   const indicator = page.getByTestId('tab-indicator');
   await expect(indicator).toBeVisible();
@@ -327,6 +329,8 @@ test('navigation is centered with a moving indicator and pointer cursors', async
 });
 
 test('organization settings is reachable with keyboard-accessible tabs', async ({ page }) => {
+  // Legacy: the tabs across the top, the gear after them.
+  await page.addInitScript(() => localStorage.setItem('appearance', JSON.stringify({ preset: 'legacy' })));
   await page.goto('/');
   await expect(page).toHaveURL(/\/chat\/agents\/avery$/);
   await page.getByRole('tab', { name: 'Chat', exact: true }).focus();

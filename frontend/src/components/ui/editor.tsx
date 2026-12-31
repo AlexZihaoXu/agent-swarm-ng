@@ -47,7 +47,10 @@ export function EditorProvider({
             HTMLAttributes: { class: 'rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.85em]', spellcheck: 'false' },
           },
           codeBlock: {
-            HTMLAttributes: { class: 'rounded-md border border-border bg-background p-3 font-mono text-xs' },
+            HTMLAttributes: {
+              class:
+                'rounded-xl border border-border bg-code p-3 font-mono legacy:rounded-md legacy:bg-background text-xs',
+            },
           },
           horizontalRule: { HTMLAttributes: { class: 'my-4 border-t border-border' } },
         }),
@@ -155,7 +158,7 @@ const marks: Command[] = [
 ];
 
 const buttonClass =
-  'flex min-h-8 cursor-pointer items-center gap-2 px-2 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-muted';
+  'flex min-h-8 cursor-pointer items-center gap-2 px-2 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent';
 
 /** Kibo's bubble menu: a node selector ("Text", headings, lists…), then the format buttons, shown on a selection. */
 export function EditorBubbleMenu() {
@@ -190,13 +193,13 @@ export function EditorBubbleMenu() {
           <Popover.Content
             align="start"
             sideOffset={5}
-            className="z-[70] w-48 rounded-lg border border-border bg-popover p-1 ao-top shadow-lg"
+            className="z-[70] w-48 rounded-2xl border border-border bg-popover p-1.5 ao-top legacy:rounded-lg legacy:p-1 shadow-lg"
           >
             {nodes.map(node => (
               <button
                 key={node.name}
                 type="button"
-                className={cn(buttonClass, 'w-full rounded-md')}
+                className={cn(buttonClass, 'w-full rounded-lg legacy:rounded-md')}
                 onClick={() => {
                   node.run(editor);
                   setOpen(false);
@@ -243,7 +246,7 @@ export function EditorWordCount({ limit }: { limit?: number }) {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none absolute bottom-2 right-2 rounded-md border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground shadow"
+      className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground tabular-nums legacy:rounded-md legacy:border legacy:border-border legacy:bg-background legacy:px-2 legacy:shadow"
     >
       Words: {counts.words}
       {limit ? ` · ${characters.toLocaleString()}/${limit.toLocaleString()}` : ''}

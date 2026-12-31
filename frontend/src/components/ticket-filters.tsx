@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 const toggle = <T,>(list: T[], value: T) =>
   list.includes(value) ? list.filter(item => item !== value) : [...list, value];
 const chip =
-  'flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/50 aria-pressed:bg-muted aria-pressed:text-foreground sm:min-h-7';
+  'flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border px-3 text-xs font-medium text-muted-foreground legacy:rounded-md legacy:px-2.5 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-ring aria-pressed:bg-muted legacy:aria-pressed:border-foreground/50 aria-pressed:text-foreground sm:min-h-7';
 const SORTS: { value: TicketSort; label: string }[] = [
   { value: 'manual', label: 'Manual order' },
   { value: 'updated', label: 'Last updated' },
@@ -116,11 +116,11 @@ export function TicketToolbar({
               event.currentTarget.blur();
             }
           }}
-          className="ao-inset h-11 w-full rounded-lg border border-border bg-sidebar pl-8 pr-8 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-8 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          className="ao-inset h-11 w-full rounded-xl border border-input bg-field pl-8 pr-8 legacy:rounded-lg text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-9 sm:text-sm legacy:sm:h-8 [&::-webkit-search-cancel-button]:hidden"
         />
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1 font-mono text-[10px] text-muted-foreground sm:block"
+          className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1 legacy:font-mono text-[10px] text-muted-foreground sm:block"
         >
           /
         </kbd>
@@ -142,7 +142,7 @@ export function TicketToolbar({
             sideOffset={6}
             collisionPadding={16}
             aria-label="Filter tickets"
-            className="z-50 max-h-[min(32rem,calc(100dvh-8rem))] w-[calc(100vw-2rem)] origin-[var(--radix-popover-content-transform-origin)] space-y-4 overflow-y-auto rounded-lg border border-border bg-popover p-4 ao-top shadow-lg sm:w-96 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+            className="z-50 max-h-[min(32rem,calc(100dvh-8rem))] w-[calc(100vw-2rem)] origin-[var(--radix-popover-content-transform-origin)] space-y-4 overflow-y-auto rounded-2xl legacy:rounded-lg border border-border bg-popover p-4 ao-top shadow-lg sm:w-96 motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
           >
             <h4 className="text-sm font-semibold">Filter tickets</h4>
             <Facet label="Status">
@@ -288,7 +288,7 @@ export function ShortcutsHelp({ open, onOpenChange }: { open: boolean; onOpenCha
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
-          className={`fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-background ao-card p-5 shadow-xl ${dialogMotion}`}
+          className={`fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-dialog ao-card p-5 shadow-xl legacy:rounded-xl ${dialogMotion}`}
         >
           <Dialog.Title className="text-base font-semibold">Keyboard shortcuts</Dialog.Title>
           <Dialog.Description className="mt-1 text-xs text-muted-foreground">
@@ -299,7 +299,7 @@ export function ShortcutsHelp({ open, onOpenChange }: { open: boolean; onOpenCha
               <div key={key} className="flex items-center justify-between gap-4">
                 <dt className="text-muted-foreground">{what}</dt>
                 <dd>
-                  <kbd className="inline-flex min-w-7 justify-center rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-xs shadow-[inset_0_-1px_0] shadow-border">
+                  <kbd className="inline-flex min-w-7 justify-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs legacy:font-mono legacy:shadow-[inset_0_-1px_0] legacy:shadow-border">
                     {key}
                   </kbd>
                 </dd>

@@ -43,7 +43,9 @@ export function AssigneeAvatar({
       style={{ width: size, height: size }}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
-        assignee && assignee.kind === 'owner' ? 'bg-info/20 text-info' : 'bg-foreground/10 text-muted-foreground',
+        assignee && assignee.kind === 'owner'
+          ? 'bg-info/15 text-info legacy:bg-info/20 legacy:text-sky-200'
+          : 'bg-foreground/10 text-muted-foreground',
         className,
       )}
     >

@@ -38,8 +38,8 @@ import { cn } from '@/lib/utils';
 
 const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
 const field =
-  'ao-inset w-full resize-y rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
-const card = 'space-y-2 rounded-lg border border-border bg-card ao-card p-4';
+  'ao-inset w-full resize-y rounded-xl legacy:rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
+const card = 'space-y-2 rounded-card border border-border bg-card ao-card p-4';
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 type Patch = {
@@ -149,7 +149,7 @@ export function TicketDetailView({
                         className="flex min-h-9 min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-muted-foreground hover:text-foreground"
                         onClick={() => onNavigate(ticketPath(ticket.parent!.key))}
                       >
-                        <span className="font-mono">{ticket.parent.key}</span>
+                        <span className="tabular-nums legacy:font-mono">{ticket.parent.key}</span>
                         <span className="max-w-40 truncate max-sm:hidden">{ticket.parent.title}</span>
                       </button>
                       <span aria-hidden="true" className="text-muted-foreground">
@@ -157,7 +157,7 @@ export function TicketDetailView({
                       </span>
                     </>
                   )}
-                  <span aria-current="page" className="font-mono text-muted-foreground">
+                  <span aria-current="page" className="text-muted-foreground tabular-nums legacy:font-mono">
                     {ticket.key}
                   </span>
                 </nav>
@@ -166,13 +166,13 @@ export function TicketDetailView({
                 {ticket.archived && <ArchivedMark />}
                 {busyAgent && (
                   <span className="inline-flex items-center gap-1.5 text-xs text-live">
-                    <span aria-hidden="true" className="size-1.5 rounded-full bg-teal-300 motion-safe:animate-pulse" />
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-live motion-safe:animate-pulse" />
                     {agent.name} is working on this
                   </span>
                 )}
               </div>
               {ticket.archived && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-[view-in_200ms_ease-out]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-[view-in_200ms_ease-out]">
                   <span className="min-w-0 flex-1 basis-56">
                     Archived {when(ticket.archived.at)} by {ticket.archived.by}: hidden from the board and from agents’
                     lists. Changes keep it archived; Restore brings it back.
@@ -246,9 +246,9 @@ function CopyLink({ organizationId, ticketKey }: { organizationId: string; ticke
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="tool"
       size="sm"
-      className="ml-auto min-h-9 text-xs md:min-h-7"
+      className="ml-auto min-h-9 text-xs md:min-h-7 legacy:rounded-control legacy:text-foreground"
       onClick={async () => {
         clearTimeout(timer.current);
         try {
@@ -390,7 +390,7 @@ function SubIssues({
               className="h-1.5 w-20 overflow-hidden rounded-full bg-foreground/10"
             >
               <span
-                className="block h-full rounded-full bg-emerald-400 transition-[width] duration-300 motion-reduce:transition-none"
+                className="block h-full rounded-full bg-success transition-[width] duration-300 motion-reduce:transition-none"
                 style={{ width: `${(done / total) * 100}%` }}
               />
             </span>
@@ -409,7 +409,7 @@ function SubIssues({
         </Button>
       </div>
       {detail.children.length > 0 ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+        <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
           {detail.children.map(child => (
             <li key={child.number}>
               <button
@@ -418,7 +418,9 @@ function SubIssues({
                 className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 text-left text-sm transition-colors hover:bg-muted/60"
               >
                 <StateDot color={child.state.color} />
-                <span className="shrink-0 font-mono text-xs text-muted-foreground">{child.key}</span>
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums legacy:font-mono">
+                  {child.key}
+                </span>
                 <span
                   className={cn(
                     'min-w-0 flex-1 truncate',
@@ -477,7 +479,7 @@ function Relations({
               <span
                 className={cn(
                   'w-24 shrink-0 text-xs text-muted-foreground',
-                  group.key === 'blocked_by' && ticket.blocked && 'font-medium text-destructive',
+                  group.key === 'blocked_by' && ticket.blocked && 'font-medium text-destructive legacy:text-red-300',
                 )}
               >
                 {group.label}
@@ -487,7 +489,7 @@ function Relations({
                 .map(rel => (
                   <span
                     key={rel.number}
-                    className="flex items-center rounded-lg border border-border bg-card ao-raised"
+                    className="flex items-center rounded-control border border-border bg-card ao-raised legacy:rounded-lg"
                   >
                     <button
                       type="button"
@@ -495,7 +497,7 @@ function Relations({
                       onClick={() => onNavigate(ticketPath(rel.key))}
                     >
                       <StateDot color={rel.state.color} />
-                      <span className="font-mono text-xs text-muted-foreground">{rel.key}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums legacy:font-mono">{rel.key}</span>
                       <span className="truncate">{rel.title}</span>
                     </button>
                     <button
@@ -588,7 +590,10 @@ function Links({
       </h3>
       <ul className="flex flex-wrap gap-2">
         {links.map(link => (
-          <li key={link.id} className="flex min-w-0 items-center rounded-lg border border-border bg-card ao-raised">
+          <li
+            key={link.id}
+            className="flex min-w-0 items-center rounded-control border border-border bg-card ao-raised legacy:rounded-lg"
+          >
             {link.kind === 'computer' ? (
               <button type="button" className={item} onClick={() => onNavigate(computerPath(link.id))}>
                 <span className="text-xs text-muted-foreground">Computer</span>
@@ -678,7 +683,7 @@ function Comment({
   return (
     <div className="flex gap-3">
       <AssigneeAvatar assignee={author} agents={agents} size={28} />
-      <div className="group min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2">
+      <div className="group min-w-0 flex-1 rounded-card border border-border bg-card px-3 py-2">
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <span className="min-w-0 truncate">
             <span className="font-medium text-foreground">{event.author.name}</span> · {when(event.createdAt)}
@@ -813,7 +818,7 @@ function Activity({
                   aria-hidden="true"
                   className={cn(
                     'size-1.5 shrink-0 rounded-full',
-                    event.kind === 'woken' ? 'bg-teal-300' : 'bg-zinc-600',
+                    event.kind === 'woken' ? 'bg-live' : 'bg-muted-foreground/50 legacy:bg-zinc-600',
                   )}
                 />
                 <span className="[overflow-wrap:anywhere]">
@@ -923,7 +928,7 @@ function Properties({
         <span id={`${id}-assignee`} className="block text-xs font-medium text-muted-foreground">
           Assignee · assigning an agent wakes it
         </span>
-        <ul aria-labelledby={`${id}-assignee`} className="space-y-1">
+        <ul aria-labelledby={`${id}-assignee`} className="space-y-0.5 legacy:space-y-1">
           {options.map(option => (
             <li key={option.key}>
               <button
@@ -931,7 +936,7 @@ function Properties({
                 aria-pressed={current === option.key}
                 disabled={busy}
                 onClick={() => current !== option.key && onChange({ assignee: option.choice })}
-                className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md border border-transparent px-2 text-left text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed aria-pressed:border-foreground/40 aria-pressed:bg-muted"
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 md:min-h-9 legacy:min-h-10 rounded-lg border border-transparent px-2 text-left text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed aria-pressed:bg-accent aria-pressed:font-medium legacy:rounded-md legacy:aria-pressed:border-foreground/40 legacy:aria-pressed:font-normal"
               >
                 <AssigneeAvatar
                   assignee={
@@ -952,7 +957,7 @@ function Properties({
           ))}
         </ul>
       </div>
-      <div className="space-y-3 rounded-lg border border-border bg-card ao-card p-4 text-sm">
+      <div className="space-y-3 rounded-card border border-border bg-card ao-card p-4 text-sm">
         <div className="space-y-1.5">
           <label htmlFor={`${id}-priority`} className="block text-xs font-medium text-muted-foreground">
             Priority
@@ -968,7 +973,9 @@ function Properties({
         <div className="space-y-1.5">
           <label htmlFor={`${id}-due`} className="block text-xs font-medium text-muted-foreground">
             Due date
-            {due === 'overdue' && <span className="ml-1.5 font-semibold text-destructive">Overdue</span>}
+            {due === 'overdue' && (
+              <span className="ml-1.5 font-semibold text-destructive legacy:text-red-300">Overdue</span>
+            )}
             {due === 'today' && <span className="ml-1.5 font-semibold text-warning">Today</span>}
           </label>
           <div className="flex gap-2">
@@ -981,7 +988,7 @@ function Properties({
               className={cn(
                 settingsInput,
                 'cursor-text text-base sm:text-sm',
-                due === 'overdue' && 'border-destructive/50 text-destructive',
+                due === 'overdue' && 'border-destructive/50 text-destructive legacy:text-red-300',
               )}
             />
             {ticket.due && (

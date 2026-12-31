@@ -237,14 +237,18 @@ export function LiveChart({
               </mask>
               {series.map(item => (
                 <linearGradient key={item.key} id={`${id}-${item.key}`} x1="0" x2="0" y1="1" y2="0">
-                  <stop offset="5%" stopColor={item.color} stopOpacity={0.6} />
-                  <stop offset="95%" stopColor={item.color} stopOpacity={0.05} />
+                  <stop offset="5%" stopColor={item.color} className="[stop-opacity:0.18] legacy:[stop-opacity:0.6]" />
+                  <stop
+                    offset="95%"
+                    stopColor={item.color}
+                    className="[stop-opacity:0.18] legacy:[stop-opacity:0.05]"
+                  />
                 </linearGradient>
               ))}
             </defs>
             {shares.map((share, i) => (
               <g key={i} transform={`translate(0 ${bottom - share * plotHeight})`}>
-                <line x1={LEFT} x2={LEFT + plotWidth} className="stroke-border/50" />
+                <line x1={LEFT} x2={LEFT + plotWidth} className="stroke-border legacy:stroke-border/50" />
                 <text
                   ref={element => void (gridLabels.current[i] = element)}
                   x={LEFT - 8}
@@ -295,15 +299,18 @@ export function LiveChart({
         )}
         {pointer !== null && hovered !== null && (
           <div
-            className="pointer-events-none absolute top-1 z-10 grid min-w-[8rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 shadow-xl"
+            className="pointer-events-none absolute top-1 z-10 grid min-w-[8rem] gap-1.5 rounded-xl border border-border bg-popover px-3 py-2 shadow-lg legacy:rounded-lg legacy:border-border/50 legacy:bg-background legacy:px-2.5 legacy:py-1.5 legacy:shadow-xl"
             style={pointer > LEFT + plotWidth / 2 ? { right: size.width - pointer + 8 } : { left: pointer + 8 }}
           >
             <div className="font-medium">{timeLabel(times[hovered]!)}</div>
             {series.map(item => (
               <div key={item.key} className="flex items-center gap-2">
-                <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: item.color }} />
+                <span
+                  className="size-2.5 shrink-0 rounded-[3px] legacy:rounded-[2px]"
+                  style={{ background: item.color }}
+                />
                 <span className="flex-1 text-muted-foreground">{item.label}</span>
-                <span className="font-mono tabular-nums">
+                <span className="font-medium tabular-nums legacy:font-mono legacy:font-normal">
                   {item.values[hovered] != null ? format(item.values[hovered]!) : '—'}
                 </span>
               </div>
@@ -312,10 +319,10 @@ export function LiveChart({
         )}
       </div>
       {series.length > 1 && (
-        <div className="flex items-center justify-center gap-4 pt-3">
+        <div className="flex items-center justify-center gap-4 pt-3 text-muted-foreground legacy:text-foreground">
           {series.map(item => (
             <div key={item.key} className="flex items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-[2px]" style={{ background: item.color }} />
+              <span className="size-2 shrink-0 rounded-[3px] legacy:rounded-[2px]" style={{ background: item.color }} />
               {item.label}
             </div>
           ))}

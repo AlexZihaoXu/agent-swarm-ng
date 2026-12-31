@@ -160,9 +160,16 @@ export function TimeChart({
             indicator="dot"
             labelFormatter={label}
             formatter={(value, name) => (
-              <span className="flex w-full justify-between gap-3">
+              <span className="flex w-full items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 rounded-[3px] legacy:hidden"
+                  style={{ background: config[name as string]?.color }}
+                />
                 <span className="text-muted-foreground">{config[name as string]?.label ?? name}</span>
-                <span className="font-mono tabular-nums">{typeof value === 'number' ? format(value) : '—'}</span>
+                <span className="ml-auto pl-3 font-medium tabular-nums legacy:font-mono legacy:font-normal">
+                  {typeof value === 'number' ? format(value) : '—'}
+                </span>
               </span>
             )}
           />
@@ -193,8 +200,16 @@ export function TimeChart({
           <defs>
             {keys.map(item => (
               <linearGradient key={item.safe} id={`${id}-${item.safe}`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="5%" stopColor={`var(--color-${item.safe})`} stopOpacity={0.6} />
-                <stop offset="95%" stopColor={`var(--color-${item.safe})`} stopOpacity={0.05} />
+                <stop
+                  offset="5%"
+                  stopColor={`var(--color-${item.safe})`}
+                  className="[stop-opacity:0.18] legacy:[stop-opacity:0.6]"
+                />
+                <stop
+                  offset="95%"
+                  stopColor={`var(--color-${item.safe})`}
+                  className="[stop-opacity:0.18] legacy:[stop-opacity:0.05]"
+                />
               </linearGradient>
             ))}
           </defs>
@@ -224,11 +239,13 @@ function Panel({
   title,
   subtitle,
   scope,
+  scopeClassName,
   children,
   className,
 }: {
   title: string;
   subtitle?: ReactNode;
+  scopeClassName?: string;
   scope: 'system' | 'organization';
   children: ReactNode;
   className?: string;
@@ -241,7 +258,9 @@ function Panel({
         <h3 id={id} className="text-sm font-semibold">
           {title}
         </h3>
-        <span className="text-xs text-muted-foreground">{scope === 'system' ? 'System-wide' : scopeName}</span>
+        <span className={cn('text-xs text-muted-foreground', scopeClassName)}>
+          {scope === 'system' ? 'System-wide' : scopeName}
+        </span>
       </div>
       {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
       {children}
@@ -253,12 +272,17 @@ const Empty = ({ children }: { children: ReactNode }) => (
   <p className="flex h-24 items-center justify-center text-sm text-muted-foreground">{children}</p>
 );
 
+/** One of the period's large numbers, bare on the page (Legacy: a card each). On a phone the first has its own row. */
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className={cn(settingsCard, 'min-w-0')}>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate font-mono text-lg tabular-nums">{value}</p>
-      {hint && <p className="truncate text-xs text-muted-foreground">{hint}</p>}
+    <div className="ao-card min-w-0 max-sm:first:col-span-2 legacy:rounded-card legacy:border legacy:border-border legacy:bg-card legacy:p-4 legacy:max-sm:first:col-span-1">
+      <p className="text-[13px] text-muted-foreground legacy:text-xs">{label}</p>
+      <p className="mt-1 truncate text-3xl font-semibold tracking-tight tabular-nums legacy:font-mono legacy:text-lg legacy:font-normal legacy:tracking-normal">
+        {value}
+      </p>
+      {hint && (
+        <p className="mt-1 text-[13px] text-muted-foreground legacy:mt-0 legacy:truncate legacy:text-xs">{hint}</p>
+      )}
     </div>
   );
 }
@@ -306,13 +330,25 @@ export function Dashboard() {
         description={`${scopeName} · disks, CPU and memory are system-wide`}
         width="max-w-6xl"
         action={
-          <ChoiceChips label="Period" value={range} options={RANGES} onChange={setRange} className="max-md:hidden" />
+          <ChoiceChips
+            label="Period"
+            value={range}
+            options={RANGES}
+            onChange={setRange}
+            className="board-segments max-md:hidden"
+          />
         }
       />
       <ScrollArea label="Dashboard" className="min-h-0 flex-1">
         <div className="mx-auto w-full max-w-6xl space-y-4 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)] md:px-6 md:pb-8">
           {/* Phones: the period gets its own row instead of squeezing the title. */}
-          <ChoiceChips label="Period" value={range} options={RANGES} onChange={setRange} className="md:hidden" />
+          <ChoiceChips
+            label="Period"
+            value={range}
+            options={RANGES}
+            onChange={setRange}
+            className="board-segments md:hidden"
+          />
           {query.isError && (
             <p role="alert" className="text-sm text-destructive">
               {data ? 'Could not refresh: showing the last numbers loaded.' : 'Could not load the dashboard.'}
@@ -344,6 +380,9 @@ export function Dashboard() {
 
 type Live = operations['getDashboardLive']['responses'][200]['content']['application/json'];
 type LivePoint = Live['points'][number];
+
+/** The live charts' scope is in their section's heading (Legacy: on each card too). */
+const covered = 'hidden legacy:inline';
 
 /** Each storage area's green, in order (styles.css). */
 const STORAGE_COLORS = Array.from({ length: 5 }, (_, i) => `var(--usage-storage-${i + 1})`);
@@ -461,7 +500,13 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
         </span>
       </div>
       {/* Lost the stream: the last readings stay, dimmed, until it is back. */}
-      <div className={cn(settingsCard, 'flex flex-wrap gap-x-8 gap-y-4 transition-opacity', failed && 'opacity-50')}>
+      <div
+        className={cn(
+          settingsCard,
+          'now-row flex flex-wrap gap-x-8 gap-y-4 transition-opacity',
+          failed && 'opacity-50',
+        )}
+      >
         <UsageDial
           large
           label="CPU"
@@ -491,7 +536,7 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
             />
           );
         })}
-        <div className="min-w-0 leading-tight">
+        <div className="min-w-0 self-center leading-tight legacy:self-auto">
           <div className="text-sm font-semibold">Network</div>
           {netRx !== null ? (
             <>
@@ -508,8 +553,8 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
           <Empty>{failed ? 'Could not load live readings.' : 'Collecting the first readings…'}</Empty>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Panel title="CPU · last minute" scope="system">
+        <div className="live-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Panel title="CPU · last minute" scope="system" scopeClassName={covered}>
             <LiveChart
               area
               label="CPU, last minute"
@@ -521,7 +566,7 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
               clock={clock}
             />
           </Panel>
-          <Panel title="Memory · last minute" scope="system">
+          <Panel title="Memory · last minute" scope="system" scopeClassName={covered}>
             <LiveChart
               area
               label="Memory, last minute"
@@ -533,7 +578,7 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
               clock={clock}
             />
           </Panel>
-          <Panel title="Network · last minute" scope="system">
+          <Panel title="Network · last minute" scope="system" scopeClassName={covered}>
             <LiveChart
               label="Network, last minute"
               times={times}
@@ -547,7 +592,7 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
             />
           </Panel>
           {(live?.devices ?? []).map(({ device, label }) => (
-            <Panel key={device} title={`Disk I/O · ${label}`} scope="system">
+            <Panel key={device} title={`Disk I/O · ${label}`} scope="system" scopeClassName={covered}>
               <LiveChart
                 label={`Disk I/O of ${label}, last minute`}
                 times={times}
@@ -590,7 +635,7 @@ function DashboardBody({ data }: { data: Data }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 py-4 sm:grid-cols-3 legacy:gap-3 legacy:py-0">
         <Stat
           label="Spend in period"
           value={priced.length ? dollars(spend) : '—'}
@@ -608,7 +653,7 @@ function DashboardBody({ data }: { data: Data }) {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="chart-pairs grid gap-4 lg:grid-cols-2">
         <Panel title="Host CPU" scope="system">
           {data.system.cpuPercent.some(value => value !== null) ? (
             <TimeChart
@@ -639,7 +684,7 @@ function DashboardBody({ data }: { data: Data }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="chart-pairs grid gap-4 lg:grid-cols-2">
         <Panel
           title="Host network"
           scope="system"
@@ -663,7 +708,7 @@ function DashboardBody({ data }: { data: Data }) {
       </div>
 
       {data.diskIo.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="chart-pairs grid gap-4 lg:grid-cols-2">
           {data.diskIo.map(disk => (
             <Panel
               key={disk.device}
@@ -685,7 +730,7 @@ function DashboardBody({ data }: { data: Data }) {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="chart-pairs grid gap-4 lg:grid-cols-2">
         {data.disks.length ? (
           data.disks.map((disk, i) => (
             <Panel
@@ -709,7 +754,7 @@ function DashboardBody({ data }: { data: Data }) {
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="chart-pairs grid gap-4 lg:grid-cols-2">
         <Panel title="Computer CPU" scope="organization">
           {data.computers.length ? (
             <TimeChart
@@ -745,7 +790,7 @@ function DashboardBody({ data }: { data: Data }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="chart-pairs grid gap-4 lg:grid-cols-2">
         <Panel
           title="Agent active hours"
           scope="organization"
@@ -825,7 +870,9 @@ function DashboardBody({ data }: { data: Data }) {
                   <li key={provider.provider}>
                     {provider.label}:{' '}
                     {provider.priced ? (
-                      <span className="font-mono text-foreground">{dollars(provider.total)}</span>
+                      <span className="font-medium tabular-nums text-foreground legacy:font-mono legacy:font-normal">
+                        {dollars(provider.total)}
+                      </span>
                     ) : (
                       <span className="text-foreground">not priced (custom endpoint)</span>
                     )}
@@ -848,7 +895,7 @@ function DashboardBody({ data }: { data: Data }) {
           <span className="text-xs text-muted-foreground">By type, stacked (reasoning is part of output)</span>
         </div>
         {tokenAgents.length ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="chart-pairs grid gap-4 lg:grid-cols-2">
             {tokenAgents.map(agent => (
               <Panel
                 key={agent.id}

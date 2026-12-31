@@ -85,7 +85,7 @@ function useReducedMotion() {
 export function Working() {
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-live">
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-teal-300 motion-safe:animate-pulse" />
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-live motion-safe:animate-pulse" />
       working
     </span>
   );
@@ -94,7 +94,10 @@ export const isWorking = (ticket: TicketSummary, working: Set<string>) =>
   ticket.state.category === 'started' && ticket.assignee?.kind === 'agent' && working.has(ticket.assignee.id);
 export function Labels({ labels }: { labels: string[] }) {
   return labels.map(label => (
-    <span key={label} className="rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+    <span
+      key={label}
+      className="rounded-full border border-border px-2 py-px text-[11px] text-muted-foreground legacy:rounded-md legacy:px-1.5 legacy:py-0.5"
+    >
       {label}
     </span>
   ));
@@ -113,7 +116,7 @@ export function BoardMarks({ ticket, today }: { ticket: TicketSummary; today: st
       {ticket.blocked && (
         <span
           title="An open ticket blocks it"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-1.5 text-[11px] font-medium text-destructive legacy:rounded-md legacy:border-destructive/40 legacy:text-red-300"
         >
           <svg
             aria-hidden="true"
@@ -159,7 +162,7 @@ export function BoardMarks({ ticket, today }: { ticket: TicketSummary; today: st
           className={cn(
             'inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground',
             due === 'today' && 'text-warning',
-            due === 'overdue' && 'font-medium text-destructive',
+            due === 'overdue' && 'font-medium text-destructive legacy:text-red-300',
           )}
         >
           <span className="sr-only">{due === 'overdue' ? 'Overdue, was due' : 'Due'} </span>
@@ -175,7 +178,7 @@ export function ArchivedMark() {
   return (
     <span
       title="Archived: hidden from the board unless Show archived is on"
-      className="inline-flex shrink-0 items-center rounded-md border border-border bg-muted px-1.5 text-[11px] font-medium text-muted-foreground"
+      className="inline-flex shrink-0 items-center rounded-full border border-border bg-muted px-2 legacy:rounded-md legacy:px-1.5 text-[11px] font-medium text-muted-foreground"
     >
       Archived
     </span>
@@ -183,7 +186,7 @@ export function ArchivedMark() {
 }
 
 const cardClass =
-  'flex w-full cursor-pointer touch-manipulation select-none flex-col gap-2 rounded-md border border-white/10 bg-muted p-3 text-left ao-raised outline-none transition-colors [-webkit-touch-callout:none] hover:border-foreground/25 hover:bg-[#383838] focus-visible:ring-2 focus-visible:ring-ring';
+  'relative flex w-full cursor-pointer touch-manipulation select-none flex-col gap-2 rounded-xl border border-border bg-card p-3 text-left ao-raised outline-none transition-colors [-webkit-touch-callout:none] hover:border-foreground/25 legacy:rounded-md legacy:border-white/10 legacy:bg-muted legacy:hover:border-foreground/25 legacy:hover:bg-[#383838] focus-visible:ring-2 focus-visible:ring-ring';
 
 function CardBody({
   ticket,
@@ -196,17 +199,25 @@ function CardBody({
   working: Set<string>;
   today: string;
 }) {
+  // Without marks to show, the last row holds the assignee alone, which sits in the card's corner (Legacy: in the row).
+  const bare =
+    !ticket.labels.length &&
+    !ticket.links.length &&
+    !ticket.archived &&
+    !ticket.blocked &&
+    !ticket.due &&
+    !ticket.subIssues.total;
   return (
     <>
-      <span className="flex items-center gap-2 text-xs">
-        <span className="font-mono text-muted-foreground">{ticket.key}</span>
+      <span className="flex items-center gap-2 pr-6 text-xs legacy:pr-0">
+        <span className="text-muted-foreground tabular-nums legacy:font-mono">{ticket.key}</span>
         {ticket.priority !== 'none' && (
           <span className={priorityOf(ticket.priority).tone}>{priorityOf(ticket.priority).label}</span>
         )}
         {isWorking(ticket, working) && <Working />}
       </span>
       <span className="text-sm leading-snug [overflow-wrap:anywhere]">{ticket.title}</span>
-      <span className="flex flex-wrap items-center gap-1.5">
+      <span className={cn('flex flex-wrap items-center gap-1.5', bare && '-mt-2 legacy:mt-0')}>
         <Labels labels={ticket.labels} />
         <span className="ml-auto flex flex-wrap items-center justify-end gap-2 text-[11px] text-muted-foreground">
           <BoardMarks ticket={ticket} today={today} />
@@ -215,7 +226,11 @@ function CardBody({
               {ticket.links.length} link{ticket.links.length === 1 ? '' : 's'}
             </span>
           )}
-          <AssigneeAvatar assignee={ticket.assignee} agents={agents} />
+          <AssigneeAvatar
+            assignee={ticket.assignee}
+            agents={agents}
+            className="absolute right-2.5 top-2.5 legacy:static"
+          />
           <span className="sr-only">{ticket.assignee ? `Assigned to ${ticket.assignee.name}` : 'Unassigned'}</span>
         </span>
       </span>
@@ -258,7 +273,8 @@ function SortableCard({
           className={cn(
             cardClass,
             // The spot it will land in: a dashed outline of the card, its text faded.
-            isDragging && 'border-dashed border-primary/60 bg-primary/5 shadow-none [&>*]:opacity-30',
+            isDragging &&
+              'border-dashed border-primary/60 bg-primary/5 shadow-none legacy:border-primary/60 legacy:bg-primary/5 [&>*]:opacity-30',
             commands.leaving.has(ticket.number) && 'ticket-leaving',
           )}
         >
@@ -288,8 +304,8 @@ function Column({
       ref={setNodeRef}
       aria-label={label}
       className={cn(
-        'flex max-h-full w-[min(18rem,82vw)] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-border bg-background ao-card ring-2 ring-transparent transition-[box-shadow,background-color,border-color] duration-200 md:w-auto md:min-w-56 md:flex-1',
-        active && 'border-primary/40 bg-primary/5 ring-primary/40',
+        'flex max-h-full w-[min(18rem,82vw)] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-transparent bg-sidebar ao-card ring-2 legacy:rounded-lg legacy:border-border legacy:bg-background ring-transparent transition-[box-shadow,background-color,border-color] duration-200 md:w-auto md:min-w-52 md:flex-1 legacy:md:min-w-56',
+        active && 'border-primary/40 bg-primary/5 ring-primary/40 legacy:border-primary/40 legacy:bg-primary/5',
       )}
     >
       <h3 className="flex shrink-0 items-center gap-2 p-3 text-sm font-semibold">
@@ -489,7 +505,7 @@ export function Board({
       {error && (
         <p
           role="alert"
-          className="mx-4 mt-3 flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive motion-safe:animate-[view-in_200ms_ease-out] md:mx-6"
+          className="mx-4 mt-3 flex items-start gap-3 rounded-xl legacy:rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive motion-safe:animate-[view-in_200ms_ease-out] md:mx-6"
         >
           <span className="flex-1">{error}</span>
           <button type="button" className="cursor-pointer text-xs underline" onClick={() => setError('')}>
@@ -519,8 +535,8 @@ export function Board({
       >
         <div
           className={cn(
-            // Three layers, darkest first: the floor (the header's near-black), columns (the page's grey), cards.
-            'flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain bg-sidebar px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)] md:snap-none md:px-6 md:pb-6',
+            // Three flat layers: the page, columns, cards (Legacy, darkest first: the header's near-black, the page's grey, cards).
+            'flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 legacy:bg-sidebar pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 legacy:pt-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)] md:snap-none md:px-6 md:pb-6',
             // Snapping would fight the auto-scroll near the edges while a card is held.
             drag && 'snap-none',
           )}
@@ -558,7 +574,12 @@ export function Board({
         {createPortal(
           <DragOverlay dropAnimation={dropAnimation} zIndex={60}>
             {held && (
-              <div className={cn(cardClass, 'ticket-lift cursor-grabbing border-primary/50 ring-2 ring-primary/60')}>
+              <div
+                className={cn(
+                  cardClass,
+                  'ticket-lift cursor-grabbing border-primary/50 ring-2 legacy:border-primary/50 ring-primary/60',
+                )}
+              >
                 <CardBody ticket={held} agents={agents} working={working} today={today} />
               </div>
             )}
