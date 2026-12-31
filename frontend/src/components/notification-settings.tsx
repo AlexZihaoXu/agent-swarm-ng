@@ -10,7 +10,7 @@ import { ScrollList } from '@/components/ui/scroll-list';
 import { listFrame, settingsFlat, settingsHint, settingsRow, settingsRows } from '@/lib/styles';
 
 type Preferences = operations['getPushPreferences']['responses'][200]['content']['application/json'];
-const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
+const entering = 'motion-safe:animate-[view-in_180ms_ease-out_backwards]';
 
 const TYPES: { key: keyof Preferences; title: string; description: string; admin?: true }[] = [
   { key: 'agentMessages', title: 'Agent messages', description: 'When an agent writes to you in its private chat.' },

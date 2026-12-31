@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/select';
 import { ChevronLeftIcon, PencilIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { MessageMarkdown } from '@/components/message-markdown';
+import { ScrollList } from '@/components/ui/scroll-list';
 import { TicketScope } from '@/components/ticket-refs';
 import { ArchivedMark, BoardMarks, StateDot } from '@/components/ticket-board';
 import { TicketMoreMenu, ticketLink, type TicketCommands } from '@/components/ticket-menu';
@@ -17,7 +18,7 @@ import { computersQuery } from '@/lib/computers-query';
 import { chatAgentPath, chatGroupPath, computerPath, ticketPath } from '@/lib/dashboard-location';
 import { requestJump } from '@/lib/message-jump';
 import type { Organization } from '@/lib/organizations';
-import { backLink, settingsInput } from '@/lib/styles';
+import { backLink, listFrame, settingsInput } from '@/lib/styles';
 import {
   dueLabel,
   dueState,
@@ -409,32 +410,34 @@ function SubIssues({
         </Button>
       </div>
       {detail.children.length > 0 ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
-          {detail.children.map(child => (
-            <li key={child.number}>
-              <button
-                type="button"
-                onClick={() => onNavigate(ticketPath(child.key))}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 text-left text-sm transition-colors hover:bg-muted/60"
-              >
-                <StateDot color={child.state.color} />
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums legacy:font-mono">
-                  {child.key}
-                </span>
-                <span
-                  className={cn(
-                    'min-w-0 flex-1 truncate',
-                    child.state.category === 'canceled' && 'line-through opacity-70',
-                  )}
+        <ScrollList label="Sub-issue list" className={listFrame}>
+          <ul className="divide-y divide-border">
+            {detail.children.map(child => (
+              <li key={child.number}>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(ticketPath(child.key))}
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 text-left text-sm transition-colors hover:bg-muted/60"
                 >
-                  {child.title}
-                </span>
-                <span className="sr-only">({child.state.name})</span>
-                <AssigneeAvatar assignee={child.assignee} agents={agents} />
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <StateDot color={child.state.color} />
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums legacy:font-mono">
+                    {child.key}
+                  </span>
+                  <span
+                    className={cn(
+                      'min-w-0 flex-1 truncate',
+                      child.state.category === 'canceled' && 'line-through opacity-70',
+                    )}
+                  >
+                    {child.title}
+                  </span>
+                  <span className="sr-only">({child.state.name})</span>
+                  <AssigneeAvatar assignee={child.assignee} agents={agents} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ScrollList>
       ) : (
         <p className="text-xs text-muted-foreground">No sub-issues. Split the work up; agents can too.</p>
       )}
@@ -928,34 +931,36 @@ function Properties({
         <span id={`${id}-assignee`} className="block text-xs font-medium text-muted-foreground">
           Assignee · assigning an agent wakes it
         </span>
-        <ul aria-labelledby={`${id}-assignee`} className="space-y-0.5 legacy:space-y-1">
-          {options.map(option => (
-            <li key={option.key}>
-              <button
-                type="button"
-                aria-pressed={current === option.key}
-                disabled={busy}
-                onClick={() => current !== option.key && onChange({ assignee: option.choice })}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 md:min-h-9 legacy:min-h-10 rounded-lg border border-transparent px-2 text-left text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed aria-pressed:bg-accent aria-pressed:font-medium legacy:rounded-md legacy:aria-pressed:border-foreground/40 legacy:aria-pressed:font-normal"
-              >
-                <AssigneeAvatar
-                  assignee={
-                    !option.choice
-                      ? null
-                      : 'owner' in option.choice
-                        ? { kind: 'owner', id: 'owner', name: option.name }
-                        : { kind: 'agent', id: option.choice.agentId, name: option.name }
-                  }
-                  agents={agents}
-                />
-                <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                <span className="text-[11px] text-muted-foreground">
-                  {!option.choice ? '' : 'owner' in option.choice ? 'person' : 'agent'}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ScrollList label="Assignee list" cap="16rem">
+          <ul aria-labelledby={`${id}-assignee`} className="space-y-0.5 legacy:space-y-1">
+            {options.map(option => (
+              <li key={option.key}>
+                <button
+                  type="button"
+                  aria-pressed={current === option.key}
+                  disabled={busy}
+                  onClick={() => current !== option.key && onChange({ assignee: option.choice })}
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 md:min-h-9 legacy:min-h-10 rounded-lg border border-transparent px-2 text-left text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed aria-pressed:bg-accent aria-pressed:font-medium legacy:rounded-md legacy:aria-pressed:border-foreground/40 legacy:aria-pressed:font-normal"
+                >
+                  <AssigneeAvatar
+                    assignee={
+                      !option.choice
+                        ? null
+                        : 'owner' in option.choice
+                          ? { kind: 'owner', id: 'owner', name: option.name }
+                          : { kind: 'agent', id: option.choice.agentId, name: option.name }
+                    }
+                    agents={agents}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{option.name}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {!option.choice ? '' : 'owner' in option.choice ? 'person' : 'agent'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ScrollList>
       </div>
       <div className="space-y-3 rounded-card border border-border bg-card ao-card p-4 text-sm">
         <div className="space-y-1.5">

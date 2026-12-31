@@ -154,26 +154,32 @@ export const dashboardSettings = {
   parentId: 'practices/dashboard',
   title: 'Dashboard: settings',
   summary:
-    'The Organization tab (name, tickets, delete); global Settings: ChatGPT/Codex, OpenRouter and other endpoints, organizations, Swarm Knowledge, Swarm limits.',
+    'The Organization tab (name, tickets, delete); global Settings: account, appearance, model connections, Discord, organizations, users, Swarm Knowledge, limits, storage, security and the logs.',
   source: 'frontend/src/components/settings.tsx',
   related: ['practices/dashboard', 'concepts/system'],
   content: `Organization tab (/organization): the settings of the organization the switcher shows. Its name (edit it, then Rename); what it holds (counts of agents, computers and group chats); Tickets (on/off, its options, auto-archive and the Workflow editor of states, concepts/tickets); and "Delete <name>", only when it is empty and not its owner's last. With "All organizations" shown and several of them, it asks "Choose an organization" with a list to pick one.
 
-Settings (/settings), global, for the person and the whole swarm: opened by the gear button ("Settings") at the top right of the header, not a tab. Its sections in this order.
+Settings (/settings), global, for the person and the whole swarm: opened by the gear button ("Settings") at the foot of the sidebar (top right on a phone and in Legacy), not a tab. Each entry of its menu is a page of its own at /settings/<page>; Search at the top of the menu finds any setting. A dot marks a page with unsaved changes. Users who are not the admin see only their own pages. The pages, by group:
+
+You. Account (/settings/account): who is signed in, Sign out, time zone, notifications on this device, Change password. Appearance (/settings/appearance): theme, light, dark or as the device, accent color; kept per browser.
+
+Connections.
 
 OpenAI Codex: use a ChatGPT Plus or Pro subscription without an API key. "Connect ChatGPT" shows a one-time sign-in code and an "Open OpenAI sign-in" link; enter the code there (device code sign-in may need enabling in ChatGPT → Settings → Security). Status reads Not connected, Waiting for sign-in… or Connected to ChatGPT; "Disconnect" removes it.
 
-Organizations (/settings#organizations): each organization's name (edit it, then Rename) with its counts of agents, computers and groups; Delete only when it is empty (never the last one); "New organization name" and "Create organization" (the dashboard then shows the new one). Things move between organizations from their own settings.
+Organizations (/settings/organizations): each organization's name (edit it, then Rename) with its counts of agents, computers and groups; Delete only when it is empty (never the last one); "New organization name" and "Create organization" (the dashboard then shows the new one). Things move between organizations from their own settings.
 
-Swarm Knowledge: "Browse Swarm Knowledge" (/settings/knowledge) opens this catalog read-only: topics with search on the left, the entry with its breadcrumb and related links on the right. It cannot be edited in the app.
+Users (/settings/users; admin only): who can sign in, their password and the memory their computers may use; add, disable or delete them.
+
+Swarm Knowledge (/settings/knowledge): this catalog, read-only: topics with search beside the entry, its path and related links. It cannot be edited in the app.
 
 API endpoints: "Add Anthropic" (an Anthropic API key, not a Claude subscription login; prefills https://api.anthropic.com), "Add OpenRouter" (prefills https://openrouter.ai/api/v1) or "+ Add endpoint" for another OpenAI-compatible provider or a local server: Name, Base URL, API key, then "Save endpoint". "Test connection" lists the models (no model request). Saved endpoints can be edited, or removed with × after a confirmation (not while an agent uses them). Agents choose an endpoint and model in their settings (Model section).
 
 Discord: "Your Discord accounts": User ID and Name rows ("Add account", "Remove", "Save changes"). Only these accounts carry the human's authority on Discord. How to copy a user ID: Discord → User Settings → Advanced → Developer Mode on, then right-click your name → Copy User ID.
 
-Swarm (last section): limits for the whole swarm, saved with "Save changes": Computers (most that can exist at once), Largest chat file (MB), Total file storage (GB; a chat's Files dialog warns when it is 80% used, and uploads are refused when full), Largest scratch file (KB), Scratch files per agent and Scratch space per agent (MB), Discord history kept (days; older saved Discord messages are deleted hourly, files opened from them stay), and Memory: Memory index lines and Memory index size (chars; the index is in every turn an agent takes), Largest memory (chars) and Memories per agent. Lowering a limit never deletes anything; new work past it is refused (an index over its size lists the rest as "…and N more").
+Swarm (/settings/swarm): limits for the whole swarm, saved with "Save changes": Computers (most that can exist at once), Largest chat file (MB), Total file storage (GB; a chat's Files dialog warns when it is 80% used, and uploads are refused when full), Largest scratch file (KB), Scratch files per agent and Scratch space per agent (MB), Discord history kept (days; older saved Discord messages are deleted hourly, files opened from them stay), and Memory: Memory index lines and Memory index size (chars; the index is in every turn an agent takes), Largest memory (chars) and Memories per agent. Lowering a limit never deletes anything; new work past it is refused (an index over its size lists the rest as "…and N more").
 
-Computer storage (after Swarm): the host folders new computers keep their files in. Keep folder: code, projects, settings and everything a computer installs (back it up). Cache folder: downloads and caches that can be fetched again. Empty uses Docker's own storage. A folder is accepted only if the person running the host created its marker file in it (the page shows the touch command), and a computer will not start while its folder's marker is missing (for example, its disk is not mounted). Existing computers stay where they were created.
+Computer storage (/settings/computer-storage): the host folders new computers keep their files in. Keep folder: code, projects, settings and everything a computer installs (back it up). Cache folder: downloads and caches that can be fetched again. Empty uses Docker's own storage. A folder is accepted only if the person running the host created its marker file in it (the page shows the touch command), and a computer will not start while its folder's marker is missing (for example, its disk is not mounted). Existing computers stay where they were created.
 
-There are no other settings (no theme, notifications or user accounts).`,
+Access and logs (admin only). Security (/settings/security): name the addresses the human signs in from and trust their own; after too many failed sign-ins only trusted addresses can sign in, and one of them can lift that lockdown here. Audit log (/settings/audit): who changed what. Access log (/settings/access): requests by address.`,
 } satisfies KnowledgeEntry;

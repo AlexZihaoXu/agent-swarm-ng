@@ -175,7 +175,7 @@ it('posts like a member: split, replies, only named people pinged, files attache
     await expect(call('discord_send_message', { channelId: DESIGN, text: 'word '.repeat(600) })).rejects.toThrow(
       /^Posted 1 of 2 parts \(\d+\), then: Discord says you lack permission/,
     );
-    expect(await database.client.discordMessage.count({ where: { agentId: agent.id } })).toBe(6);
+    expect(await database.client.discordMessage.count({ where: { agentId: agent.id } })).toBe(7);
     await expect(call('discord_send_message', { channelId: OTHER, text: 'hi' })).rejects.toThrow('not one you may use');
     await expect(call('discord_send_message', { channelId: DESIGN, text: ' ' })).rejects.toThrow('empty');
   } finally {

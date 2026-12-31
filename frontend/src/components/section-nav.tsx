@@ -176,7 +176,7 @@ export function SectionNav({
     <nav
       ref={list}
       aria-label={label}
-      className={cn('motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]', className)}
+      className={cn('motion-safe:animate-[view-in_180ms_ease-out_backwards]', className)}
     >
       <ul className="space-y-0.5">{items.map(row)}</ul>
     </nav>
