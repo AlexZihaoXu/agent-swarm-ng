@@ -86,7 +86,12 @@ export function OrganizationPage({ onNavigate }: { onNavigate: (path: string) =>
                   </li>
                 ))}
               </ul>
-              <Button type="button" variant="outline" size="sm" onClick={() => onNavigate('/settings#organizations')}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onNavigate('/settings/organizations#new')}
+              >
                 Create or manage organizations
               </Button>
             </EmptyContent>

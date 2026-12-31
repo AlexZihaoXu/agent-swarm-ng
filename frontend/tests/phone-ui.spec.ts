@@ -1,4 +1,4 @@
-import { test, expect, openCreateAgent } from './fixtures';
+import { test, expect, openCreateAgent, openSettings } from './fixtures';
 import { sampleAgents } from './sample-agents';
 
 const size = async (element: { boundingBox: () => Promise<{ width: number; height: number } | null> }) =>
@@ -39,8 +39,10 @@ for (const width of [320, 390])
       await page.screenshot({ path: test.info().outputPath('phone-reply-320.png'), animations: 'disabled' });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.getByRole('button', { name: 'Back to chats' }).click();
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await openSettings(page, 'OpenAI Codex');
     expect((await size(page.getByRole('button', { name: 'Connect ChatGPT' }))).height).toBeGreaterThanOrEqual(44);
+    await page.getByRole('button', { name: 'Back to settings' }).click();
+    await openSettings(page, 'API endpoints');
     expect((await size(page.getByRole('button', { name: 'Add endpoint' }))).height).toBeGreaterThanOrEqual(44);
     await page.getByRole('button', { name: 'Add endpoint' }).click();
     await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveCSS('font-size', '16px');

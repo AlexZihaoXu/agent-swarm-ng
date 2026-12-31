@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { noAutofill } from '@/lib/no-autofill';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { ScrollList } from '@/components/ui/scroll-list';
 import { Button } from '@/components/ui/button';
 import { fileSize } from '@/lib/computer-files';
 
@@ -131,25 +132,27 @@ export function ComputerStorageFields({
           <code>/var/lib/postgresql</code> with <code>/etc/postgresql</code>. Kept paths hide what a newer image puts
           there. Changes apply when the computer is rebuilt, which restarts it if it is running.
         </p>
-        <ul aria-labelledby={`${id}-kept`} className="space-y-1">
-          {kept.map(item => (
-            <li
-              key={item}
-              className="flex min-h-9 items-center gap-2 rounded-lg bg-muted/60 px-2 legacy:rounded-md legacy:bg-background/60"
-            >
-              <span className="min-w-0 flex-1 truncate font-mono text-xs">{item}</span>
-              <button
-                type="button"
-                aria-label={`Stop keeping ${item}`}
-                title="Remove"
-                onClick={() => onKeptChange(kept.filter(other => other !== item))}
-                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        <ScrollList label="Kept paths" cap="16rem" className="[--scroll-list-surface:var(--dialog)]">
+          <ul aria-labelledby={`${id}-kept`} className="space-y-1">
+            {kept.map(item => (
+              <li
+                key={item}
+                className="flex min-h-9 items-center gap-2 rounded-lg bg-muted/60 px-2 legacy:rounded-md legacy:bg-background/60"
               >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+                <span className="min-w-0 flex-1 truncate font-mono text-xs">{item}</span>
+                <button
+                  type="button"
+                  aria-label={`Stop keeping ${item}`}
+                  title="Remove"
+                  onClick={() => onKeptChange(kept.filter(other => other !== item))}
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ScrollList>
         <div className="flex gap-2">
           <input
             aria-label="Path to keep"

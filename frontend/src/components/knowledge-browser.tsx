@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { operations } from '@/api/schema';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,9 @@ import { BorderedBreadcrumb } from '@/components/ui/bordered-breadcrumb';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { BookIcon, ChevronLeftIcon } from '@/components/ui/icons';
-import { backLink, subpage, subpageHeader, subpageTitle } from '@/lib/styles';
+import { SettingsPageHead } from '@/components/settings-page-head';
+import { useAppearance } from '@/lib/appearance';
+import { backLink, pageFade, subpage } from '@/lib/styles';
 import { knowledgePath } from '@/lib/dashboard-location';
 import { cn } from '@/lib/utils';
 import { m } from 'motion/react';
@@ -15,6 +17,7 @@ import { glide } from '@/lib/motion';
 type Topic = operations['listKnowledge']['responses'][200]['content']['application/json']['entries'][number] & {
   snippet?: string;
 };
+type Crumb = { id: string; title: string };
 type Entry = operations['readKnowledgeEntry']['responses'][200]['content']['application/json'];
 
 // Kibo Item Group (title/description rows) and Breadcrumb with Border, adapted
@@ -22,10 +25,17 @@ type Entry = operations['readKnowledgeEntry']['responses'][200]['content']['appl
 export function KnowledgeBrowser({
   id,
   onNavigate,
+  onAbove,
+  alone = false,
 }: {
   id?: string;
   onNavigate: (path: string, options?: { replace?: boolean }) => void;
+  /** Tells what lies one level above the topic, for a phone's way back. */
+  onAbove?: (above: { label: string; path: string } | null) => void;
+  /** No settings menu beside it, but that way back above. */
+  alone?: boolean;
 }) {
+  const { legacy } = useAppearance();
   const [search, setSearch] = useState('');
   const [entry, setEntry] = useState<Entry | null>(null),
     [entryError, setEntryError] = useState(''),
@@ -44,8 +54,26 @@ export function KnowledgeBrowser({
   useEffect(() => {
     if (selected && selected.id !== id) onNavigate(knowledgePath(selected.id), { replace: true });
   }, [selected, id, onNavigate]);
-  const parentId = id && !selected ? null : selected?.hasChildren ? selected.id : (selected?.parentId ?? null);
-  const listKey = `${id ?? ''}|${parentId ?? ''}|${search}`;
+  // The path to the topic, and the level the list shows: a topic's subtopics, or its neighbours if it has none. Both
+  // stay as they are while the next topic loads.
+  const [last, setLast] = useState<{ path: Crumb[]; level: Crumb[] } | null>(null);
+  const now = !id
+    ? { path: [], level: [] }
+    : selected
+      ? {
+          path: selected.breadcrumbs,
+          level: selected.hasChildren ? selected.breadcrumbs : selected.breadcrumbs.slice(0, -1),
+        }
+      : // Not there, or not loaded: at least the topics to go on from.
+        (last ?? (entryError ? { path: [], level: [] } : null));
+  useEffect(() => {
+    if (!id || selected) setLast(now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, selected]);
+  const path = now?.path ?? [];
+  const level = now?.level.at(-1);
+  const parentId = level?.id ?? null;
+  const listKey = `${now ? '' : 'waiting'}|${parentId ?? ''}|${search}`;
   const currentListKey = useRef(listKey),
     currentId = useRef(id);
   currentListKey.current = listKey;
@@ -84,10 +112,7 @@ export function KnowledgeBrowser({
   }, [id, entryAttempt]);
 
   useEffect(() => {
-    if (id && !selected) {
-      setTopics([]);
-      return;
-    }
+    if (!now) return;
     const controller = new AbortController();
     setListLoading(true);
     setListError('');
@@ -125,7 +150,8 @@ export function KnowledgeBrowser({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [id, selected?.id, selected?.hasChildren, selected?.parentId, search, listAttempt]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listKey, listAttempt]);
 
   async function loadMoreTopics() {
     if (nextOffset === null || listLoading) return;
@@ -180,252 +206,347 @@ export function KnowledgeBrowser({
     setSearch('');
     onNavigate(knowledgePath(topicId));
   };
+  const above = now?.level.at(-2);
+  const parent = selected?.breadcrumbs.at(-2);
+  useEffect(() => {
+    onAbove?.(parent ? { label: parent.title, path: knowledgePath(parent.id) } : null);
+  }, [onAbove, parent?.id, parent?.title]);
+  const crumbs = (
+    <BorderedBreadcrumb
+      label="Knowledge path"
+      className={legacy ? undefined : '[&_ol]:text-[13px]'}
+      items={[
+        {
+          id: 'knowledge-root',
+          text: legacy ? 'Knowledge' : 'Swarm Knowledge',
+          onSelect: () => onNavigate(knowledgePath()),
+        },
+        ...path.map((part, index) => ({
+          id: part.id,
+          text: part.title,
+          current: index === path.length - 1,
+          onSelect: index === path.length - 1 ? undefined : () => open(part.id),
+        })),
+      ]}
+    />
+  );
   return (
     <section aria-label="Swarm Knowledge" className={subpage}>
-      <header className={subpageHeader}>
-        <div className={subpageTitle}>
-          <h2 className="text-base font-semibold legacy:text-lg">Swarm Knowledge</h2>
-          <p className="text-xs text-muted-foreground">Read-only operator-curated reference</p>
+      {/* Where one is: the path to the topic, in the title's place (Legacy: above the topic). */}
+      {!legacy && id ? (
+        <header
+          // One level down, the way back above says it already.
+          className={cn('shrink-0 border-b border-border px-4 py-2 md:px-8', alone && path.length < 2 && 'hidden')}
+        >
+          {crumbs}
+        </header>
+      ) : (
+        <div className="shrink-0 border-border md:border-b md:pb-4 legacy:contents">
+          <SettingsPageHead
+            title="Swarm Knowledge"
+            about="Read-only operator-curated reference"
+            onNavigate={onNavigate}
+          />
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="min-h-11 shrink-0 sm:min-h-0"
-          onClick={() => onNavigate('/settings')}
-        >
-          Back to settings
-        </Button>
-      </header>
-      <div className="flex min-h-0 flex-1">
-        <aside
-          aria-label="Knowledge topics"
-          className={cn(
-            'phone-list-enter min-h-0 w-full shrink-0 flex-col border-border md:flex md:w-72 md:border-r md:bg-sidebar legacy:bg-transparent',
-            id ? 'hidden' : 'flex',
-          )}
-        >
-          <div className="space-y-3 px-4 pb-2 pt-3 md:px-2.5 legacy:border-b legacy:border-border legacy:p-4">
-            <label htmlFor="knowledge-search" className="sr-only">
-              Search knowledge
-            </label>
-            <input
-              id="knowledge-search"
-              type="search"
-              maxLength={200}
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder="Search knowledge"
-              className="ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                onNavigate(knowledgePath());
-              }}
-              className="px-2.5 text-xs text-muted-foreground underline-offset-4 legacy:px-0 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              All topics
-            </button>
-          </div>
-          <ScrollArea label="Knowledge topics list" className="min-h-0 flex-1">
-            <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4">
-              {listError && (
-                <div className="p-4 text-sm">
-                  <p role="alert">{listError}</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => setListAttempt(value => value + 1)}
-                  >
-                    Retry knowledge topics
-                  </Button>
-                </div>
-              )}
-              {listLoading && !topics.length && (
-                <p role="status" className="p-4 text-xs text-muted-foreground">
-                  Loading topics…
-                </p>
-              )}
-              {!listLoading && !listError && !topics.length && (
-                <p className="p-4 text-xs text-muted-foreground">
-                  {search.trim() ? 'No matching topics.' : 'No subtopics here. Use the path to browse another level.'}
-                </p>
-              )}
-              <ul className="space-y-0.5 px-2 legacy:space-y-0 legacy:divide-y legacy:divide-border legacy:px-0">
-                {topics.map(topic => (
-                  <li key={topic.id}>
+      )}
+      <div className="@container min-h-0 flex-1">
+        <div className="flex h-full min-h-0">
+          <aside
+            aria-label="Knowledge topics"
+            className={cn(
+              'min-h-0 w-full shrink-0 flex-col border-border @min-[38rem]:flex @min-[38rem]:w-60 @min-[38rem]:border-r @min-[54rem]:w-72',
+              legacy && 'phone-list-enter',
+              id ? 'hidden' : 'flex',
+            )}
+          >
+            <div className="space-y-3 px-4 pb-2 pt-3 md:px-2.5 legacy:border-b legacy:border-border legacy:p-4">
+              <label htmlFor="knowledge-search" className="sr-only">
+                Search knowledge
+              </label>
+              <input
+                id="knowledge-search"
+                type="search"
+                maxLength={200}
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Search knowledge"
+                className="ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm"
+              />
+              {/* Which level this is, and the way up from it. */}
+              {!search.trim() && (
+                <div className="space-y-0.5">
+                  {level && (
                     <button
                       type="button"
-                      aria-label={`Open knowledge topic ${topic.title}`}
-                      aria-current={id === topic.id ? 'page' : undefined}
-                      onClick={() => open(topic.id)}
-                      className={cn(
-                        'relative isolate flex min-h-16 w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left legacy:rounded-none legacy:px-4 legacy:py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                        id !== topic.id && 'hover:bg-sidebar-hover legacy:hover:bg-muted/60',
-                      )}
+                      onClick={() => onNavigate(knowledgePath(above?.id))}
+                      className="flex min-h-8 w-full items-center gap-1 rounded-lg px-1.5 text-left text-[13px] text-muted-foreground outline-none transition-colors hover:bg-sidebar-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {id === topic.id && (
-                        <m.span
-                          aria-hidden="true"
-                          layoutId="knowledge-selection"
-                          transition={glide}
-                          className="absolute inset-0 -z-10 rounded-lg bg-sidebar-active legacy:rounded-none legacy:bg-muted"
-                        />
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{topic.title}</span>
-                        <span className="mt-1 block line-clamp-2 text-xs text-muted-foreground">
-                          {topic.snippet ?? topic.summary}
-                        </span>
-                      </span>
-                      <span aria-hidden="true" className="text-muted-foreground">
-                        ›
-                      </span>
+                      <ChevronLeftIcon />
+                      <span className="truncate">{above?.title ?? 'All topics'}</span>
                     </button>
-                  </li>
-                ))}
-              </ul>
-              {nextOffset !== null && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="m-4"
-                  disabled={listLoading}
-                  onClick={() => void loadMoreTopics()}
-                >
-                  {listLoading ? 'Loading topics…' : 'Load more topics'}
-                </Button>
-              )}
-            </div>
-          </ScrollArea>
-        </aside>
-        <article
-          aria-label="Knowledge entry"
-          className={cn('phone-detail-enter min-h-0 min-w-0 flex-1 flex-col md:flex', id ? 'flex' : 'hidden')}
-        >
-          <ScrollArea label="Knowledge entry content" className="min-h-0 flex-1">
-            <div
-              key={selected?.id ?? id ?? 'none'}
-              className="view-enter mx-auto max-w-[50.5rem] space-y-5 px-4 legacy:max-w-none py-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-8"
-            >
-              {id && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('');
-                    onNavigate(knowledgePath());
-                  }}
-                  className={cn(backLink, 'md:hidden')}
-                >
-                  <ChevronLeftIcon />
-                  Back to knowledge topics
-                </button>
-              )}
-              {!id && (
-                <Empty className="min-h-[60dvh]">
-                  <EmptyHeader>
-                    <EmptyMedia>
-                      <BookIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>Pick a topic</EmptyTitle>
-                    <EmptyDescription>Choose a topic to review its content and source.</EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              )}
-              {entryLoading && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Loading knowledge entry…
-                </p>
-              )}
-              {entryError && (
-                <div>
-                  <p role="alert" className="text-sm">
-                    {entryError}
+                  )}
+                  <p className="flex min-h-6 items-baseline justify-between gap-2 px-0.5 text-sm font-semibold md:px-2.5 legacy:px-1.5">
+                    {level ? (
+                      <button
+                        type="button"
+                        aria-current={id === level.id ? 'page' : undefined}
+                        onClick={() => open(level.id)}
+                        className="min-w-0 truncate rounded outline-none focus-visible:ring-2 focus-visible:ring-ring not-aria-[current=page]:hover:underline"
+                      >
+                        {level.title}
+                      </button>
+                    ) : (
+                      <span>All topics</span>
+                    )}
+                    {topics.length > 0 && (
+                      <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
+                        {topics.length}
+                        {nextOffset !== null && '+'}
+                      </span>
+                    )}
                   </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-3"
-                    onClick={() => setEntryAttempt(value => value + 1)}
-                  >
-                    Retry knowledge entry
-                  </Button>
                 </div>
               )}
-              {selected && (
-                <>
-                  <BorderedBreadcrumb
-                    label="Knowledge path"
-                    items={[
-                      { id: 'knowledge-root', text: 'Knowledge', onSelect: () => onNavigate(knowledgePath()) },
-                      ...selected.breadcrumbs.map((part, index) => ({
-                        id: part.id,
-                        text: part.title,
-                        current: index === selected.breadcrumbs.length - 1,
-                        onSelect: index === selected.breadcrumbs.length - 1 ? undefined : () => open(part.id),
-                      })),
-                    ]}
-                  />
-                  <div>
-                    <h3 className="text-xl font-semibold">{selected.title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{selected.summary}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">Source: {selected.source}</p>
-                  </div>
-                  <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                    <LinkedText text={selected.text} links={selected.related ?? []} onOpen={open} />
-                  </div>
-                  {moreError && (
-                    <p role="alert" className="text-sm">
-                      {moreError}
-                    </p>
-                  )}
-                  {selected.nextOffset !== null && (
+            </div>
+            <ScrollArea label="Knowledge topics list" className="min-h-0 flex-1">
+              <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4">
+                {listError && (
+                  <div className="p-4 text-sm">
+                    <p role="alert">{listError}</p>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={moreLoading}
-                      onClick={() => void loadMoreEntry()}
+                      className="mt-2"
+                      onClick={() => setListAttempt(value => value + 1)}
                     >
-                      {moreLoading ? 'Loading knowledge…' : 'Load more knowledge'}
+                      Retry knowledge topics
                     </Button>
-                  )}
-                  {(selected.related ?? []).length > 0 && (
-                    <nav aria-label="Related knowledge" className="border-t border-border pt-4">
-                      <h4 className="mb-2 text-xs font-medium text-muted-foreground legacy:uppercase legacy:tracking-wide">
-                        Related
-                      </h4>
-                      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card legacy:rounded-lg legacy:bg-transparent">
-                        {(selected.related ?? []).map(link => (
-                          <li key={link.id}>
-                            <button
-                              type="button"
-                              onClick={() => open(link.id)}
-                              className="flex w-full cursor-pointer flex-col items-start gap-0.5 px-3 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring legacy:hover:bg-muted/60"
-                            >
-                              <span className="text-sm font-medium">{link.title}</span>
-                              <span className="line-clamp-1 text-xs text-muted-foreground">
-                                <span className="font-mono">{link.id}</span> · {link.summary}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </nav>
-                  )}
-                </>
-              )}
-            </div>
-          </ScrollArea>
-        </article>
+                  </div>
+                )}
+                {listLoading && !topics.length && (
+                  <p role="status" className="p-4 text-xs text-muted-foreground">
+                    Loading topics…
+                  </p>
+                )}
+                {!listLoading && !listError && !topics.length && (
+                  <p className="p-4 text-xs text-muted-foreground">
+                    {search.trim() ? 'No matching topics.' : 'No subtopics here.'}
+                  </p>
+                )}
+                <ul className="space-y-0.5 px-2 legacy:space-y-0 legacy:divide-y legacy:divide-border legacy:px-0">
+                  {topics.map(topic => (
+                    <li key={topic.id}>
+                      <button
+                        type="button"
+                        aria-label={`Open knowledge topic ${topic.title}`}
+                        aria-current={id === topic.id ? 'page' : undefined}
+                        onClick={() => open(topic.id)}
+                        className={cn(
+                          'relative isolate flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left legacy:min-h-16 legacy:rounded-none legacy:px-4 legacy:py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                          id !== topic.id && 'hover:bg-sidebar-hover legacy:hover:bg-muted/60',
+                        )}
+                      >
+                        {id === topic.id && (
+                          <m.span
+                            aria-hidden="true"
+                            layoutId="knowledge-selection"
+                            transition={glide}
+                            className="absolute inset-0 -z-10 rounded-lg bg-sidebar-active legacy:rounded-none legacy:bg-muted"
+                          />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{topic.title}</span>
+                          <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground legacy:mt-1 legacy:block">
+                            {topic.snippet ?? topic.summary}
+                          </span>
+                        </span>
+                        {/* It has topics of its own. */}
+                        {(topic.hasChildren || legacy) && (
+                          <span aria-hidden="true" className="text-muted-foreground">
+                            ›
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {nextOffset !== null && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="m-4"
+                    disabled={listLoading}
+                    onClick={() => void loadMoreTopics()}
+                  >
+                    {listLoading ? 'Loading topics…' : 'Load more topics'}
+                  </Button>
+                )}
+              </div>
+            </ScrollArea>
+          </aside>
+          <article
+            aria-label="Knowledge entry"
+            className={cn(
+              'min-h-0 min-w-0 flex-1 flex-col @min-[38rem]:flex',
+              legacy && 'phone-detail-enter',
+              id ? 'flex' : 'hidden',
+            )}
+          >
+            <ScrollArea label="Knowledge entry content" className="min-h-0 flex-1">
+              <div
+                key={selected?.id ?? id ?? 'none'}
+                className={cn(
+                  pageFade,
+                  'max-w-[50.5rem] space-y-5 px-4 py-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-8 legacy:mx-auto legacy:max-w-none',
+                )}
+              >
+                {legacy && id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      onNavigate(knowledgePath());
+                    }}
+                    className={cn(backLink, '@min-[38rem]:hidden')}
+                  >
+                    <ChevronLeftIcon />
+                    Back to knowledge topics
+                  </button>
+                )}
+                {!id && (
+                  <Empty className="min-h-[60dvh]">
+                    <EmptyHeader>
+                      <EmptyMedia>
+                        <BookIcon />
+                      </EmptyMedia>
+                      <EmptyTitle>Pick a topic</EmptyTitle>
+                      <EmptyDescription>Choose a topic to review its content and source.</EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                )}
+                {entryLoading && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    Loading knowledge entry…
+                  </p>
+                )}
+                {entryError && (
+                  <div>
+                    <p role="alert" className="text-sm">
+                      {entryError}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => setEntryAttempt(value => value + 1)}
+                    >
+                      Retry knowledge entry
+                    </Button>
+                  </div>
+                )}
+                {selected && (
+                  <>
+                    {legacy && crumbs}
+                    <div>
+                      <h3 className="text-xl font-semibold">{selected.title}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{selected.summary}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">Source: {selected.source}</p>
+                    </div>
+                    <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                      <LinkedText text={selected.text} links={selected.related ?? []} onOpen={open} />
+                    </div>
+                    {moreError && (
+                      <p role="alert" className="text-sm">
+                        {moreError}
+                      </p>
+                    )}
+                    {selected.nextOffset !== null && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={moreLoading}
+                        onClick={() => void loadMoreEntry()}
+                      >
+                        {moreLoading ? 'Loading knowledge…' : 'Load more knowledge'}
+                      </Button>
+                    )}
+                    {/* On a phone the list is a page of its own: a topic's subtopics follow it here. */}
+                    {selected.hasChildren && topics.length > 0 && !search.trim() && (
+                      <TopicLinks label="Subtopics" topics={topics} className="@min-[38rem]:hidden" onOpen={open}>
+                        {nextOffset !== null && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="mt-3 min-h-11"
+                            disabled={listLoading}
+                            onClick={() => void loadMoreTopics()}
+                          >
+                            {listLoading ? 'Loading topics…' : 'Load more topics'}
+                          </Button>
+                        )}
+                      </TopicLinks>
+                    )}
+                    {(selected.related ?? []).length > 0 && (
+                      <TopicLinks
+                        label="Related knowledge"
+                        title="Related"
+                        topics={selected.related ?? []}
+                        onOpen={open}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            </ScrollArea>
+          </article>
+        </div>
       </div>
     </section>
+  );
+}
+
+/** Topics to go on to, under an entry. */
+function TopicLinks({
+  label,
+  title = label,
+  topics,
+  className,
+  onOpen,
+  children,
+}: {
+  label: string;
+  title?: string;
+  topics: { id: string; title: string; summary: string }[];
+  className?: string;
+  onOpen: (id: string) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <nav aria-label={label} className={cn('border-t border-border pt-4', className)}>
+      <h4 className="mb-2 text-xs font-medium text-muted-foreground legacy:uppercase legacy:tracking-wide">{title}</h4>
+      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card legacy:rounded-lg legacy:bg-transparent">
+        {topics.map(link => (
+          <li key={link.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(link.id)}
+              className="flex w-full cursor-pointer flex-col items-start gap-0.5 px-3 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring legacy:hover:bg-muted/60"
+            >
+              <span className="text-sm font-medium">{link.title}</span>
+              <span className="line-clamp-1 text-xs text-muted-foreground">
+                <span className="font-mono">{link.id}</span> · {link.summary}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {children}
+    </nav>
   );
 }
 

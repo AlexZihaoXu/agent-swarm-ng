@@ -48,6 +48,8 @@ export type DashboardRoute = {
   /** The viewer's mode; the URL carries it so a refresh returns to the same view. */
   computerView?: 'desktop' | 'terminal';
   terminalId?: string;
+  /** The page of Settings; none at /settings itself. */
+  settingsPage?: SettingsPage;
   endpointId?: string;
   knowledgeId?: string;
   /** A ticket as shown (HOME-14), or its number. */
@@ -55,6 +57,24 @@ export type DashboardRoute = {
   editorTab?: 'avatar' | 'settings';
   channelScreen?: 'channels' | 'swarm' | 'dm';
 };
+
+/** Settings' pages by their address, /settings/<page> (docs/appearance.md#settings). */
+export const SETTINGS_PAGES = [
+  'account',
+  'appearance',
+  'codex',
+  'endpoints',
+  'discord',
+  'organizations',
+  'users',
+  'knowledge',
+  'swarm',
+  'computer-storage',
+  'security',
+  'audit',
+  'access',
+] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 const segment = (value: string) => encodeURIComponent(value);
 /** An agent's settings (a modal over its chat). */
@@ -78,6 +98,7 @@ export const ticketNumber = (key: string | undefined) => {
   const match = /^(?:[A-Za-z][A-Za-z0-9]*-)?(\d{1,9})$/.exec(key ?? '');
   return match ? Number(match[1]) : null;
 };
+export const settingsPath = (page?: SettingsPage) => (page ? `/settings/${page}` : '/settings');
 export const endpointPath = (id: string) => `/settings/endpoints/${segment(id)}`;
 export const knowledgePath = (id?: string) =>
   id ? `/settings/knowledge/${id.split('/').map(segment).join('/')}` : '/settings/knowledge';
@@ -160,16 +181,24 @@ export function parseDashboardPath(pathname: string): DashboardRoute {
   if (section === 'organization' && parts.length === 1) return { tab: 'organization', kind: 'organization' };
   if (section === 'settings') {
     if (parts.length === 1) return { tab: 'settings', kind: 'settings' };
-    if (id === 'knowledge' && parts.length >= 2)
+    if (id === 'knowledge')
       return {
         tab: 'settings',
         kind: 'knowledge',
+        settingsPage: 'knowledge',
         knowledgeId: parts.length > 2 ? parts.slice(2).join('/') : undefined,
       };
-    if (parts.length === 2 && id === 'audit') return { tab: 'settings', kind: 'audit' };
-    if (parts.length === 2 && id === 'access') return { tab: 'settings', kind: 'access' };
-    if (parts.length === 3 && id === 'endpoints' && third === 'new') return { tab: 'settings', kind: 'endpoint-new' };
-    if (parts.length === 3 && id === 'endpoints') return { tab: 'settings', kind: 'endpoint', endpointId: third };
+    if (parts.length === 3 && id === 'endpoints')
+      return third === 'new'
+        ? { tab: 'settings', kind: 'endpoint-new', settingsPage: 'endpoints' }
+        : { tab: 'settings', kind: 'endpoint', settingsPage: 'endpoints', endpointId: third };
+    const settingsPage = SETTINGS_PAGES.find(page => page === id);
+    if (parts.length === 2 && settingsPage)
+      return {
+        tab: 'settings',
+        kind: settingsPage === 'audit' || settingsPage === 'access' ? settingsPage : 'settings',
+        settingsPage,
+      };
   }
   return missing;
 }

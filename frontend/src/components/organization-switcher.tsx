@@ -154,7 +154,7 @@ export function OrganizationSwitcher({
             </DropdownMenu.Group>
           ))}
           <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
-          <DropdownMenu.Item className={itemClass} onSelect={() => navigate('/settings#organizations')}>
+          <DropdownMenu.Item className={itemClass} onSelect={() => navigate('/settings/organizations#new')}>
             <PlusIcon className="text-muted-foreground" />
             New organization
           </DropdownMenu.Item>

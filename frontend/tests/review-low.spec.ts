@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, openSettings } from './fixtures';
 
 const desk = {
   id: 'c20ed85c-52d4-4f92-a8bb-e2bbb7975470',
@@ -252,11 +252,11 @@ test('Settings, Computers and Knowledge load on demand and still work', async ({
   await expect(page.getByLabel('Message Avery')).toBeVisible();
   expect(scripts).toEqual([]); // nothing from the other tabs was fetched for the first screen
   const initial = scripts.length;
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   await expect(page.getByRole('heading', { name: 'API endpoints' })).toBeVisible();
   await page.getByRole('tab', { name: 'Computers' }).click();
   await expect(page.getByRole('heading', { name: 'Computers', exact: true })).toBeVisible();
   expect(scripts.length).toBeGreaterThan(initial); // extra chunks arrived only after the tabs were opened
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   await expect(page.getByRole('heading', { name: 'API endpoints' })).toBeVisible();
 });

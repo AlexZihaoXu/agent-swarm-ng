@@ -112,6 +112,8 @@ test('Settings creates, renames and deletes organizations', async ({ page }) => 
     await route.fulfill({ json: state });
   });
   await page.goto('/settings#organizations');
+  // The address of before opens the page, ready to type a new one.
+  await expect(page).toHaveURL(/\/settings\/organizations#new$/);
   const section = page.getByRole('region', { name: 'Organizations' });
   await expect(section.getByLabel('New organization name')).toBeFocused();
   await section.getByLabel('New organization name').fill('Ops');

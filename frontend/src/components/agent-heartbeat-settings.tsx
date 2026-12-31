@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { field, fieldBase, sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { api } from '@/api/client';
 import { Switch } from '@/components/ui/switch';
-import { NumberField } from '@/components/computer-resource-fields';
+import { NumberField } from '@/components/number-field';
 import type { ChatAgent, RealAgent } from '@/use-chat';
 import type { RegisterSection } from '@/lib/settings-sections';
 
@@ -93,10 +93,11 @@ export function AgentHeartbeatSettings({
         </div>
         <fieldset disabled={!draft.enabled} className="min-w-0 space-y-4 legacy:disabled:opacity-60">
           <legend className="sr-only">Heartbeat schedule</legend>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="divide-y divide-border border-y border-border *:py-3 legacy:grid legacy:gap-4 legacy:divide-y-0 legacy:border-0 legacy:*:py-0 legacy:sm:grid-cols-3">
             <NumberField
               label="Every (minutes)"
-              unit=""
+              unit="minutes"
+              step={5}
               value={draft.minutes}
               min={5}
               max={1440}
@@ -104,25 +105,39 @@ export function AgentHeartbeatSettings({
               disabled={!draft.enabled}
               onChange={value => change({ minutes: value })}
             />
-            {(['from', 'to'] as const).map(key => (
-              <div key={key} className="space-y-2">
-                <label htmlFor={`${id}-${key}`} className="block text-sm font-medium">
-                  {key === 'from' ? 'Active from' : 'Until'}
-                </label>
-                <input
-                  id={`${id}-${key}`}
-                  type="time"
-                  value={draft[key]}
-                  onChange={event => change({ [key]: event.target.value })}
-                  className={field}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {key === 'from'
-                    ? 'Empty for all day'
-                    : `Server time${beatOf(saved).timeZone ? ` (${beatOf(saved).timeZone})` : ''}`}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 legacy:contents">
+              <div className="min-w-0 legacy:hidden">
+                <p className="text-sm font-medium">Active hours</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Empty for all day
+                  {beatOf(saved).timeZone ? ` · server time (${beatOf(saved).timeZone})` : ' · server time'}
                 </p>
               </div>
-            ))}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 legacy:contents">
+                {(['from', 'to'] as const).map(key => (
+                  <div key={key} className="flex items-center gap-2 legacy:block legacy:space-y-2">
+                    <label
+                      htmlFor={`${id}-${key}`}
+                      className="block text-[13px] text-muted-foreground legacy:text-sm legacy:font-medium legacy:text-foreground"
+                    >
+                      {key === 'from' ? 'Active from' : 'Until'}
+                    </label>
+                    <input
+                      id={`${id}-${key}`}
+                      type="time"
+                      value={draft[key]}
+                      onChange={event => change({ [key]: event.target.value })}
+                      className={`${field} [[data-look=modern]_&]:w-fit [[data-look=modern]_&]:sm:h-9`}
+                    />
+                    <p className="hidden text-xs text-muted-foreground legacy:block">
+                      {key === 'from'
+                        ? 'Empty for all day'
+                        : `Server time${beatOf(saved).timeZone ? ` (${beatOf(saved).timeZone})` : ''}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
           <div className="space-y-2">
             <label htmlFor={`${id}-checklist`} className="block text-sm font-medium">

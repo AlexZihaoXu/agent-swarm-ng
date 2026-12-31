@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import type { operations } from '@/api/schema';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
-import { settingsAbout, settingsHint } from '@/lib/styles';
-import { NumberField } from '@/components/computer-resource-fields';
+import { NumberField, stepFor } from '@/components/number-field';
+import { useUnsaved } from '@/lib/settings-sections';
+import { settingsAbout, settingsHint, settingsSaveBar } from '@/lib/styles';
 
 type Response = operations['getSwarmSettings']['responses'][200]['content']['application/json'];
 type Key = keyof Response['settings'];
@@ -70,6 +71,7 @@ export function SwarmSettings({ card }: { card: string }) {
   const changed = saved
     ? (Object.keys(saved.settings) as Key[]).filter(key => draft[key] !== String(saved.settings[key]))
     : [];
+  useUnsaved('swarm', changed.length > 0);
   const invalid = saved
     ? changed.find(key => {
         const value = Number(draft[key]);
@@ -122,10 +124,10 @@ export function SwarmSettings({ card }: { card: string }) {
               .map(group => ({ ...group, keys: group.keys.filter(key => saved.bounds[key]) }))
               .filter(group => group.keys.length)
               .map(group => (
-                <fieldset key={group.title} className="space-y-4">
+                <fieldset key={group.title} className="space-y-3 legacy:space-y-4">
                   <legend className="text-sm font-semibold">{group.title}</legend>
-                  <p className={`-mt-3 ${settingsHint} legacy:-mt-2`}>{group.description}</p>
-                  <div className="grid gap-5 sm:grid-cols-2">
+                  <p className={`-mt-2 ${settingsHint}`}>{group.description}</p>
+                  <div className="divide-y divide-border border-y border-border *:py-2.5 legacy:grid legacy:gap-5 legacy:divide-y-0 legacy:border-0 legacy:*:py-0 legacy:sm:grid-cols-2">
                     {group.keys.map(key => {
                       const bound = saved.bounds[key];
                       return (
@@ -136,6 +138,7 @@ export function SwarmSettings({ card }: { card: string }) {
                           value={draft[key] ?? ''}
                           min={bound.min}
                           max={bound.max}
+                          step={stepFor(bound.default)}
                           disabled={status === 'saving'}
                           onChange={value => {
                             setMessage('');
@@ -148,7 +151,7 @@ export function SwarmSettings({ card }: { card: string }) {
                   </div>
                 </fieldset>
               ))}
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className={settingsSaveBar} data-dirty={changed.length > 0}>
               {message && (
                 <p role="status" className="mr-auto text-sm text-muted-foreground">
                   {message}

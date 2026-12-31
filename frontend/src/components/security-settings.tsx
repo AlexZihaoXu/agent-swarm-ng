@@ -4,7 +4,17 @@ import type { operations } from '@/api/schema';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { noAutofill } from '@/lib/no-autofill';
-import { settingsAbout, settingsFlat, settingsHead, settingsHeadText, settingsInput, tableFrame } from '@/lib/styles';
+import { ScrollList } from '@/components/ui/scroll-list';
+import { useAppearance } from '@/lib/appearance';
+import {
+  listFrame,
+  quietField,
+  settingsAbout,
+  settingsFlat,
+  settingsHead,
+  settingsHeadText,
+  settingsInput,
+} from '@/lib/styles';
 import { cn } from '@/lib/utils';
 
 type Security = operations['getSecurity']['responses'][200]['content']['application/json'];
@@ -18,6 +28,7 @@ const failureMessage = (error: unknown, fallback: string) =>
  */
 export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) => void }) {
   const id = useId();
+  const { legacy } = useAppearance();
   const [state, setState] = useState<Security | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,15 +88,18 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
             lockdown.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-0"
-          onClick={() => onNavigate('/settings/access')}
-        >
-          Open the access log
-        </Button>
+        {/* The menu beside the page has it (Legacy has none). */}
+        {legacy && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 sm:min-h-0"
+            onClick={() => onNavigate('/settings/access')}
+          >
+            Open the access log
+          </Button>
+        )}
       </div>
       <div className={cn(settingsFlat, 'space-y-4 border-t-0 pt-0')}>
         {state?.lockdown && (
@@ -142,7 +156,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
           </p>
         )}
         {state && state.addresses.length > 0 && (
-          <div className={tableFrame}>
+          <ScrollList label="Known addresses" className={listFrame}>
             <table className="w-full min-w-[32rem] text-sm">
               <thead>
                 <tr className="h-8 border-b border-border text-left text-xs text-muted-foreground">
@@ -165,7 +179,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
                       <input
                         id={`${id}-label-${entry.id}`}
                         {...noAutofill}
-                        className="h-8 w-full min-w-28 rounded-md border border-transparent bg-transparent px-2 text-sm outline-none hover:border-border focus-visible:border-border focus-visible:ring-1 focus-visible:ring-ring"
+                        className={cn(quietField, '-ml-2 w-full min-w-28 legacy:ml-0')}
                         maxLength={60}
                         value={labels[entry.id] ?? entry.label}
                         onChange={event => setLabels(current => ({ ...current, [entry.id]: event.target.value }))}
@@ -229,7 +243,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollList>
         )}
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
           <div className="space-y-1.5">

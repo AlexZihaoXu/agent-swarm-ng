@@ -35,3 +35,21 @@ export const dialogMotion = 'dialog-motion';
 /** Phone back links (agent settings, Knowledge): a clear 20px chevron plus the destination, 44px tall. */
 export const backLink =
   '-ml-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-md pl-1 pr-2 text-sm text-muted-foreground outline-none transition-[color,scale] duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:active:scale-100 [&_svg]:size-5';
+
+/** The frame of a list or table in a ScrollList. */
+export const listFrame = 'rounded-card border border-border bg-card legacy:rounded-md legacy:bg-background';
+/** A field in a table's row: plain text until the pointer or the keyboard is on it. */
+export const quietField =
+  'h-8 min-w-0 rounded-md border border-transparent bg-transparent px-2 text-sm outline-none hover:border-border focus-visible:border-border focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 max-sm:h-11';
+/**
+ * Save and Discard under a long page of settings: while there is something to save (`data-dirty`) they stay in view at
+ * the page's end, above a phone's tab bar.
+ */
+export const settingsSaveBar =
+  'flex flex-wrap items-center justify-end gap-2 [[data-look=modern]_&]:data-[dirty=true]:sticky [[data-look=modern]_&]:data-[dirty=true]:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] [[data-look=modern]_&]:data-[dirty=true]:md:bottom-0 [[data-look=modern]_&]:data-[dirty=true]:z-[3] [[data-look=modern]_&]:data-[dirty=true]:-mx-4 [[data-look=modern]_&]:data-[dirty=true]:border-t [[data-look=modern]_&]:data-[dirty=true]:border-border [[data-look=modern]_&]:data-[dirty=true]:bg-background [[data-look=modern]_&]:data-[dirty=true]:px-4 [[data-look=modern]_&]:data-[dirty=true]:py-3';
+/** Another page of Settings (or topic) comes in with a short fade; Legacy keeps its rise. */
+export const pageFade =
+  'motion-safe:animate-[fade-in_120ms_ease-out] legacy:motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
+/** The same for a list of cards: rows of one frame (Legacy: the cards themselves). */
+export const cardFrame =
+  'rounded-card border border-border bg-card legacy:rounded-none legacy:border-0 legacy:bg-transparent';

@@ -31,8 +31,18 @@ On wide screens a sidebar holds the organization switcher, the main tabs, the ch
 - Colours of actions: red deletes for good, amber (`warning`) stops something that can be started again (Power off, Update), the accent is everything else.
 - Adding a theme: one entry in `PRESETS`.
 
-## Settings page
+## Settings
 
-On wide windows, Settings has a list of its sections beside the page, in three groups (You, Connections, Swarm), with a
-search that also finds single settings. `/settings#<section>` opens the page at that section. The page still scrolls as
-one.
+Settings (`frontend/src/components/settings.tsx`) is a menu of pages in four groups (You, Connections, Swarm, Access and logs) beside the page itself.
+
+- **Every page has an address**, `/settings/<page>` (`SETTINGS_PAGES` in `lib/dashboard-location.ts`), so Back, Forward and reload keep it; `/settings` alone shows Account. Old links (`/settings#security`) lead to the page. Swarm Knowledge and the logs are pages like the others, with the menu beside them.
+- **Edits survive**: every page with settings stays mounted while others show. A component that has a draft calls `useUnsaved(page, dirty)`, and the menu marks its page with a dot.
+- **Search** goes over the names of all pages and of the settings in them (headings, labels, `data-setting`), and opens the page at the setting.
+- **Phones**: `/settings` is the menu, an entry opens its page, and the way back is at the top left. In Knowledge it leads one topic up.
+- **Legacy** keeps one long column; `/settings/<page>` scrolls to the section, and Knowledge and the logs are pages of their own with Back to settings.
+
+Parts to use on these pages and in other settings:
+
+- `ScrollList` (`components/ui/scroll-list.tsx`) around a list or table that can grow. Past about ten rows it scrolls inside, keeps the table header, fades out where there is more and can be scrolled with the keyboard. Short lists are just themselves, and on phones and in Legacy the page scrolls. Keep the row to add one and Save outside it.
+- `NumberField` (`components/number-field.tsx`) for a whole number: name and range at the left, a control as wide as its largest value at the right, with the unit inside. `stacked` puts the control under the name.
+- `settingsSaveBar` (`lib/styles.ts`) for Save and Discard under a long page: in view while there is something to save.

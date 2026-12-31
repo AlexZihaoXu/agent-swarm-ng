@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { field } from '@/lib/agent-settings-styles';
 import { noAutofill } from '@/lib/no-autofill';
 import { api } from '@/api/client';
+import { ScrollList } from '@/components/ui/scroll-list';
 import { Button } from '@/components/ui/button';
 import { AgentDmTranscript } from '@/components/agent-dm-transcript';
 type Peer = { id: string; name: string };
@@ -140,39 +141,43 @@ export function AgentChannelSettings({
               />
             </label>
             <p className="text-xs text-muted-foreground">{selected.length} of 100 allowed</p>
-            <fieldset disabled={disabled} className="divide-y divide-border legacy:space-y-3 legacy:divide-y-0">
-              <legend className="sr-only">Allowed agent connections</legend>
-              {peers
-                .filter(peer => peer.id !== agentId)
-                .map(peer => (
-                  <div key={peer.id} className="flex min-h-11 items-center gap-3 legacy:gap-2 sm:legacy:min-h-0">
-                    <input
-                      id={`dm-${peer.id}`}
-                      type="checkbox"
-                      checked={selected.includes(peer.id)}
-                      disabled={disabled || (selected.length >= 100 && !selected.includes(peer.id))}
-                      onChange={event =>
-                        onChange(event.target.checked ? [...selected, peer.id] : selected.filter(id => id !== peer.id))
-                      }
-                      className="size-4 shrink-0 rounded border-border accent-primary legacy:accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                    <label
-                      htmlFor={`dm-${peer.id}`}
-                      className="min-w-0 flex-1 cursor-pointer break-words py-2.5 text-sm legacy:py-0"
-                    >
-                      {peer.name}
-                    </label>
-                    <button
-                      type="button"
-                      aria-label={`View DM with ${peer.name}`}
-                      onClick={() => navigate(peer)}
-                      className="flex min-h-11 shrink-0 items-center rounded-sm px-2 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:px-0"
-                    >
-                      View DM
-                    </button>
-                  </div>
-                ))}
-            </fieldset>
+            <ScrollList label="Agent list" className="[--scroll-list-surface:var(--dialog)]">
+              <fieldset disabled={disabled} className="divide-y divide-border legacy:space-y-3 legacy:divide-y-0">
+                <legend className="sr-only">Allowed agent connections</legend>
+                {peers
+                  .filter(peer => peer.id !== agentId)
+                  .map(peer => (
+                    <div key={peer.id} className="flex min-h-11 items-center gap-3 legacy:gap-2 sm:legacy:min-h-0">
+                      <input
+                        id={`dm-${peer.id}`}
+                        type="checkbox"
+                        checked={selected.includes(peer.id)}
+                        disabled={disabled || (selected.length >= 100 && !selected.includes(peer.id))}
+                        onChange={event =>
+                          onChange(
+                            event.target.checked ? [...selected, peer.id] : selected.filter(id => id !== peer.id),
+                          )
+                        }
+                        className="size-4 shrink-0 rounded border-border accent-primary legacy:accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                      <label
+                        htmlFor={`dm-${peer.id}`}
+                        className="min-w-0 flex-1 cursor-pointer break-words py-2.5 text-sm legacy:py-0"
+                      >
+                        {peer.name}
+                      </label>
+                      <button
+                        type="button"
+                        aria-label={`View DM with ${peer.name}`}
+                        onClick={() => navigate(peer)}
+                        className="flex min-h-11 shrink-0 items-center rounded-sm px-2 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0 sm:px-0"
+                      >
+                        View DM
+                      </button>
+                    </div>
+                  ))}
+              </fieldset>
+            </ScrollList>
             {!peers.length && !busy && !error && (
               <p className="text-sm text-muted-foreground">No other agents found.</p>
             )}

@@ -3,7 +3,8 @@ import { noAutofill } from '@/lib/no-autofill';
 import type { operations } from '@/api/schema';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
-import { settingsAbout, settingsHint, settingsInput } from '@/lib/styles';
+import { useUnsaved } from '@/lib/settings-sections';
+import { settingsAbout, settingsHint, settingsInput, settingsSaveBar } from '@/lib/styles';
 
 type Storage = operations['getComputerStorage']['responses'][200]['content']['application/json'];
 type Kind = 'keep' | 'cache';
@@ -58,6 +59,7 @@ export function ComputerStorageSettings({ card }: { card: string }) {
   const changed =
     saved !== null &&
     (draft.keepFolder.trim() !== (saved.keepFolder ?? '') || draft.cacheFolder.trim() !== (saved.cacheFolder ?? ''));
+  useUnsaved('computer-storage', changed);
   async function save() {
     if (!saved || !changed) return;
     setStatus('saving');
@@ -142,7 +144,7 @@ export function ComputerStorageSettings({ card }: { card: string }) {
               Computers can write files there as root, so prefer a filesystem mounted <code>nosuid</code> (on ZFS:{' '}
               <code>setuid=off</code>) that other users of this machine cannot reach.
             </p>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className={settingsSaveBar} data-dirty={changed}>
               {message && (
                 <p role="status" className="mr-auto text-sm text-muted-foreground">
                   {message}

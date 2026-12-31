@@ -6,7 +6,7 @@ const variable = (page: Page, name: string) =>
 
 test('a theme, mode and accent apply at once, survive a reload without a flash, and reset', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/settings');
+  await page.goto('/settings/appearance');
   const appearance = page.getByRole('region', { name: 'Appearance' });
   await expect(root(page)).toHaveAttribute('data-look', 'modern');
   // As the device is, until the reader chooses; and in the app's own blue.
@@ -47,9 +47,9 @@ test('a theme, mode and accent apply at once, survive a reload without a flash, 
 
 test('Legacy has the header across the top, and Settings in one column', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/settings');
+  await page.goto('/settings/appearance');
   const header = page.locator('header.app-header');
-  const list = page.getByRole('navigation', { name: 'Jump to section' });
+  const list = page.getByRole('navigation', { name: 'Settings pages' });
   await expect(list).toBeVisible();
   const beside = (await header.boundingBox())!;
   expect(beside.height).toBe(900);
@@ -70,7 +70,7 @@ test('Legacy has the header across the top, and Settings in one column', async (
 
 test('the sidebar folds down to its icons, stays folded after a reload, and unfolds', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/settings');
+  await page.goto('/settings/appearance');
   const width = async () => (await page.locator('header.app-header').boundingBox())!.width;
   expect(await width()).toBeGreaterThan(200);
   await page.getByRole('button', { name: 'Close sidebar' }).click();
