@@ -29,7 +29,7 @@ export const plural = (count: number, word: string) => `${count} ${word}${count 
 /**
  * A drop target for files (folders too, where `onDrop` walks them): while files are dragged over the element, it
  * dims and a dashed frame says how many and of what kinds. Spread `handlers` on the element (positioned) and render
- * `overlay` inside it. `onDrop` receives the drop event itself (a browser lets folders be read only during it).
+ * `overlay` inside it (or say `shown` some other way). `onDrop` receives the drop event itself (a browser lets folders be read only during it).
  */
 export function useDropZone(
   onDrop: ((event: DragEvent) => void) | undefined,
@@ -90,7 +90,7 @@ export function useDropZone(
       </div>
     </div>
   );
-  return { handlers, overlay };
+  return { handlers, overlay, shown };
 }
 
 /** Files dropped anywhere on a conversation attach to its next message (not only on the input bar). */

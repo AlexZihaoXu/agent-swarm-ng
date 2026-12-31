@@ -1,0 +1,264 @@
+/* The computer file browser (computer-file-browser.tsx, file-tree.tsx): a folder tree in a column with the open file
+   beside it; with little room the file slides over the tree. Measures after home-inference-cluster-v1 (MIT). */
+
+.file-tree {
+  --file-row: 30px;
+  --file-in: 14px;
+  position: relative;
+  padding: 4px 8px 16px;
+}
+.file-tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--file-row);
+  padding: 0 8px 0 calc(6px + var(--depth, 0) * var(--file-in));
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-look='legacy'] .file-tree-row {
+  border-radius: 6px;
+}
+@media (hover: hover) {
+  .file-tree-row:hover {
+    background: var(--sidebar-hover);
+  }
+}
+.file-tree-row[data-on] {
+  background: var(--sidebar-active);
+}
+.file-tree-row:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+/* Its menu is open. */
+.file-tree-row[data-menu] {
+  box-shadow: inset 0 0 0 1.5px var(--ring);
+}
+/* Files dragged from this device would go in here. */
+.file-tree-row[data-drop] {
+  background: color-mix(in srgb, var(--ring) 18%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--ring);
+}
+.file-tree-row[aria-disabled] {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+.file-tree-row:is([data-kind='more'], [data-kind='error']) {
+  padding-left: calc(28px + var(--depth, 0) * var(--file-in));
+  color: var(--muted-foreground);
+}
+.file-tree-row[data-kind='more']:hover {
+  color: var(--foreground);
+}
+.file-tree-row[data-kind='error'] {
+  height: auto;
+  min-height: var(--file-row);
+  padding-block: 5px;
+  color: var(--destructive);
+}
+.file-tree-row[data-kind='error'] .file-tree-name {
+  white-space: normal;
+}
+.file-tree-note {
+  position: relative;
+  padding: 6px 8px 6px calc(28px + var(--depth, 0) * var(--file-in));
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.file-tree-chevron,
+.file-tree-glyph {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+}
+.file-tree-chevron {
+  width: 14px;
+  height: 14px;
+  rotate: 180deg;
+}
+[aria-expanded='true'] > .file-tree-chevron {
+  rotate: 270deg;
+}
+[data-kind='folder'] > .file-tree-glyph {
+  color: var(--link);
+}
+[data-look='legacy'] [data-kind='folder'] > .file-tree-glyph {
+  color: var(--muted-foreground);
+}
+.file-tree-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-tree-name > mark {
+  background: none;
+  color: var(--link);
+  font-weight: 600;
+}
+[data-look='legacy'] .file-tree-name > mark {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.file-tree-size,
+.file-tree-waits {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* Takes the size's place while the row is meant; a finger has the row's menu and the open file for this. */
+.file-tree-download {
+  position: absolute;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  outline: none;
+  opacity: 0;
+}
+.file-tree-download:hover {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+}
+@media (hover: hover) {
+  .file-tree-row:is(:hover, :focus-visible) > .file-tree-download {
+    opacity: 1;
+  }
+  .file-tree-row:is(:hover, :focus-visible) > .file-tree-size {
+    visibility: hidden;
+  }
+}
+@media (hover: none) {
+  .file-tree-download {
+    display: none;
+  }
+}
+/* A line for each folder a row is in, below that folder's chevron. */
+.file-tree-guides {
+  position: absolute;
+  inset-block: 0;
+  left: 6px;
+  width: calc(var(--depth) * var(--file-in));
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 6px,
+    color-mix(in srgb, var(--foreground) 13%, transparent) 6px 7px,
+    transparent 7px var(--file-in)
+  );
+}
+
+/* ---- the two parts ---- */
+.file-panes {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  /* Not `hidden`: focusing a row could scroll the file that waits at the right into view. */
+  overflow: clip;
+}
+.file-side {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: var(--panel-width);
+  max-width: 50%;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
+}
+.file-pane {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  outline: none;
+  background: var(--code);
+}
+/* With little room the file lies over the tree and slides in from the right. */
+.file-panes[data-narrow] .file-side {
+  width: 100%;
+  max-width: none;
+  border: 0;
+}
+.file-panes[data-narrow] .file-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  visibility: hidden;
+  translate: 100% 0;
+}
+.file-panes[data-narrow][data-front] .file-pane {
+  visibility: visible;
+  translate: none;
+}
+.file-panes[data-narrow] .file-tree {
+  --file-row: 44px;
+  --file-in: 18px;
+}
+.file-panes[data-narrow] .file-tree-row {
+  gap: 8px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.file-panes[data-narrow] :is(.file-tree-chevron, .file-tree-glyph) {
+  width: 18px;
+  height: 18px;
+}
+.file-panes[data-narrow] .file-tree-guides {
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 8px,
+    color-mix(in srgb, var(--foreground) 13%, transparent) 8px 9px,
+    transparent 9px var(--file-in)
+  );
+}
+
+@keyframes file-part-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .file-tree-chevron {
+    transition: rotate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .file-tree-row {
+    transition: background-color 130ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .file-part-in {
+    animation: file-part-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  /* Most folders are there before anyone could read this. */
+  .file-tree-waits {
+    animation: file-part-in 200ms cubic-bezier(0.22, 1, 0.36, 1) 300ms backwards;
+  }
+  .file-panes[data-narrow] .file-pane {
+    transition:
+      translate 130ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s 130ms;
+  }
+  .file-panes[data-narrow][data-front] .file-pane {
+    transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
