@@ -932,7 +932,7 @@ function DashboardBody({ data }: { data: Data }) {
                 key={agent.id}
                 title={agent.name}
                 scope="organization"
-                subtitle={`Input ${tokens(agent.tokenTotals.input)} · Output ${tokens(agent.tokenTotals.output)} (reasoning ${tokens(agent.tokenTotals.reasoning)}) · Cache read ${tokens(agent.tokenTotals.cacheRead)} · Cache write ${tokens(agent.tokenTotals.cacheWrite)} · ${dollars(agent.cost)}`}
+                subtitle={`Input ${tokens(agent.tokenTotals.input)} · Output ${tokens(agent.tokenTotals.output)} (reasoning ${tokens(agent.tokenTotals.reasoning)}) · Cache read ${tokens(agent.tokenTotals.cacheRead)} · Cache write ${tokens(agent.tokenTotals.cacheWrite)}${agent.helperTokens > 0 ? ` · Its helpers ${tokens(agent.helperTokens)}` : ''} · ${dollars(agent.cost)}`}
               >
                 <TimeChart
                   stacked

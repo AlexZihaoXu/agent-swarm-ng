@@ -6871,6 +6871,17 @@
           },
           {
             "schema": {
+              "pattern": "-helper$",
+              "maxLength": 512,
+              "type": "string"
+            },
+            "in": "query",
+            "name": "helper",
+            "required": false,
+            "description": "A helper entry’s ID: that helper’s own steps, which the agent’s activity leaves out."
+          },
+          {
+            "schema": {
               "minLength": 1,
               "maxLength": 100,
               "type": "string"
@@ -26589,6 +26600,7 @@
                           "organizationId",
                           "paused",
                           "timeNoteMinutes",
+                          "helpersEnabled",
                           "ticketTools",
                           "todos"
                         ],
@@ -27479,6 +27491,9 @@
                           "timeNoteMinutes": {
                             "type": "integer"
                           },
+                          "helpersEnabled": {
+                            "type": "boolean"
+                          },
                           "ticketTools": {
                             "type": "array",
                             "items": {
@@ -27914,6 +27929,7 @@
                     "organizationId",
                     "paused",
                     "timeNoteMinutes",
+                    "helpersEnabled",
                     "ticketTools",
                     "todos"
                   ],
@@ -28803,6 +28819,9 @@
                     },
                     "timeNoteMinutes": {
                       "type": "integer"
+                    },
+                    "helpersEnabled": {
+                      "type": "boolean"
                     },
                     "ticketTools": {
                       "type": "array",
@@ -29594,6 +29613,9 @@
                       }
                     ]
                   },
+                  "helpersEnabled": {
+                    "type": "boolean"
+                  },
                   "ticketTools": {
                     "maxItems": 5,
                     "uniqueItems": true,
@@ -29790,6 +29812,7 @@
                     "organizationId",
                     "paused",
                     "timeNoteMinutes",
+                    "helpersEnabled",
                     "ticketTools",
                     "todos"
                   ],
@@ -30679,6 +30702,9 @@
                     },
                     "timeNoteMinutes": {
                       "type": "integer"
+                    },
+                    "helpersEnabled": {
+                      "type": "boolean"
                     },
                     "ticketTools": {
                       "type": "array",
@@ -31002,6 +31028,7 @@
                     "organizationId",
                     "paused",
                     "timeNoteMinutes",
+                    "helpersEnabled",
                     "ticketTools",
                     "todos"
                   ],
@@ -31891,6 +31918,9 @@
                     },
                     "timeNoteMinutes": {
                       "type": "integer"
+                    },
+                    "helpersEnabled": {
+                      "type": "boolean"
                     },
                     "ticketTools": {
                       "type": "array",
@@ -42041,6 +42071,7 @@
                           "active",
                           "tokens",
                           "tokenTotals",
+                          "helperTokens",
                           "cost"
                         ],
                         "properties": {
@@ -42169,6 +42200,9 @@
                                 "type": "number"
                               }
                             }
+                          },
+                          "helperTokens": {
+                            "type": "number"
                           },
                           "cost": {
                             "type": "number"
@@ -45654,6 +45688,7 @@
                         "organizationId",
                         "paused",
                         "timeNoteMinutes",
+                        "helpersEnabled",
                         "ticketTools",
                         "todos"
                       ],
@@ -46543,6 +46578,9 @@
                         },
                         "timeNoteMinutes": {
                           "type": "integer"
+                        },
+                        "helpersEnabled": {
+                          "type": "boolean"
                         },
                         "ticketTools": {
                           "type": "array",

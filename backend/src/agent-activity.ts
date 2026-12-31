@@ -131,8 +131,9 @@ export function createActivityRecorder(
       record(kind, label ? `${label} · ${name}` : name, text, `${prefix}${id}`, append, state);
     return { ...createActivityEvents(write), record: write, close: (state?: string) => close(prefix, state) };
   };
+  const main = scope('', '');
   return {
-    ...scope('', ''),
+    ...main,
     flush,
     protect(secret: string) {
       if (!secret) return;
@@ -143,6 +144,22 @@ export function createActivityRecorder(
     branch(label: string) {
       const n = ++branches;
       return scope(`${label} ${n}`, `branch-${n}:`);
+    },
+    /**
+     * A helper started by one of this run's tool calls (docs/agent-helpers.md): `state` is its one live entry,
+     * `<call entry>-helper`; its own steps are `<call entry>-helper:…`, read apart from the run's (activity-store.ts).
+     * Its provider bookkeeping (metadata) is not kept.
+     */
+    helper(toolCallId: string) {
+      const id = `${main.entryOf(toolCallId) ?? toolCallId}-helper`;
+      const write: ActivityWrite = (kind, name, text, entry = randomUUID(), append, state) => {
+        if (kind !== 'metadata') record(kind, `Helper · ${name}`, text, `${id}:${entry}`, append, state);
+      };
+      return {
+        attach: createActivityEvents(write).attach,
+        close: (state?: string) => close(`${id}:`, state),
+        state: (text: string, state: string) => record('metadata', 'Helper', text, id, false, state),
+      };
     },
     async start(label = 'Run active') {
       startedAt = Date.now();

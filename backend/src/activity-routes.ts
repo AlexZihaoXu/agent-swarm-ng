@@ -11,13 +11,22 @@ export function registerActivityRoutes(
   database: PlatformStore,
   activity = new ActivityStore(database),
 ) {
-  app.get<{ Params: { id: string }; Querystring: { before?: number } }>(
+  app.get<{ Params: { id: string }; Querystring: { before?: number; helper?: string } }>(
     '/api/agents/:id/activity',
     {
       schema: {
         operationId: 'listAgentActivity',
         params: Params,
-        querystring: Type.Object({ before: Type.Optional(Type.Integer({ minimum: 1 })) }),
+        querystring: Type.Object({
+          before: Type.Optional(Type.Integer({ minimum: 1 })),
+          helper: Type.Optional(
+            Type.String({
+              pattern: '-helper$',
+              maxLength: 512,
+              description: 'A helper entry’s ID: that helper’s own steps, which the agent’s activity leaves out.',
+            }),
+          ),
+        }),
         response: {
           200: Type.Object({
             entries: Type.Array(ActivityEntrySchema, { maxItems: ACTIVITY_PAGE_SIZE }),
@@ -31,7 +40,7 @@ export function registerActivityRoutes(
     async (request, reply) => {
       reply.header('Cache-Control', 'no-store');
       if (!(await database.hasAgent(request.params.id))) return reply.code(404).send({ message: 'Agent not found.' });
-      return activity.page(request.params.id, request.query.before);
+      return activity.page(request.params.id, request.query.before, request.query.helper);
     },
   );
   app.get<{ Params: { id: string }; Querystring: { entryId: string; offset?: number; revision?: number } }>(

@@ -533,5 +533,7 @@ export function createActivityEvents(record: ActivityWrite) {
       if (session.agent.onResponse === response) session.agent.onResponse = oldResponse;
     };
   };
-  return { onEvent, attach };
+  /** The entry of a tool call of the response being carried out. */
+  const entryOf = (toolCallId: string) => calls.get(`${assistant}:${toolCallId}`)?.entry;
+  return { onEvent, attach, entryOf };
 }

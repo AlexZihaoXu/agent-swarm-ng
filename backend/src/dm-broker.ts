@@ -13,6 +13,7 @@ import { SwarmSettingsStore } from './swarm-settings';
 import { FileStore } from './files/store';
 import { chatKey, dmKey, groupKey } from './files/access';
 import { createFileTools } from './files/file-tools';
+import { createHelpers } from './agent-helpers';
 import { authorRole, type DiscordStore } from './discord/store';
 import type { DiscordConnections } from './discord/connections';
 import type { DiscordIntake } from './discord/intake';
@@ -1136,6 +1137,30 @@ ${preview.text}`
             (args.write === false || (args.computer !== held!.claim!.id && args.computer !== held!.claim!.name)),
         }
       : undefined;
+    const fileTools = createFileTools({
+      agentId,
+      agentName: agent.name,
+      channelId: channel.id,
+      files: this.files,
+      scratch: this.scratch,
+      settings: this.settings,
+      computers: this.computers,
+      transfers: this.transfers,
+      images: this.screenshots,
+      notifyHolder: (holderId, text) => void this.deliverPlatformEvent(holderId, 'computer', text, false),
+    });
+    const helpers = createHelpers({
+      agentId,
+      agentName: agent.name,
+      channelId: channel.id,
+      files: this.files,
+      enabled: async () =>
+        Boolean(
+          (await this.database.client.agent.findUnique({ where: { id: agentId }, select: { helpersEnabled: true } }))
+            ?.helpersEnabled,
+        ),
+      reads: [...this.knowledge.toolsFor(agentId), ...fileTools.filter(tool => tool.name === 'read_file')],
+    });
     // Notices are best effort: an unreachable controller must not block the turn (its tools report the problem).
     // A heartbeat leaves them for the next real turn.
     const notices = options.heartbeat ? [] : ((await this.computers?.notices(agentId).catch(() => [])) ?? []);
@@ -1283,18 +1308,8 @@ ${preview.text}`
               }),
             ]
           : []),
-        ...createFileTools({
-          agentId,
-          agentName: agent.name,
-          channelId: channel.id,
-          files: this.files,
-          scratch: this.scratch,
-          settings: this.settings,
-          computers: this.computers,
-          transfers: this.transfers,
-          images: this.screenshots,
-          notifyHolder: (holderId, text) => void this.deliverPlatformEvent(holderId, 'computer', text, false),
-        }),
+        ...fileTools,
+        ...(agent.helpersEnabled ? helpers.tools : []),
         ...computerTools,
         ...(branch ? [createNoteTool(branch)] : []),
       ],
@@ -1305,6 +1320,7 @@ ${preview.text}`
           secrets: chain.flatMap(item => [item.connection?.apiKey ?? '', item.connection?.accessKey ?? '']),
         },
         sessionStore: this.sessions,
+        helpers,
         timeNotes: {
           zone,
           minutes: () => this.timeNoteMinutes.get(agentId) ?? agent.timeNoteMinutes,

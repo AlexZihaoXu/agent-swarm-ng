@@ -4,7 +4,7 @@ import { codexAccountOf } from '../codex-provider';
 
 /** What a model call was for (the dashboard's breakdown). */
 export type UsagePurpose =
-  'turn' | 'triage' | 'watch' | 'todo' | 'heartbeat' | 'sleep' | 'compaction' | 'discord' | 'other';
+  'turn' | 'triage' | 'watch' | 'todo' | 'helper' | 'heartbeat' | 'sleep' | 'compaction' | 'discord' | 'other';
 
 /** Pi's usage block, as assistant messages and compaction results carry it. */
 export type PiUsage = {

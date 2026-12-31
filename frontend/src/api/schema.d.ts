@@ -4272,6 +4272,8 @@ export interface operations {
         parameters: {
             query?: {
                 before?: number;
+                /** @description A helper entry’s ID: that helper’s own steps, which the agent’s activity leaves out. */
+                helper?: string;
             };
             header?: never;
             path: {
@@ -8831,6 +8833,7 @@ export interface operations {
                             organizationId: string;
                             paused: boolean;
                             timeNoteMinutes: number;
+                            helpersEnabled: boolean;
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;
@@ -8982,6 +8985,7 @@ export interface operations {
                         organizationId: string;
                         paused: boolean;
                         timeNoteMinutes: number;
+                        helpersEnabled: boolean;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
@@ -9204,6 +9208,7 @@ export interface operations {
                         checklist?: string;
                     };
                     timeNoteMinutes?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 10 | 12 | 15 | 20 | 30 | 60;
+                    helpersEnabled?: boolean;
                     ticketTools?: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                     instructions?: string;
                     models?: {
@@ -9325,6 +9330,7 @@ export interface operations {
                         organizationId: string;
                         paused: boolean;
                         timeNoteMinutes: number;
+                        helpersEnabled: boolean;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
@@ -9495,6 +9501,7 @@ export interface operations {
                         organizationId: string;
                         paused: boolean;
                         timeNoteMinutes: number;
+                        helpersEnabled: boolean;
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
@@ -13407,6 +13414,7 @@ export interface operations {
                                 cacheWrite: number;
                                 reasoning: number;
                             };
+                            helperTokens: number;
                             cost: number;
                         }[];
                         providers: {
@@ -14627,6 +14635,7 @@ export interface operations {
                             organizationId: string;
                             paused: boolean;
                             timeNoteMinutes: number;
+                            helpersEnabled: boolean;
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;

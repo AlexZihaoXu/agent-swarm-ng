@@ -32,6 +32,7 @@ import {
   discordPractice,
   waitingPractice,
   schedulingPractice,
+  helpersPractice,
 } from './practices';
 import { harnessesPractice, claudeCodePractice } from './harnesses';
 import { dashboardPractice, dashboardAgents, dashboardComputers, dashboardChat, dashboardSettings } from './dashboard';
@@ -71,6 +72,7 @@ export const swarmKnowledge = new KnowledgeCatalog(
     discordPractice,
     waitingPractice,
     schedulingPractice,
+    helpersPractice,
     harnessesPractice,
     claudeCodePractice,
     dashboardPractice,

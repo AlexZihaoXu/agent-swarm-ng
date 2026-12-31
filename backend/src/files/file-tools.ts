@@ -122,6 +122,18 @@ export async function imageResult(
   };
 }
 
+/** A chat file the agent may see (it can see the channel it was sent in). */
+export async function agentFile(files: FileStore, agentId: string, fileId: string) {
+  const found = await files.get(fileId);
+  if (!found || !(await files.access(found.view.channelKey, { kind: 'agent', id: agentId })).view)
+    throw new Error('No such file in any chat you can see.');
+  if (found.view.status === 'deleted' || (!found.blobId && !found.view.scratch))
+    throw new Error(
+      `"${found.view.name}" was deleted${found.view.deleted?.by.name ? ` by ${found.view.deleted.by.name}` : ''}.`,
+    );
+  return { ...found.view, blobId: found.blobId ?? '' };
+}
+
 export type FileToolOptions = {
   agentId: string;
   agentName: string;
@@ -154,17 +166,7 @@ export function createFileTools(options: FileToolOptions): AgentTool[] {
     if (['group', 'dm', 'discord'].includes(parseChannelKey(channel)?.kind ?? '')) return channel;
     throw new Error('Name your private channel, a group channel (group:…), or a DM (dm:… or peerId).');
   };
-  /** A chat file the agent may see (it can see the channel it was sent in). */
-  const visibleFile = async (fileId: string) => {
-    const found = await files.get(fileId);
-    if (!found || !(await files.access(found.view.channelKey, actor)).view)
-      throw new Error('No such file in any chat you can see.');
-    if (found.view.status === 'deleted' || (!found.blobId && !found.view.scratch))
-      throw new Error(
-        `"${found.view.name}" was deleted${found.view.deleted?.by.name ? ` by ${found.view.deleted.by.name}` : ''}.`,
-      );
-    return { ...found.view, blobId: found.blobId ?? '' };
-  };
+  const visibleFile = (fileId: string) => agentFile(files, agentId, fileId);
   /** A presented scratch file as it is now (it was shared into a chat this agent can see). */
   const liveScratch = async (file: { name: string; scratch?: { agentId: string; path: string } }) => {
     try {

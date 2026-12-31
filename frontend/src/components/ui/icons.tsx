@@ -111,6 +111,14 @@ export const ClockIcon = (props: ComponentProps<'svg'>) => (
     <path d="M12 6v6l4 2" />
   </Icon>
 );
+export const HelpersIcon = (props: ComponentProps<'svg'>) => (
+  <Icon {...props}>
+    <circle cx="12" cy="6" r="3" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="18" r="3" />
+    <path d="M12 9v3M6 15v-1a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1" />
+  </Icon>
+);
 export const NotepadIcon = (props: ComponentProps<'svg'>) => (
   <Icon {...props}>
     <path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4M2 6h4M2 10h4M2 14h4M2 18h4" />
