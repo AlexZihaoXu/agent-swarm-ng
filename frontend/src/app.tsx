@@ -29,6 +29,7 @@ import { useMessageWindow } from '@/lib/use-message-window';
 import { AgentFormDialogs, AgentSettingsDialog } from '@/components/agent-dialogs';
 import { MessageToasts } from '@/components/message-toasts';
 import { AgentAvatar, AgentName, CompactionCue } from '@/components/chat-identity';
+import { phoneTopBar } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { useChat, type ChatAgent } from '@/use-chat';
 import type { ChatMessage } from '@/chat-types';
@@ -1032,7 +1033,13 @@ export function App() {
             and the desktop viewer hide both. Wider screens: one header row (organization, tabs, Settings). */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {!computerViewerOpen && !narrowDetail && (
-            <div className="flex h-[calc(3rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 bg-background px-3 pt-[env(safe-area-inset-top)] md:hidden legacy:border-b legacy:border-border legacy:bg-sidebar">
+            <div
+              data-phone-top
+              className={cn(
+                phoneTopBar,
+                'flex h-[calc(3rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 px-3 pt-[env(safe-area-inset-top)] md:hidden legacy:border-b legacy:border-border max-md:legacy:bg-sidebar',
+              )}
+            >
               <OrganizationSwitcher bar />
               {/* Portal hidden (2026-10-17): <PortalButton onClick={() => setPortalOpen(true)} className="h-9 w-9 justify-center px-0" /> */}
               <SettingsButton active={activeTab === 'settings'} onOpen={() => changeTab('settings')} />
@@ -1074,7 +1081,13 @@ export function App() {
                   mobileConversation ? 'flex' : 'hidden',
                 )}
               >
-                <header className="flex min-h-11 shrink-0 flex-nowrap items-center gap-x-1 border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] legacy:border-b md:flex-wrap md:min-h-14 legacy:md:min-h-11 md:gap-x-2 md:gap-y-1.5">
+                <header
+                  data-phone-top
+                  className={cn(
+                    phoneTopBar,
+                    'flex min-h-11 shrink-0 flex-nowrap items-center gap-x-1 border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] legacy:border-b md:flex-wrap md:min-h-14 legacy:md:min-h-11 md:gap-x-2 md:gap-y-1.5',
+                  )}
+                >
                   {isPhone ? (
                     <button
                       type="button"

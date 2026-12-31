@@ -702,14 +702,37 @@ body {
 
 body {
   margin: 0;
-  /* The bars' colour: iOS shows the page's background behind its status bar, so it must match the top bar. The
-     app's panes paint their own background. */
+  /* The bars' colour, also behind an iPhone's clock. The app's panes paint their own background. */
   background: var(--background);
   color: var(--foreground);
   font-family: system-ui, sans-serif;
 }
 [data-look='legacy'] body {
   background: var(--sidebar);
+}
+/* Nothing to see: it gives iOS the colour for behind the clock where no bar of ours is at the top (an alert, a page
+   sliding in), so that it doesn't blur the installed app's upper edge. iOS wants it fixed, full width, over 10 px high
+   and with a background colour; clipped to its (missing) text, that colour paints nothing. */
+#status-bar-colour {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    #status-bar-colour {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 10;
+      height: 11px;
+      pointer-events: none;
+      background-color: var(--background);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    [data-look='legacy'] #status-bar-colour {
+      background-color: var(--sidebar);
+    }
+  }
 }
 ::selection {
   background: color-mix(in srgb, var(--ring) 32%, transparent);

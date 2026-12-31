@@ -18,8 +18,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Agent Swarm" />
-    <!-- Translucent: the app draws under the status bar; its top bars pad for the notch in their own colour, so there is no separate band. -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Not black-translucent: from iOS 26 on the system blurs the top of an app that draws under the status bar. iOS colours
+         it from the top bar instead (docs/development.md#progressive-web-app). It reads this only when the app is installed. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <!-- theme-boot -->
     <!-- Splash: the icon from the first paint until the app knows who is signed in; it then flies open into the app
          (docs/development.md#progressive-web-app). -->
@@ -191,6 +192,7 @@
         </g>
       </svg>
     </div>
+    <div id="status-bar-colour" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

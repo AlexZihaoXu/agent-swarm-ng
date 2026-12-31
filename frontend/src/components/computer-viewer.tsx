@@ -26,6 +26,8 @@ import {
 import { AnimatePresence, m } from 'motion/react';
 import { glide } from '@/lib/motion';
 import { computerPath, computerTerminalPath } from '@/lib/dashboard-location';
+import { phoneTopBar } from '@/lib/styles';
+import { cn } from '@/lib/utils';
 import { menuSurface } from './computer-styles';
 
 /** A bar's icon button whose thing is on (Legacy: filled). Input live is always filled: it must stand out. */
@@ -299,7 +301,13 @@ export function ComputerViewer({
       aria-label={`${computer.name} desktop`}
       className="computer-viewer-enter flex min-h-0 w-full flex-1 flex-col"
     >
-      <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 md:min-h-14 md:px-6 md:py-2 legacy:md:py-3">
+      <header
+        data-phone-top
+        className={cn(
+          phoneTopBar,
+          'flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 md:min-h-14 md:px-6 md:py-2 legacy:md:py-3',
+        )}
+      >
         {/* Kibo Breadcrumb with Slash Separator, adapted to a real back action.
           The breadcrumb claims a full row on phones so the action buttons wrap
           below it instead of painting over the back control. */}

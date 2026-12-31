@@ -22,6 +22,7 @@ import {
   type GroupMessage,
   type GroupPage,
 } from '@/use-groups';
+import { phoneTopBar } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { randomUuid } from '@/lib/random-uuid';
 import { replyExcerpt } from '@/lib/reply-preview';
@@ -198,7 +199,13 @@ export function GroupConversation({
         mobile ? 'flex' : 'hidden',
       )}
     >
-      <header className="flex min-h-11 shrink-0 items-center gap-2 border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] md:gap-1 md:pt-1.5 md:min-h-14 legacy:md:min-h-11 legacy:border-b legacy:md:gap-3">
+      <header
+        data-phone-top
+        className={cn(
+          phoneTopBar,
+          'flex min-h-11 shrink-0 items-center gap-2 border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] md:gap-1 md:pt-1.5 md:min-h-14 legacy:md:min-h-11 legacy:border-b legacy:md:gap-3',
+        )}
+      >
         <div className="min-w-0 flex-1 md:hidden">
           <MobileConversationBreadcrumb parent="Chats" current={name} onBack={onBack} />
           <p className="truncate px-2 text-[11px] text-muted-foreground">

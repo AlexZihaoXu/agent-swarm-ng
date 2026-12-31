@@ -26,6 +26,10 @@ export const subpageTitle =
 export const settingsInput =
   'ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10';
 
+/** A phone's top bar. Sticky, full width and solid: from such a bar iOS takes the colour behind the clock; without one it
+    blurs the top of the installed app (docs/development.md#progressive-web-app). */
+export const phoneTopBar = 'max-md:sticky max-md:top-0 max-md:z-[11] max-md:bg-background';
+
 /** Every modal shares one backdrop: dimmed, lightly blurred, fading with the dialog. */
 export const dialogOverlay = 'fixed inset-0 z-50 bg-black/50 legacy:backdrop-blur-[2px] overlay-motion';
 

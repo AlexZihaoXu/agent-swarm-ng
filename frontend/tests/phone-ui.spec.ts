@@ -178,3 +178,35 @@ test('phone emoji picker keeps its search and choices finger-sized', async ({ pa
   await expect(search).toBeInViewport();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+// iOS blurs the top of an installed app unless the box at the top centre is sticky or fixed, full width, over 10 px high
+// and solid (docs/development.md#progressive-web-app). The blur itself shows on a real iPhone only.
+for (const look of ['modern', 'legacy'] as const)
+  test(`every phone screen has a solid bar for iOS to colour the status bar from (${look})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (look === 'legacy')
+      await page.addInitScript(() => localStorage.setItem('appearance', JSON.stringify({ preset: 'legacy' })));
+    const topBar = () =>
+      page.evaluate(() => {
+        const bar = document.elementFromPoint(innerWidth / 2, 4)?.closest('[data-phone-top]');
+        if (!bar) return null;
+        const { position, backgroundColor } = getComputedStyle(bar);
+        const { top, width, height } = bar.getBoundingClientRect();
+        return { position, solid: /^rgb\(/.test(backgroundColor), top, width, tall: height > 10 };
+      });
+    const solid = { position: 'sticky', solid: true, top: 0, width: 390, tall: true };
+    await page.goto('/dashboard');
+    await expect(page.locator('html')).toHaveAttribute('data-look', look);
+    await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
+      'content',
+      'default',
+    );
+    for (const tab of ['Dashboard', 'Chat', 'Computers', 'Organization']) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expect.poll(topBar, tab).toEqual(solid);
+    }
+    await page.goto('/chat/agents/avery');
+    await expect(page.getByRole('button', { name: 'Back to chats' })).toBeVisible();
+    await expect.poll(topBar, 'a chat').toEqual(solid);
+  });
