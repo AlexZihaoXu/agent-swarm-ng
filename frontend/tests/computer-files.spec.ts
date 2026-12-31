@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Locator, type Page } from './fixtures';
 const id = 'c4a5f16d-0042-4b70-a232-dd65591a2c4c';
 const home = '/home/agent';
 const file = (name: string, type = 'file', parent = home) => ({
@@ -9,6 +9,7 @@ const file = (name: string, type = 'file', parent = home) => ({
   modifiedAt: 1700000000000,
   isSymlink: false,
 });
+const row = (panel: Locator, name: string) => panel.getByRole('treeitem', { name, exact: true });
 type Upload = { url: URL; body: string };
 async function setup(page: Page, state = 'running') {
   const requests: URL[] = [];
@@ -141,64 +142,67 @@ async function open(page: Page) {
   const requests = await setup(page);
   await page.getByRole('menuitem', { name: 'File browser', exact: true }).click();
   const panel = page.getByRole('dialog', { name: 'File browser · File desk' });
-  await expect(panel.getByRole('button', { name: 'README.md', exact: false }).first()).toBeVisible();
+  await expect(row(panel, 'README.md')).toBeVisible();
   return { panel, requests };
 }
-test('file browser navigates, edits paths, filters and pages without edit or delete controls', async ({ page }) => {
+test('file browser opens folders in place, edits paths, filters and shows more without edit or delete controls', async ({
+  page,
+}) => {
   const { panel, requests } = await open(page);
   await expect(panel.getByRole('button', { name: /New folder|Delete|Rename/ })).toHaveCount(0);
   const editPath = panel.getByRole('button', { name: 'Edit path', exact: true });
   await expect(editPath).toHaveText('');
   await expect(editPath).toHaveAttribute('title', 'Edit path');
   await expect(editPath.locator('svg')).toBeVisible();
-  await panel.getByRole('button', { name: /^src\// }).click();
-  await expect(panel.getByRole('button', { name: /^main.ts/ })).toBeVisible();
-  await panel
-    .getByRole('navigation', { name: 'Folder breadcrumbs' })
-    .getByRole('button', { name: 'agent', exact: true })
-    .click();
-  await panel.getByRole('button', { name: 'Next page' }).click();
-  await expect(panel.getByRole('button', { name: /^later.txt/ })).toBeVisible();
-  await panel.getByRole('button', { name: 'Previous page' }).click();
-  await panel.getByLabel('Filter this folder').fill('README');
-  await expect(panel.getByRole('list', { name: 'Folder entries' }).getByRole('listitem')).toHaveCount(1);
-  expect(requests.some(url => url.searchParams.get('filter') === 'README')).toBe(true);
-  await panel.getByRole('button', { name: 'Edit path' }).click();
+  await row(panel, 'src').click();
+  await expect(row(panel, 'main.ts')).toBeVisible();
+  await expect(row(panel, 'README.md')).toBeVisible();
+  await panel.getByRole('treeitem', { name: 'Show more (5 shown)' }).click();
+  await expect(row(panel, 'later.txt')).toBeVisible();
+  await expect(panel.getByRole('treeitem', { name: /^Show more/ })).toHaveCount(0);
+  await panel.getByLabel('Filter files').fill('README');
+  await expect(panel.getByRole('treeitem')).toHaveCount(1);
+  await editPath.click();
   await panel.getByLabel('Folder path').fill('/denied');
   await panel.getByRole('button', { name: 'Go', exact: true }).click();
   await expect(panel.getByRole('alert')).toContainText('Permission denied');
-  await panel.getByRole('button', { name: 'Edit path' }).click();
+  await editPath.click();
   await panel.getByLabel('Folder path').fill(home);
   await panel.getByRole('button', { name: 'Go', exact: true }).click();
-  await expect(panel.getByRole('list', { name: 'Folder entries' })).toContainText('README.md');
+  await expect(row(panel, 'README.md')).toBeVisible();
+  expect(requests.filter(url => url.pathname.endsWith('/files')).every(url => url.searchParams.get('path'))).toBe(true);
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Actions for File desk' })).toBeFocused();
 });
-test('starts in the home folder and navigates through breadcrumbs only, including leaving previews', async ({
-  page,
-}) => {
+test('starts in the home folder; the breadcrumbs go above it, with the way back down open', async ({ page }) => {
   const { panel, requests } = await open(page);
   expect(requests.find(url => url.pathname.endsWith('/files'))?.searchParams.get('path')).toBe(home);
-  await expect(panel.getByRole('button', { name: /^(Back|Forward|Up one folder|Refresh)$/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /^(Back|Forward|Up one folder|Refresh|Home folder)$/ })).toHaveCount(
+    0,
+  );
   const crumbs = panel.getByRole('navigation', { name: 'Folder breadcrumbs' });
-  await panel.getByRole('button', { name: /^src\// }).click();
-  await expect(crumbs.getByRole('button', { name: 'src', exact: true })).toBeVisible();
-  await crumbs.getByRole('button', { name: 'agent', exact: true }).click();
-  await expect(panel.getByRole('list', { name: 'Folder entries' })).toContainText('README.md');
-  await panel.getByRole('button', { name: /^README.md/ }).click();
-  await expect(panel.getByLabel('File preview')).toBeVisible();
-  await crumbs.getByRole('button', { name: 'agent', exact: true }).click();
-  await expect(panel.getByLabel('File preview')).toHaveCount(0);
-  await expect(panel.getByRole('list', { name: 'Folder entries' })).toContainText('README.md');
+  await crumbs.getByRole('button', { name: 'home', exact: true }).click();
+  await expect(row(panel, 'agent')).toHaveAttribute('aria-expanded', 'true');
+  await expect(row(panel, 'README.md')).toHaveAttribute('aria-level', '2');
+  await panel.getByRole('button', { name: 'Home folder' }).click();
+  await expect(row(panel, 'README.md')).toHaveAttribute('aria-level', '1');
+  await expect(row(panel, 'agent')).toHaveCount(0);
 });
 test('text preview remains inert and readonly; download is an actual named file', async ({ page }) => {
   const { panel, requests } = await open(page);
-  await panel.getByRole('button', { name: /^README.md/ }).click();
+  await row(panel, 'README.md').click();
+  // Markdown is drawn without any HTML of its own; the source shows it as text.
+  await expect(panel.getByLabel('File preview')).toHaveText('hello');
+  await expect(panel.locator('script')).toHaveCount(0);
+  await panel.getByRole('radio', { name: 'Source' }).click();
   await expect(panel.getByLabel('File preview')).toHaveText('<script>not executable</script>\nhello');
   await expect(panel).toContainText('Preview truncated to 64 KiB');
   await expect(panel.locator('script')).toHaveCount(0);
   const saved = page.waitForEvent('download');
-  await panel.getByRole('button', { name: 'Download README.md', exact: true }).click();
+  await panel
+    .getByRole('region', { name: 'Open file: README.md' })
+    .getByRole('button', { name: 'Download README.md', exact: true })
+    .click();
   const download = await saved;
   // A one-byte range checks the file first; the browser's own download then streams the whole of it.
   expect(requests.ranges).toEqual(['bytes=0-0', undefined]);
@@ -208,19 +212,16 @@ test('text preview remains inert and readonly; download is an actual named file'
   );
   // Chromium cancels a native download whose response a route mocked, so its bytes are not read here (the real
   // streaming path is covered by the controller/backend tests and the disposable-computer check).
-  await panel
-    .getByRole('navigation', { name: 'Folder breadcrumbs' })
-    .getByRole('button', { name: 'agent', exact: true })
-    .click();
   // Neither text nor something the browser shows (images, video, audio and PDFs have their own preview).
-  await panel.getByRole('button', { name: /^locked.bin/ }).click();
+  await row(panel, 'locked.bin').click();
   await expect(panel).toContainText('No text preview for this file');
 });
 test('a download the computer refuses says why instead of saving an error page', async ({ page }) => {
   const { panel, requests } = await open(page);
   let downloads = 0;
   page.on('download', () => downloads++);
-  await panel.getByRole('button', { name: 'Download locked.bin', exact: true }).click();
+  // The button is in the row, once the row is pointed at.
+  await row(panel, 'locked.bin').getByRole('button', { name: 'Download locked.bin' }).click();
   await expect(panel.getByRole('alert')).toHaveText('Path access denied.');
   expect(requests.ranges).toEqual(['bytes=0-0']);
   expect(downloads).toBe(0);
@@ -239,6 +240,7 @@ for (const width of [280, 320, 760, 1280])
       ),
     );
     expect(overflow).toBe(false);
+    await expect(panel.getByRole('region', { name: /^Open file/ })).toBeVisible({ visible: width >= 640 });
     await expect(panel).toHaveCSS('animation-name', 'none');
     await expect(panel.getByLabel('Locations', { exact: true })).toHaveCount(0);
     await expect(panel.getByRole('complementary', { name: 'File locations' })).toHaveCount(0);
@@ -258,7 +260,7 @@ test('the desktop viewer opens the file browser', async ({ page }) => {
   await page.goto(`/computers/${id}`);
   await page.getByRole('button', { name: 'File browser', exact: true }).click();
   const panel = page.getByRole('dialog', { name: 'File browser · File desk' });
-  await expect(panel.getByRole('button', { name: 'README.md', exact: false }).first()).toBeVisible();
+  await expect(row(panel, 'README.md')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   // Portal (Ctrl+K anywhere) also had a command per running computer; it is hidden at the owner's request
@@ -329,8 +331,8 @@ test('uploads picked files into the viewed folder with progress, speed and time 
 }) => {
   await slowUploads(page);
   const { panel, requests } = await open(page);
-  await panel.getByRole('button', { name: /^src\// }).click();
-  await expect(panel.getByRole('button', { name: /^main.ts/ })).toBeVisible();
+  await row(panel, 'src').click();
+  await expect(row(panel, 'main.ts')).toBeVisible();
   const listings = () => requests.filter(url => url.pathname.endsWith('/files') && !url.searchParams.get('filter'));
   const before = listings().length;
   const chooser = page.waitForEvent('filechooser');

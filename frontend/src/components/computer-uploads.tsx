@@ -36,7 +36,7 @@ type Choice = 'overwrite' | 'rename' | 'skip';
 const join = (folder: string, name: string) => `${folder === '/' ? '' : folder.replace(/\/+$/, '')}/${name}`;
 
 /**
- * The file browser's upload queue: files go into the folder being viewed (dropped folders recreated inside it), two
+ * The file browser's upload queue: files go into the folder they are given (dropped folders recreated inside it), two
  * at a time, each with its own progress, speed, time left, cancel and error. A name already taken waits for the
  * person's choice: replace it, keep both ("name (1).ext") or skip.
  */
@@ -217,7 +217,7 @@ export function UploadList({ queue }: { queue: ReturnType<typeof useComputerUplo
   return (
     <section
       aria-label="Uploads"
-      className="max-h-[40%] shrink-0 overflow-y-auto border-t border-border px-3 py-2 motion-safe:animate-[fade-in_140ms_ease-out] sm:px-5"
+      className="max-h-[40%] shrink-0 overflow-y-auto border-t border-border px-3 py-2 motion-safe:animate-[fade-in_140ms_ease-out] sm:px-4"
     >
       <div className="mb-1 flex items-center justify-between gap-2">
         <h3 className="text-xs font-medium text-muted-foreground">

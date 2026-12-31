@@ -101,7 +101,7 @@ Settings: ⋯ → Settings. Organization: "In <organization>" and "Move to…" w
 
 Delete: ⋯ → Remove → type the name into "Confirm computer name" → "Delete computer".
 
-Files: ⋯ → File browser: browse, preview text, download, and upload into the folder being viewed (Upload button, or drop files and folders onto it; any size, each file with progress, speed, time left and cancel; a name already there asks Replace, Keep both or Skip). No delete, rename or edit.
+Files: ⋯ → File browser: a folder tree starting at /home/agent with the open file beside it (on a phone, over it). Filter the opened folders by name, preview text, Markdown, images, PDFs, video and audio, download, and upload into the folder last chosen (Upload button) or onto any folder of the tree (drop files and folders, or its right-click menu; any size, each file with progress, speed, time left and cancel; a name already there asks Replace, Keep both or Skip). No delete, rename or edit.
 
 Desktop viewer (click a running card, or Open; /computers/<id>): the header has
 - "Computers / <name>" breadcrumb (back),
