@@ -319,14 +319,18 @@ export function App() {
   useEffect(() => {
     pendingTabPath.current = '';
   }, [location.pathname]);
+  // The chat opened by itself (the first one), not by a link or a click.
+  const autoOpened = useRef('');
   useEffect(() => {
     // Agents have no page of their own (their settings open over Chat): the start and `/agents` go to Chat, which
     // opens the first agent's chat on wider screens and lists the chats on phones. Navigation renders as a transition:
     // a click made while the page loads (Settings, another tab) has already moved the address, and must win.
     if (parseDashboardPath(window.location.pathname).kind !== route.kind) return;
     if (route.kind === 'root' || route.kind === 'agents-list') navigate('/chat', { replace: true });
-    else if (!agentsLoading && agents[0] && !isPhone && route.kind === 'chat-list')
+    else if (!agentsLoading && agents[0] && !isPhone && route.kind === 'chat-list') {
+      autoOpened.current = agents[0].id;
       navigate(chatAgentPath(agents[0].id), { replace: true });
+    }
   }, [route.kind, isPhone, agentsLoading, agents, navigate]);
   useEffect(() => {
     if (
@@ -346,7 +350,12 @@ export function App() {
     const target = route.agentId ? allAgents.find(item => item.id === route.agentId) : undefined;
     if (!target?.real || followed.current === target.id) return;
     followed.current = target.id;
-    if (!inScope(target.real.organizationId)) setCurrent(target.real.organizationId);
+    const byItself = autoOpened.current === target.id;
+    autoOpened.current = '';
+    if (inScope(target.real.organizationId)) return;
+    // An organization picked while the first chat was still opening wins over that chat.
+    if (byItself) navigate('/chat', { replace: true });
+    else setCurrent(target.real.organizationId);
   }, [route.agentId, allAgents]);
   useEffect(() => {
     if (!route.agentId || agents.some(item => item.id === route.agentId)) return;

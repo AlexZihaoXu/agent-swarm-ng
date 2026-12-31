@@ -26,7 +26,7 @@ export const ticketLink = (organizationId: string, key: string) =>
 /** A short notice at the top (the app's toaster), optionally with Undo: Kibo sonner-interactive-1's action. */
 function notice(id: string, text: string, icon: ReactElement, undo?: () => void) {
   toast.custom(
-    toastId => (
+    () => (
       <div className="flex w-full items-center gap-3 rounded-2xl border border-border bg-popover p-3 text-sm shadow-xl ao-top legacy:rounded-xl legacy:bg-popover/95 legacy:backdrop-blur">
         <span className="text-muted-foreground">{icon}</span>
         <span className="min-w-0 flex-1 truncate">{text}</span>
@@ -36,10 +36,8 @@ function notice(id: string, text: string, icon: ReactElement, undo?: () => void)
             variant="outline"
             size="sm"
             className="min-h-9 md:min-h-7"
-            onClick={() => {
-              toast.dismiss(toastId);
-              undo();
-            }}
+            // Not dismissed first: the outcome's notice has the same id and takes this one's place.
+            onClick={undo}
           >
             Undo
           </Button>
