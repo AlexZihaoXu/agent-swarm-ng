@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { join } from 'node:path';
+import { chartLine, replaceCharts } from '../chart-block';
 import { prepareDatabase } from '../test-database';
 import { SwarmSettingsStore } from '../swarm-settings';
 import { swarmKnowledge } from '../swarm-knowledge/entries';
@@ -64,4 +65,41 @@ it('points to one Knowledge entry at a time, cue phrases before a tool family, n
   } finally {
     await db.close();
   }
+});
+
+it.each([
+  ['Is it true that standing desks help with back pain?', 'practices/research'],
+  ['What does the research say about creatine and memory?', 'practices/research'],
+  ['Can you fact-check this for me', 'practices/research'],
+  ['Please write a report on last month’s spend', 'practices/writing'],
+  ['draft an email to my landlord about the heating', 'practices/writing'],
+  ['Could you proofread this?', 'practices/writing'],
+  ['Show it as a bar chart', 'practices/charts'],
+])('brings the guide to mind: %s', (text, id) => {
+  expect(swarmKnowledge.cued(text)[0]?.id).toBe(id);
+});
+
+it.each([
+  'Is it true? That was quick.',
+  'True, that is what I meant.',
+  'I got your email, thanks!',
+  'The report is ready, have a look.',
+  'Look into the failing build please.',
+  'The research agent finished its run.',
+  'Rewrite this function so it returns early.',
+  'Write a test for the parser and send me a message when it passes.',
+  'That song is top of the charts.',
+  'Any news? What do you say?',
+])('brings no guide to mind: %s', text => {
+  expect(swarmKnowledge.cued(text)).toEqual([]);
+});
+
+it('keeps each guide within one read', () => {
+  for (const id of ['practices/research', 'practices/writing', 'practices/charts'])
+    expect(swarmKnowledge.read({ id }).nextOffset).toBeNull();
+});
+
+it('teaches agents a block that is drawn', () => {
+  const { text } = swarmKnowledge.read({ id: 'practices/charts' });
+  expect(replaceCharts(text, chartLine)).toContain('\nNightly build time: chart\n');
 });
