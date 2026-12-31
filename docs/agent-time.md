@@ -1,16 +1,31 @@
 # Agent time, timers and reminders
 
-Every agent can tell the time and wake itself later, with or without a computer. These are baseline tools, like Swarm Knowledge and the chat tools; they are not cron (scheduled jobs come later), so an agent computes delays itself.
+Every agent can tell the time and wake itself later, with or without a computer. These are baseline tools, like Swarm Knowledge and the chat tools. Reminders at a time of day and [quiet checks](#quiet-checks) need its owner's permission.
 
 | Tool | Parameters | Meaning |
 | --- | --- | --- |
 | `current_time` | `timezone?` | Current UTC time, Unix milliseconds and local time in an IANA zone (the platform's zone by default). |
 | `set_timer` | `seconds, note?` | Fire once after 1 s – 30 days. |
-| `set_reminder` | `every_seconds, times?, note, start_in_seconds?` | Fire every 10 s – 30 days, `times` times in all (1 or more; omitted = until cancelled). More often than every 5 minutes, `times` is required and at most 360, so nothing (untrusted content included) can start an endless fast loop of turns. The first firing is `start_in_seconds` from now (default one interval). |
+| `set_reminder` | `every_seconds` or `at, days?`; `quiet?, times?, note, start_in_seconds?` | Exactly one of `every_seconds` and `at`. Fire every 10 s – 30 days, or at a [time of day](#clock-times), `times` times in all (1 or more; omitted = until cancelled). More often than every 5 minutes, `times` is required and at most 360, so nothing (untrusted content included) can start an endless fast loop of turns. With `every_seconds` the first firing is `start_in_seconds` from now (default one interval). `quiet: true` makes each firing a [quiet check](#quiet-checks). |
 | `list_timers` | none | Pending timers and reminders, soonest first, plus the agent's [computer watches](agent-computer-use.md#watches). |
 | `cancel_timer` | `id` | Stop one timer, reminder or watch. |
 
 Notes are at most 256 characters; an agent holds at most 25 timers and reminders. Firing is accurate to about a second.
+
+## Clock times
+
+`set_reminder({at: "08:30", days: ["mon", "fri"], note})` fires at that time of day (24 hours) on those days of the week, every day without `days`, in the agent's owner's [time zone](users.md#time-zone) (the platform's without one). Only the next firing is stored (`AgentTimer.nextAt`; `backend/src/clock-times.ts` works it out from `at` and `days`), so restarts lose nothing. The time stays the same on the clock across daylight saving: one that the clocks skip that day fires at the next moment that exists (02:30 at 03:00), one that happens twice fires at the first. When the owner's zone changes (Settings, or a move to someone else's organization), clock-time reminders follow it within a minute. Occurrences missed while the platform was down are handled like any reminder's: one firing, saying how late, with the others counted.
+
+## Quiet checks
+
+A reminder with `quiet: true` ("every weekday at 8:30 check the course page, and only tell me if something changed") runs each firing as a **branch** of the agent's session, like a [heartbeat](#heartbeat) (branch kind `quiet` in `backend/src/heartbeat.ts`): `r` tools are free, and the first change, or a message arriving, promotes it to the agent's real turn. A check that changes nothing is asked once for a note (at most 300 characters) and dropped. The note is kept with the reminder (`AgentTimer.lastNote`), not in the agent's context: only the next check of that reminder is shown it, and it stays until a later one replaces it. A check has the authority of the turn that set the reminder, like any timer.
+
+- **Busy agent:** a check waits until the agent is idle and runs late, saying so. It never interrupts and is not queued, so a message meanwhile reaches the running turn. Firings that come due while one waits or runs are counted and covered by it.
+- **Delivery:** a check is saved like any firing (`PendingTimerEvent`, kind `quiet`, with its `timerId`) until it is over; pending when the platform stops, it is delivered again, marked. A failed or stopped check stays pending too, until the next start or the reminder's next firing, which replaces it: at most one per reminder.
+- **Cost:** each check reads the agent's whole context, so a quiet reminder fires at most every 5 minutes. Model usage counts unpromoted checks as `heartbeat`.
+- **Seen in:** Activity shows every check in full (`Quiet check active/ended`, `promoted`, `dropped` with any note). The reminder keeps how its last five ended (`AgentTimer.outcomes`): nothing new, told its owner in the private chat (with the first 80 characters), took another action, became part of a turn a message started, or could not finish.
+
+**Permission.** Clock times and quiet reminders need **Agent settings → Timers → Clock times and quiet checks** (`Agent.quietChecks`, off by default; `PATCH /api/agents/:id {quietChecks}`). `set_reminder` refuses without it, telling the agent that its owner can allow it. It is checked again at every firing and when a waiting check starts: turned off, the reminders are kept but **paused** (shown so in the settings and in `list_timers`); turned on again, they go on from their next time, and what came due meanwhile is skipped.
 
 ## Firing
 
@@ -24,7 +39,7 @@ A firing is also saved, in the same transaction, as a `PendingTimerEvent` (the p
 
 ## Owner changes
 
-Agent settings → **Timers** lists the agent's timers and reminders with their next time and, for reminders, how often they fired (live: `timers_updated` events). The owner can cancel one, or change its note, next time, interval (minutes) or times in all, checked like the agent's own (`GET`/`PUT /api/agents/:id/timers`, audited as `agent.update` · timers, all or nothing). Saving first asks, in a dialog, to confirm that the agent will be told; after saving it gets one platform note, with the owner's authority, listing each change ("Cancelled your timer …", "Changed your reminder …: next at …"), in its next turn or, if it is working, as a new input.
+Agent settings → **Timers** lists the agent's timers and reminders with their next time and, for reminders, how often they fired (live: `timers_updated` events). The owner can cancel one, or change its note, next time, interval (minutes) or times in all, a clock-time reminder's days and time, and whether it is quiet ("Only tell me if something changed"), checked like the agent's own (`GET`/`PUT /api/agents/:id/timers`, audited as `agent.update` · timers, all or nothing). Saving first asks, in a dialog, to confirm that the agent will be told; after saving it gets one platform note, with the owner's authority, listing each change ("Cancelled your timer …", "Changed your reminder …: next at …"), in its next turn or, if it is working, as a new input.
 
 ## Computer events
 
@@ -44,7 +59,7 @@ A heartbeat is a platform event (`heartbeat`, with the owner's authority) run as
 
 ## Restart checks
 
-When the platform restarts (a crash, an update, a host reboot) while an agent is working, its run is cut off and nothing restarts it by itself. A crash leaves its run active (the next start marks it `Run interrupted`); a clean shutdown (a deploy) stops it (`Stopped`) but first notes the work it is about to stop in `restart-checks.json` beside the database, read and removed on the next start. Once the backend is up, each agent whose interrupted run was real work gets one **restart check** (`backend/src/heartbeat.ts`, `startRestartCheck` in `dm-broker.ts`): real work is a run whose status was still `Run active`, a heartbeat or restart check that had been promoted, or a restart check still deciding (a second restart before it decided: the work it was about is still undecided, so it is asked again; the saved conversation still ends with that work); an unpromoted heartbeat is not (it had changed nothing). For an agent with several, only its latest counts.
+When the platform restarts (a crash, an update, a host reboot) while an agent is working, its run is cut off and nothing restarts it by itself. A crash leaves its run active (the next start marks it `Run interrupted`); a clean shutdown (a deploy) stops it (`Stopped`) but first notes the work it is about to stop in `restart-checks.json` beside the database, read and removed on the next start. Once the backend is up, each agent whose interrupted run was real work gets one **restart check** (`backend/src/heartbeat.ts`, `startRestartCheck` in `dm-broker.ts`): real work is a run whose status was still `Run active`, a heartbeat, quiet check or restart check that had been promoted, or a restart check still deciding (a second restart before it decided: the work it was about is still undecided, so it is asked again; the saved conversation still ends with that work); an unpromoted heartbeat is not (it had changed nothing). For an agent with several, only its latest counts.
 
 A restart check is a heartbeat branch with its own prompt (platform event `restart`): it names when the cut-off run started, its last activity and where it was (the private chat, a channel or a Discord channel), and that the restart released any computer the agent held. As with a heartbeat, reading is free and the first change (a `w` or `rw` tool, or a real message arriving) **promotes** it: the branch becomes the agent's real turn and it resumes from there (`Restart check: resuming`). If it changes nothing, it is **dropped** without the note question: nothing is kept, as if the check never happened (`Restart check: not resuming`). The event carries the owner's authority only when the interrupted work was in the private chat. Its model calls count as `triage` until it resumes.
 
@@ -52,4 +67,4 @@ While a check runs, the chat's status line reads "<agent> is checking whether to
 
 ## Guidance
 
-The system prompt carries a short "Time, timers and reminders" section, and Swarm Knowledge `concepts/time` defines timers and reminders, `practices/scheduling` gives the scheduling patterns (a clock time → compute the delay; recurring → chain timers or use a reminder), and `practices/waiting` compares timers, reminders, [computer watches](agent-computer-use.md#watches) and terminal events. `list_timers` and `cancel_timer` also cover watches.
+The system prompt carries a short "Time, timers and reminders" section, and Swarm Knowledge `concepts/time` defines timers and reminders, `practices/scheduling` gives the scheduling patterns (one clock time → compute the delay; recurring → a reminder, by interval or, where allowed, by `at` and `days`, and `quiet`), and `practices/waiting` compares timers, reminders, [computer watches](agent-computer-use.md#watches) and terminal events. `list_timers` and `cancel_timer` also cover watches.

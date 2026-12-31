@@ -4,11 +4,13 @@ import { Type } from '@sinclair/typebox';
 import {
   MAX_ACTIVE_TIMERS,
   MAX_DELAY_SECONDS,
+  MIN_QUIET_SECONDS,
   MIN_REMINDER_SECONDS,
   TIMER_NOTE_MAX,
   TimerError,
   type AgentTimers,
 } from './agent-timers';
+import { DAYS, type Day } from './clock-times';
 import type { ComputerWatches } from './computer-use/watches';
 import type { AgentRecordings } from './computer-use/recordings';
 
@@ -51,7 +53,7 @@ export function currentTime(timeZone?: string, now = new Date()) {
 
 /**
  * Time awareness for every agent, with or without a computer: the current time, one-shot timers and repeating
- * reminders that wake the agent with a platform event. Not cron: the agent computes delays itself.
+ * reminders (at an interval or, where its owner allows it, at clock times and quiet) that wake it with a platform event.
  */
 export function createTimeTools(
   timers: AgentTimers,
@@ -68,7 +70,7 @@ export function createTimeTools(
       defineTool({
         name: 'current_time',
         label: 'Current time',
-        description: `The current date and time (UTC, Unix ms, and local time in an IANA time zone such as "America/Toronto"; your owner's zone${zone ? ` (${zone})` : ''} by default). Use it before computing a delay for set_timer or set_reminder. Read practices/scheduling for scheduling patterns.`,
+        description: `The current date and time (UTC, Unix ms, and local time in an IANA time zone such as "America/Toronto"; your owner's zone${zone ? ` (${zone})` : ''} by default). Use it before computing a delay for set_timer. Read practices/scheduling for scheduling patterns.`,
         parameters: Type.Object(
           { timezone: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })) },
           { additionalProperties: false },
@@ -98,22 +100,31 @@ export function createTimeTools(
       defineTool({
         name: 'set_reminder',
         label: 'Set reminder',
-        description: `A repeating reminder: fires every every_seconds (${MIN_REMINDER_SECONDS}..${MAX_DELAY_SECONDS}), times times in all (1 or more; leave out to repeat until cancel_timer). More often than every 300 seconds, times is required and at most 360. The first firing is start_in_seconds from now (default: one interval). Each firing wakes you with your note (required, up to ${TIMER_NOTE_MAX} characters), its index/total, the previous firing time, and whether it is the last. Survives restarts; occurrences missed while the platform was offline are counted, not replayed.`,
+        description: `A repeating reminder, by exactly one of every_seconds (${MIN_REMINDER_SECONDS}..${MAX_DELAY_SECONDS}) or at (a time of day "HH:MM" in your owner's time zone${zone ? `, ${zone}` : ''}, right across clock changes, on days: ${DAYS.join(', ')}; every day when left out). It fires times times in all (1 or more; leave out to repeat until cancel_timer). More often than every 300 seconds, times is required and at most 360. With every_seconds the first firing is start_in_seconds from now (default: one interval). Each firing wakes you with your note (required, up to ${TIMER_NOTE_MAX} characters), its index/total, the previous firing time, and whether it is the last. quiet:true ("only tell me if something changed"; at most every ${MIN_QUIET_SECONDS} seconds) runs each firing as a private branch once you are idle: reading is free, your first change makes it your real turn, otherwise it is dropped with at most a short note for its next check. Each check reads your whole context, so check no more often than useful. at and quiet need your owner's permission; the tool says so when you lack it. Survives restarts; occurrences missed while the platform was offline are counted, not replayed.`,
         parameters: Type.Object(
           {
-            every_seconds: Type.Number({ minimum: MIN_REMINDER_SECONDS, maximum: MAX_DELAY_SECONDS }),
+            every_seconds: Type.Optional(Type.Number({ minimum: MIN_REMINDER_SECONDS, maximum: MAX_DELAY_SECONDS })),
+            at: Type.Optional(Type.String({ maxLength: 5, description: 'A time of day, 24 hours: "08:30".' })),
+            days: Type.Optional(
+              Type.Array(Type.Union(DAYS.map(day => Type.Literal(day))), { maxItems: 7, description: 'With at.' }),
+            ),
+            quiet: Type.Optional(Type.Boolean()),
             times: Type.Optional(Type.Integer({ minimum: 1 })),
             note: Type.String({ minLength: 1, maxLength: TIMER_NOTE_MAX }),
             start_in_seconds: Type.Optional(Type.Number({ minimum: 0, maximum: MAX_DELAY_SECONDS })),
           },
           { additionalProperties: false },
         ),
-        async execute(_call, { every_seconds, times, note, start_in_seconds }) {
+        async execute(_call, { every_seconds, at, days, quiet, times, note, start_in_seconds }) {
           return guarded(() =>
             timers.create(agentId, {
               kind: 'reminder',
+              // Neither with at: its next time is worked out in the owner's zone.
               delaySeconds: start_in_seconds ?? every_seconds,
               everySeconds: every_seconds,
+              at,
+              days: days as Day[] | undefined,
+              quiet,
               times,
               note,
               human: humanAuthority(),
@@ -125,13 +136,20 @@ export function createTimeTools(
         name: 'list_timers',
         label: 'List timers',
         description:
-          'Your pending timers and reminders, soonest first, with their ids, notes and next firing time, and your computer watches (watch_terminal/watch_desktop) and monitors (monitor), under watches, with their next check or output and timeout, and your recordings (start_recording).',
+          'Your pending timers and reminders, soonest first, with their ids, notes and next firing time (a paused one does not fire), and your computer watches (watch_terminal/watch_desktop) and monitors (monitor), under watches, with their next check or output and timeout, and your recordings (start_recording).',
         parameters: Type.Object({}, { additionalProperties: false }),
         async execute() {
           const watching = watches?.list(agentId) ?? [];
           const recording = recordings?.list(agentId) ?? [];
           return reply({
-            timers: await timers.list(agentId),
+            timers: (await timers.list(agentId)).map(({ outcomes: _, ...timer }) =>
+              timer.paused
+                ? {
+                    ...timer,
+                    paused: 'Your owner does not allow clock times and quiet checks now; it resumes when they do.',
+                  }
+                : timer,
+            ),
             ...(watching.length ? { watches: watching } : {}),
             ...(recording.length ? { recordings: recording } : {}),
           });
@@ -156,4 +174,4 @@ export function createTimeTools(
 }
 
 export const TIME_GUIDANCE = `## Time, timers and reminders
-You have a sense of time. Call current_time instead of guessing the date or time. To come back to something later, set_timer({seconds, note}) and end your turn rather than waiting or polling; the note (up to 256 characters) is what you will see when it fires. set_reminder repeats every N seconds for a number of times (or until cancel_timer). A firing arrives as a platform event, not a human message: act on your note and message the human only if useful. There is no cron yet: compute the delay to a clock time yourself and chain timers for recurring schedules. While you work, the platform may add a time note ("[Time note from the platform (not a message): it is now …]") before your next step; it is information, not a request. Read Swarm Knowledge practices/waiting and practices/scheduling before relying on these for anything scheduled.`;
+You have a sense of time. Call current_time instead of guessing the date or time. To come back to something later, set_timer({seconds, note}) and end your turn rather than waiting or polling; the note (up to 256 characters) is what you will see when it fires. set_reminder repeats every N seconds, or at a time of day on chosen days (at:"08:30", days:["mon","fri"], in your owner's time zone), for a number of times or until cancel_timer; with quiet:true it checks in a private branch that is dropped when nothing changed ("only tell me if something changed"). Times of day and quiet need your owner's permission. A firing arrives as a platform event, not a human message: act on your note and message the human only if useful. For one moment ("at 9 tomorrow") compute the delay from current_time. While you work, the platform may add a time note ("[Time note from the platform (not a message): it is now …]") before your next step; it is information, not a request. Read Swarm Knowledge practices/waiting and practices/scheduling before relying on these for anything scheduled.`;

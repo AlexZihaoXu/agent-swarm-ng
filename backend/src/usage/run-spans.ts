@@ -84,7 +84,8 @@ const yieldToEventLoop = () => new Promise<void>(resolve => setImmediate(resolve
 /**
  * Spans for runs recorded before spans existed, from the operator activity archive (once per run: runId is unique, so
  * a later start finds them saved). Only agent runs count: their IDs are bare UUIDs, while standalone checks (watch,
- * sleep, idle compaction, Discord and reaction checks) have prefixed IDs. A heartbeat counts only if it was promoted.
+ * sleep, idle compaction, Discord and reaction checks) have prefixed IDs. A heartbeat or quiet check counts only if it was
+ * promoted.
  * The queue-time admission and run-status rows are left out, so a span covers the work, not the wait. Reads the
  * archive in sequence chunks and yields between them.
  */
@@ -108,8 +109,8 @@ export async function backfillRunSpans(database: PlatformStore, before = PROCESS
     >`SELECT "runId", "agentId",
         MIN(CASE WHEN "id" NOT LIKE '%:admission' AND "id" NOT LIKE '%:run-status' THEN "timestamp" END) AS "first",
         MAX(CASE WHEN "id" NOT LIKE '%:admission' AND "id" NOT LIKE '%:run-status' THEN "timestamp" END) AS "last",
-        MAX("label" LIKE 'Heartbeat %') AS "heartbeat",
-        MAX("label" = 'Heartbeat promoted') AS "promoted"
+        MAX("label" LIKE 'Heartbeat %' OR "label" LIKE 'Quiet check %') AS "heartbeat",
+        MAX("label" IN ('Heartbeat promoted', 'Quiet check promoted')) AS "promoted"
       FROM "Activity"
       WHERE "sequence" > ${from} AND "sequence" <= ${from + chunk} AND "timestamp" < ${before.getTime()}
       GROUP BY "runId", "agentId"`;

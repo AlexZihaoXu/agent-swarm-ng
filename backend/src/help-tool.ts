@@ -84,7 +84,7 @@ export function createHelpTool(
           const used = [...new Set(chosen.map(tool => accessOf(tool)!))];
           lines.push(`Classes: ${used.map(level => `${level} = ${ACCESS_MEANING[level]}`).join('; ')}.`);
           if (heartbeat() && used.some(level => level === 'w' || level === 'rw'))
-            lines.push('In this heartbeat: r is free; the first w or rw call makes it your real turn.');
+            lines.push('In this private branch: r is free; the first w or rw call makes it your real turn.');
         }
         const simple = fields.size === 1 && fields.has('class');
         for (const tool of chosen) {

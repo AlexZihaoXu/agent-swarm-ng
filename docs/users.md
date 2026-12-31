@@ -42,7 +42,7 @@ A user's endpoint must be a **public** address, by the same policy as the agents
 
 ## Time zone
 
-Each person has a time zone (`User.timeZone`, Settings → Account). The dashboard sets the browser's while none is chosen. An agent uses its organization owner's: its time notes and `current_time` default to it, and its system prompt says to give the owner clock times in it (message timestamps are UTC). Without one, the platform's zone (the backend's `TZ`, UTC unless set) applies. `PATCH /api/auth/account {timeZone}` (an IANA name) sets one's own.
+Each person has a time zone (`User.timeZone`, Settings → Account). The dashboard sets the browser's while none is chosen. An agent uses its organization owner's: its time notes and `current_time` default to it, its [clock-time reminders](agent-time.md#clock-times) are in it and follow a change, and its system prompt says to give the owner clock times in it (message timestamps are UTC). Without one, the platform's zone (the backend's `TZ`, UTC unless set) applies. `PATCH /api/auth/account {timeZone}` (an IANA name) sets one's own.
 
 ## Notifications
 

@@ -297,3 +297,28 @@ it('accepts only time-note windows that divide the hour', async () => {
     await app.close();
   }
 });
+
+it('lets the owner allow quiet checks, and edit a clock-time reminder, over the API', async () => {
+  const { app, agent, database } = await setup();
+  try {
+    expect(agent.quietChecks).toBe(false);
+    const patch = (quietChecks: boolean) =>
+      app.inject({ method: 'PATCH', url: `/api/agents/${agent.id}`, payload: { quietChecks } });
+    expect((await patch(true)).json().quietChecks).toBe(true);
+    const { id } = await database.client.agentTimer.create({
+      data: { agentId: agent.id, kind: 'reminder', note: 'look', nextAt: new Date(Date.now() + 1e8), at: '08:30' },
+    });
+    const edit = (change: object) =>
+      app.inject({ method: 'PUT', url: `/api/agents/${agent.id}/timers`, payload: { changes: [{ id, ...change }] } });
+    expect((await edit({ at: '8:30' })).statusCode).toBe(400);
+    expect((await edit({ days: ['someday'] })).statusCode).toBe(400);
+    expect((await edit({ days: ['sun'], quiet: true })).json().timers).toMatchObject([
+      { at: '08:30', days: ['sun'], quiet: true, outcomes: [] },
+    ]);
+    expect((await patch(false)).json().quietChecks).toBe(false);
+    const { timers } = (await app.inject({ method: 'GET', url: `/api/agents/${agent.id}/timers` })).json();
+    expect(timers).toMatchObject([{ id, paused: true }]);
+  } finally {
+    await app.close();
+  }
+});

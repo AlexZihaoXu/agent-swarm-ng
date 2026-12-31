@@ -14,7 +14,14 @@ import { timeNoteFor } from './time-notes';
 
 /** Continuations in a row a turn's todo checks may start (docs/agent-todos.md). */
 export const TODO_CONTINUATIONS = 3;
-import { branchName, HEARTBEAT_NOTE_QUESTION, heartbeatPromotion, promotes, type HeartbeatBranch } from './heartbeat';
+import {
+  branchName,
+  HEARTBEAT_NOTE_QUESTION,
+  heartbeatPromotion,
+  promotes,
+  QUIET_NOTE_QUESTION,
+  type HeartbeatBranch,
+} from './heartbeat';
 import {
   channelInput,
   createChatSession,
@@ -208,15 +215,15 @@ export async function runChat(
         void live.abort();
       }
     };
-    const promote = (reason: string) => {
+    const promote = (reason: string, joined = false) => {
       if (promoted) return false;
       promoted = true;
-      if (heartbeat) heartbeat.branch.promoted = true;
+      if (heartbeat) Object.assign(heartbeat.branch, { promoted: true, joined });
       // Now it is real work: the run counts as active time from its start.
       active?.();
       if (kind === 'restart') {
         activity.record('status', 'Restart check: resuming', `It resumes its interrupted work: ${reason}.`);
-      } else activity.record('status', 'Heartbeat promoted', `It became a real turn: ${reason}.`);
+      } else activity.record('status', `${branchName({ kind })} promoted`, `It became a real turn: ${reason}.`);
       queueCheckpoint();
       return true;
     };
@@ -260,7 +267,7 @@ export async function runChat(
       };
       // A real message arriving makes the heartbeat a real turn: that message is answered in it.
       inbox.onAdd = () => {
-        if (promote('a new message arrived')) promotionNotice = heartbeatPromotion('a new message arrived', kind);
+        if (promote('a new message arrived', true)) promotionNotice = heartbeatPromotion('a new message arrived', kind);
       };
     }
     // Time notes: the current time once per clock window, stacked before the next model call (never interrupting).
@@ -571,7 +578,8 @@ export async function runChat(
       if (hooks.prepare) batch.messages = await hooks.prepare(batch.messages);
       if (!batch.messages.length) continue;
       // A real message (even one that arrived before the heartbeat started) makes it a real turn before it is read.
-      if (heartbeat && batch.messages.some(item => item.source?.platform !== kind)) promote('a new message arrived');
+      if (heartbeat && batch.messages.some(item => item.source?.platform !== kind))
+        promote('a new message arrived', true);
       const peerOnly = batch.messages.every(item => item.source);
       published = 0;
       finalPublished = false;
@@ -627,7 +635,7 @@ export async function runChat(
           // A quiet heartbeat asks once for a note before it is dropped (a restart check leaves nothing).
           if (
             heartbeat &&
-            kind === 'heartbeat' &&
+            kind !== 'restart' &&
             !promoted &&
             !signal.aborted &&
             !inbox.hasPending() &&
@@ -635,7 +643,11 @@ export async function runChat(
           ) {
             heartbeat.branch.asking = true;
             await main.sendCustomMessage(
-              { customType: 'heartbeat-note', display: false, content: HEARTBEAT_NOTE_QUESTION },
+              {
+                customType: 'heartbeat-note',
+                display: false,
+                content: kind === 'quiet' ? QUIET_NOTE_QUESTION : HEARTBEAT_NOTE_QUESTION,
+              },
               { triggerTurn: true },
             );
             heartbeat.branch.asking = false;
@@ -801,9 +813,9 @@ export async function runChat(
       } else
         activity.record(
           'status',
-          'Heartbeat dropped',
+          `${branchName({ kind })} dropped`,
           heartbeat.branch.note
-            ? `Nothing changed. Note kept in its context: ${heartbeat.branch.note}`
+            ? `Nothing changed. Note kept ${kind === 'quiet' ? 'for its next check' : 'in its context'}: ${heartbeat.branch.note}`
             : 'Nothing changed; nothing was kept in its context.',
         );
       await heartbeat.dropped(heartbeat.branch.note).catch(() => {});

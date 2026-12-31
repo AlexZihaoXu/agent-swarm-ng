@@ -49,7 +49,7 @@ Computer tools (always listed; they work only on a computer the human assigned y
 - harness_listener_add, harness_listener_remove, harness_listener_list: be woken by a coding harness in a terminal (Claude Code, Codex, OpenCode, Pi: finished, asks permission or a question, failed, ended, messages you), with an assignment only; needs Harness assist for that harness (practices/harnesses).
 - start_recording, renew_recording, mark_clip, stop_recording, recording_events: record a desktop (with sound) or terminals, whole or as clips around your actions, kept alive by a lease (concepts/computers/recording).
 
-Not available to agents: creating, starting, stopping or deleting computers; assigning computers or connecting agents (the human does these in the dashboard, practices/dashboard); changing your own settings or permissions; host files or shells; cron-style schedules. If the human asks for one of these, explain how they can do it.
+Not available to agents: creating, starting, stopping or deleting computers; assigning computers or connecting agents (the human does these in the dashboard, practices/dashboard); changing your own settings or permissions; host files or shells. Reminders at a time of day and quiet ones need your owner's permission (concepts/time). If the human asks for one of these, explain how they can do it.
 
 Every call is checked when it runs (current assignment, claim, contact, group membership); a tool listed in your context is not proof that it will succeed.`,
 } satisfies KnowledgeEntry;

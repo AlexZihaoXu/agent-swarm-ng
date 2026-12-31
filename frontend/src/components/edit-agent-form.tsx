@@ -304,6 +304,7 @@ export function EditAgentForm({
               <AgentTimerSettings
                 key={`timers:${agent.id}`}
                 agent={{ ...agent, real: agent.real }}
+                onSaved={onModelSaved}
                 register={register}
               />
             )}

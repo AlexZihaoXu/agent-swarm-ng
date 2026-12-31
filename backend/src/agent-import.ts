@@ -10,13 +10,15 @@ import { AGENT_FILE_FORMAT, AGENT_FILE_VERSION, type ExportIncludes } from './ag
 import { dmConversationId, IMPORTED_DM } from './swarm-store';
 import { encodeAvatar, parseAvatar } from './agent-avatar';
 import { COMPACTION_RANGES } from './background-compaction';
-import { HEARTBEAT_CHECKLIST_MAX, HEARTBEAT_MINUTES } from './heartbeat';
-import { TIME_NOTE_CHOICES, TIME_NOTE_DEFAULT } from './time-notes';
+import { HEARTBEAT_CHECKLIST_MAX, HEARTBEAT_MINUTES, HEARTBEAT_NOTE_MAX } from './heartbeat';
+import { CLOCK_TIME, daysColumn, nextClockTime } from './clock-times';
+import { platformZone, TIME_NOTE_CHOICES, TIME_NOTE_DEFAULT } from './time-notes';
 import {
   FAST_REMINDER_SECONDS,
   MAX_ACTIVE_TIMERS,
   MAX_DELAY_SECONDS,
   MAX_FAST_REMINDER_TIMES,
+  MIN_QUIET_SECONDS,
   MIN_REMINDER_SECONDS,
   TIMER_NOTE_MAX,
 } from './agent-timers';
@@ -52,10 +54,9 @@ const integer = (value: unknown, fallback: number) => Math.trunc(number(value, f
 /** A whole number within the bounds the settings routes enforce. */
 const within = (value: unknown, fallback: number, range: { minimum: number; maximum: number }) =>
   Math.min(range.maximum, Math.max(range.minimum, integer(value, fallback)));
-const CLOCK = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const clock = (value: unknown, fallback: string) => {
   const parsed = text(value, fallback);
-  return parsed === '' || CLOCK.test(parsed) ? parsed : fallback;
+  return parsed === '' || CLOCK_TIME.test(parsed) ? parsed : fallback;
 };
 const FILE_KINDS = ['image', 'video', 'text', 'pdf', 'other', 'scratch'];
 const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
@@ -142,6 +143,7 @@ export async function importAgent(
         : TIME_NOTE_DEFAULT,
       helpersEnabled: bool(settings.helpersEnabled, true),
       ticketTools: JSON.stringify(parseGrant(text(settings.ticketTools, '[]'))),
+      quietChecks: bool(settings.quietChecks, false),
       memoryIndex: text(settings.memoryIndex),
       sleepFrom: clock(settings.sleepFrom, '03:00'),
       sleepTo: clock(settings.sleepTo, '05:00'),
@@ -357,25 +359,41 @@ export async function importAgent(
       });
     const timers = await archive.json<{ timers?: Row[]; pending?: Row[] }>('timers.json').catch(() => ({}) as never);
     // Within what setting a timer allows: at most 25, 30 days ahead, reminders every 10 s or more (bounded times
-    // when faster than every 5 minutes).
+    // when faster than every 5 minutes; a quiet one no faster than that). Clock times are in the new owner's zone.
+    const home = await client.organization.findUnique({
+      where: { id: organizationId },
+      select: { owner: { select: { timeZone: true } } },
+    });
+    const zone = home?.owner.timeZone || platformZone();
+    const timerIds = new Map<string, string>();
     for (const timer of (Array.isArray(timers.timers) ? timers.timers : []).slice(0, MAX_ACTIVE_TIMERS)) {
       const reminder = timer.kind === 'reminder';
+      const at = reminder ? clock(timer.at, '') : '';
+      const days = daysColumn(text(timer.days) ? text(timer.days).split(',') : undefined);
+      const quiet = reminder && bool(timer.quiet, false);
       const every = within(timer.intervalMs, 60_000, {
-        minimum: MIN_REMINDER_SECONDS * 1000,
+        minimum: (quiet ? MIN_QUIET_SECONDS : MIN_REMINDER_SECONDS) * 1000,
         maximum: MAX_DELAY_SECONDS * 1000,
       });
       const total = timer.total == null ? null : Math.max(1, integer(timer.total, 1));
       const nextAt = date(timer.nextAt);
-      await client.agentTimer.create({
+      const { id } = await client.agentTimer.create({
         data: {
           agentId,
           kind: reminder ? 'reminder' : 'timer',
           note: text(timer.note).slice(0, TIMER_NOTE_MAX),
-          nextAt: new Date(Math.min(nextAt.getTime(), Date.now() + MAX_DELAY_SECONDS * 1000)),
-          intervalMs: reminder ? every : null,
+          nextAt: new Date(
+            at
+              ? nextClockTime(at, days, zone, Date.now())
+              : Math.min(nextAt.getTime(), Date.now() + MAX_DELAY_SECONDS * 1000),
+          ),
+          intervalMs: reminder && !at ? every : null,
+          ...(at ? { at, days } : {}),
+          quiet,
+          lastNote: text(timer.lastNote).slice(0, HEARTBEAT_NOTE_MAX + 30),
           total: !reminder
             ? 1
-            : every < FAST_REMINDER_SECONDS * 1000
+            : !at && every < FAST_REMINDER_SECONDS * 1000
               ? Math.min(total ?? MAX_FAST_REMINDER_TIMES, MAX_FAST_REMINDER_TIMES)
               : total,
           fired: Math.max(0, integer(timer.fired, 0)),
@@ -384,6 +402,7 @@ export async function importAgent(
           createdAt: date(timer.createdAt),
         },
       });
+      if (text(timer.id)) timerIds.set(text(timer.id), id);
     }
     for (const event of (Array.isArray(timers.pending) ? timers.pending : []).slice(0, MAX_ACTIVE_TIMERS))
       await client.pendingTimerEvent.create({
@@ -393,6 +412,7 @@ export async function importAgent(
           kind: text(event.kind, 'timer'),
           text: text(event.text),
           human: bool(event.human, false),
+          timerId: timerIds.get(text(event.timerId)) ?? null,
           createdAt: date(event.createdAt),
         },
       });

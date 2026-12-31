@@ -32,9 +32,9 @@ async function fixture(script: {
     if (last.role === 'user') asked.push(text);
     const channel = /\[channel: ([^\]]+)\]/.exec(JSON.stringify(body.messages))?.[1];
     let call: { name: string; args: object } | undefined;
-    if (last.role === 'user' && text.includes('Leave a short note for yourself'))
+    if (last.role === 'user' && text.includes('Leave a short note'))
       call = script.note ? { name: 'leave_note', args: { text: script.note } } : undefined;
-    else if (last.role === 'user' && (text.includes('Heartbeat ') || text.includes('Restart check ')))
+    else if (last.role === 'user' && /Heartbeat |Restart check |quiet reminder /.test(text))
       call =
         script.first === 'help'
           ? { name: 'help', args: { class: 'r' } }
@@ -386,6 +386,105 @@ it('a clean shutdown (a deploy) notes the work it stops, and the next start give
     next?.close();
     await runs.shutdown();
     await next?.settled();
+    await f.close();
+  }
+}, 60_000);
+
+/** A quiet reminder of the agent's, allowed by its owner, due now. */
+async function quietFixture(script: Parameters<typeof fixture>[0]) {
+  const f = await fixture(script);
+  await f.broker.timers.grant(f.agent.id, true);
+  const remind = () =>
+    f.broker.timers.create(f.agent.id, {
+      kind: 'reminder',
+      delaySeconds: 0,
+      everySeconds: 300,
+      quiet: true,
+      note: 'New assignments?',
+      human: true,
+    });
+  const pending = () => f.database.client.pendingTimerEvent.count();
+  const outcomes = async () => (await f.broker.timers.list(f.agent.id))[0]?.outcomes;
+  const outcome = () => vi.waitFor(async () => expect(await outcomes()).toHaveLength(1), { timeout: 30000 });
+  return { ...f, remind, pending, outcomes, outcome };
+}
+
+it('drops a quiet check that changed nothing: only its reminder keeps the note', async () => {
+  const f = await quietFixture({ first: 'help', note: 'Newest: assignment 2.' });
+  try {
+    const { id } = await f.remind();
+    await f.outcome();
+    await f.idle();
+    expect(f.asked[0]).toContain('New assignments?');
+    // Not even the note is in the agent's own context.
+    expect(await f.saved()).not.toMatch(/assignment|note to self/);
+    expect(await f.outcomes()).toMatchObject([{ result: 'nothing' }]);
+    expect((await f.database.client.agentTimer.findUnique({ where: { id } }))?.lastNote).toMatch(
+      / UTC: Newest: assignment 2\.$/,
+    );
+    expect(await f.pending()).toBe(0);
+    expect(await f.database.client.message.count()).toBe(0);
+    const log = (await f.labels()).join('\n');
+    expect(log).toContain('Quiet check ended');
+    expect(log).toContain('Quiet check dropped: Nothing changed. Note kept for its next check: Newest');
+    expect(log).not.toContain('Heartbeat');
+  } finally {
+    await f.close();
+  }
+}, 60_000);
+
+it('makes a quiet check a real turn at its first change, and keeps what it told its owner', async () => {
+  const f = await quietFixture({ first: 'send_message' });
+  try {
+    await f.remind();
+    await f.outcome();
+    await f.idle();
+    expect(await f.outcomes()).toMatchObject([{ result: 'told', text: 'Build finished.' }]);
+    expect(await f.saved()).toContain('This quiet check is now your real turn (you called send_message)');
+    expect((await f.labels()).join('\n')).toContain('Quiet check promoted');
+    expect(await f.pending()).toBe(0);
+  } finally {
+    await f.close();
+  }
+}, 60_000);
+
+it('holds a quiet check while the agent is busy, without taking its messages, and drops it if no longer allowed', async () => {
+  const f = await quietFixture({ first: 'help' });
+  try {
+    const busy = () => {
+      let release!: () => void;
+      const held = new Promise<void>(resolve => (release = resolve));
+      const run = f.runs.enqueue(
+        { agentId: f.agent.id, channelId: f.agent.channels[0].id, clientMessageId: crypto.randomUUID() },
+        () => held,
+      );
+      return { run, release };
+    };
+    const first = busy();
+    await f.remind();
+    await vi.waitFor(async () => expect(await f.pending()).toBe(1));
+    await new Promise(resolve => setTimeout(resolve, 300));
+    // Not queued behind the turn: a message still reaches the turn.
+    expect(f.runs.snapshot()).toHaveLength(1);
+    const message = { role: 'user' as const, id: crypto.randomUUID(), text: 'More', timestamp: Date.now() };
+    const event = { type: 'message', channelId: f.agent.channels[0].id };
+    expect(f.runs.offer(f.agent.id, message, event)?.runId).toBe(first.run.runId);
+    expect(f.asked).toHaveLength(0);
+    first.release();
+    await f.outcome();
+    await f.idle();
+    expect(await f.outcomes()).toMatchObject([{ result: 'nothing' }]);
+
+    const second = busy();
+    await f.database.client.agentTimer.updateMany({ data: { nextAt: new Date() } });
+    await f.broker.timers.check();
+    expect(await f.pending()).toBe(1);
+    await f.broker.timers.grant(f.agent.id, false);
+    second.release();
+    await vi.waitFor(async () => expect(await f.pending()).toBe(0));
+    await f.idle();
+    expect(await f.outcomes()).toHaveLength(1);
+  } finally {
     await f.close();
   }
 }, 60_000);

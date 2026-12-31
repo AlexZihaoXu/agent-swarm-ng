@@ -7934,6 +7934,119 @@
                               }
                             ]
                           },
+                          "at": {
+                            "type": "string"
+                          },
+                          "days": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "mon"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "tue"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "wed"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "thu"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "fri"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "sat"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "sun"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "timeZone": {
+                            "type": "string"
+                          },
+                          "quiet": {
+                            "type": "boolean"
+                          },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "at",
+                                "result"
+                              ],
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "result": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "nothing"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "told"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "acted"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "joined"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "failed"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "text": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "paused": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "string"
                           }
@@ -8022,6 +8135,65 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "at": {
+                          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                          "type": "string"
+                        },
+                        "days": {
+                          "minItems": 1,
+                          "maxItems": 7,
+                          "uniqueItems": true,
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "mon"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "tue"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "wed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "thu"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "fri"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "sat"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "sun"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "quiet": {
+                          "type": "boolean"
                         }
                       }
                     }
@@ -8109,6 +8281,119 @@
                                 ]
                               }
                             ]
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "days": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "mon"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "tue"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "wed"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "thu"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "fri"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "sat"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "sun"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "timeZone": {
+                            "type": "string"
+                          },
+                          "quiet": {
+                            "type": "boolean"
+                          },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "at",
+                                "result"
+                              ],
+                              "properties": {
+                                "at": {
+                                  "type": "string"
+                                },
+                                "result": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "nothing"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "told"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "acted"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "joined"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "failed"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "text": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "paused": {
+                            "type": "boolean"
                           },
                           "createdAt": {
                             "type": "string"
@@ -26602,6 +26887,7 @@
                           "timeNoteMinutes",
                           "helpersEnabled",
                           "ticketTools",
+                          "quietChecks",
                           "todos"
                         ],
                         "properties": {
@@ -27537,6 +27823,9 @@
                               ]
                             }
                           },
+                          "quietChecks": {
+                            "type": "boolean"
+                          },
                           "todos": {
                             "type": "array",
                             "items": {
@@ -27946,6 +28235,7 @@
                     "timeNoteMinutes",
                     "helpersEnabled",
                     "ticketTools",
+                    "quietChecks",
                     "todos"
                   ],
                   "properties": {
@@ -28880,6 +29170,9 @@
                           }
                         ]
                       }
+                    },
+                    "quietChecks": {
+                      "type": "boolean"
                     },
                     "todos": {
                       "type": "array",
@@ -29691,6 +29984,9 @@
                       ]
                     }
                   },
+                  "quietChecks": {
+                    "type": "boolean"
+                  },
                   "instructions": {
                     "maxLength": 20000,
                     "type": "string"
@@ -29850,6 +30146,7 @@
                     "timeNoteMinutes",
                     "helpersEnabled",
                     "ticketTools",
+                    "quietChecks",
                     "todos"
                   ],
                   "properties": {
@@ -30784,6 +31081,9 @@
                           }
                         ]
                       }
+                    },
+                    "quietChecks": {
+                      "type": "boolean"
                     },
                     "todos": {
                       "type": "array",
@@ -31081,6 +31381,7 @@
                     "timeNoteMinutes",
                     "helpersEnabled",
                     "ticketTools",
+                    "quietChecks",
                     "todos"
                   ],
                   "properties": {
@@ -32015,6 +32316,9 @@
                           }
                         ]
                       }
+                    },
+                    "quietChecks": {
+                      "type": "boolean"
                     },
                     "todos": {
                       "type": "array",
@@ -45766,6 +46070,7 @@
                         "timeNoteMinutes",
                         "helpersEnabled",
                         "ticketTools",
+                        "quietChecks",
                         "todos"
                       ],
                       "properties": {
@@ -46700,6 +47005,9 @@
                               }
                             ]
                           }
+                        },
+                        "quietChecks": {
+                          "type": "boolean"
                         },
                         "todos": {
                           "type": "array",

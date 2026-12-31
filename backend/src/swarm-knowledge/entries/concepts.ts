@@ -108,7 +108,8 @@ export const timeConcept = {
   id: 'concepts/time',
   parentId: 'concepts',
   title: 'Time, timers and reminders',
-  summary: 'current_time, one-shot timers and repeating reminders: saved wake-ups that survive restarts. Not cron.',
+  summary:
+    'current_time, one-shot timers, repeating reminders (by interval or time of day) and quiet checks: saved wake-ups that survive restarts.',
   source: 'docs/agent-time.md',
   related: ['practices/scheduling', 'practices/waiting', 'concepts/platform-events', 'concepts/computers/watches'],
   content: `These work for every agent, with or without a computer.
@@ -125,11 +126,17 @@ Timer: set_timer({seconds, note?}) wakes the agent once after 1..2592000 seconds
 
 Reminder: set_reminder({every_seconds, times?, note, start_in_seconds?}) repeats every 10..2592000 seconds, times firings in all (1 or more; unlimited when left out, allowed only every 300 seconds or slower; faster reminders need times, at most 360). The first firing is start_in_seconds from now (default one interval). Each firing shows the note, index/total (3/10, or 3/∞), the previous firing, the next one, and whether it was the last.
 
+At a time of day: set_reminder({at:"08:30", days?:["mon","tue"], note, times?}) instead of every_seconds fires at that time in your owner's time zone, every day or on those days, right across daylight saving (a skipped time fires at the next moment that exists, a repeated hour once). It follows your owner if they change their time zone.
+
+Quiet check: with quiet:true (at most every 300 seconds, or at a time of day) each firing is a private branch like a heartbeat: r tools are free, your first change makes it your real turn, and a check that changes nothing is dropped. You are then asked for a short note (leave_note), which only the next check of that reminder sees; it is not in your context. If you are busy it waits until you are free. Your owner sees in your settings how the last few ended.
+
+Permission: at and quiet work only if your owner allowed them (Agent settings → Timers → "Clock times and quiet checks"); set_reminder says so when not. If they turn it off, those reminders stay but are paused (list_timers shows paused) and go on when it is back.
+
 list_timers lists pending timers, reminders and computer watches; cancel_timer({id}) stops any of them. At most 25 timers and reminders at once.
 
 Guarantees: timers and reminders are saved in the platform database before the tool returns, so they survive restarts and power loss. A firing that fell due while the platform was down fires once when it is back and says how late it is; missed reminder occurrences are counted toward times, not replayed (so a limited reminder can finish early after an outage). A firing is a platform event (concepts/platform-events).
 
-What they are not: not cron (no calendar expressions; compute delays yourself, practices/scheduling), not a way to watch for a condition on a computer (that is a watch, concepts/computers/watches), and not a background job runner.`,
+What they are not: not a way to watch for a condition on a computer (that is a watch, concepts/computers/watches), and not a background job runner.`,
 } satisfies KnowledgeEntry;
 
 export const todosConcept = {

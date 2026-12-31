@@ -17,11 +17,13 @@ export const HEARTBEAT_CHECKLIST_MAX = 4000;
 export type HeartbeatBranch = {
   /**
    * A heartbeat (the owner's periodic check, the default) or a restart check: after a platform restart cut the
-   * agent's work short, a branch in which it decides whether to resume (docs/agent-time.md#restart-checks).
+   * agent's work short, a branch in which it decides whether to resume (docs/agent-time.md#restart-checks), or a
+   * quiet reminder's check (docs/agent-time.md#quiet-checks).
    */
-  kind?: 'heartbeat' | 'restart';
-  /** Set once the branch became a real turn. */
+  kind?: 'heartbeat' | 'restart' | 'quiet';
+  /** Set once the branch became a real turn; `joined` when a message arriving did it, not a change of its own. */
   promoted?: boolean;
+  joined?: boolean;
   /** Whether a use_computer call changes a claim held before the heartbeat (giving it up or switching away). */
   claimPromotes: (args: { computer?: string | null; write?: boolean }) => boolean;
   /** Set while the quiet heartbeat's note question is asked (only then may leave_note be used). */
@@ -35,9 +37,9 @@ export function heartbeatPrompt(checklist: string, now = new Date()) {
 ${checklist.trim() ? `Your owner's checklist:\n${checklist.trim()}` : 'No checklist: look over what you are responsible for (pending work, watches, timers, recent messages).'}`;
 }
 
-/** What a branch is called in the activity log: "Heartbeat" or "Restart check". */
+/** What a branch is called in the activity log. */
 export const branchName = (branch: Pick<HeartbeatBranch, 'kind'>) =>
-  branch.kind === 'restart' ? 'Restart check' : 'Heartbeat';
+  ({ heartbeat: 'Heartbeat', restart: 'Restart check', quiet: 'Quiet check' })[branch.kind ?? 'heartbeat'];
 
 /** The interrupted run a restart check is about. */
 export type InterruptedWork = { agentId: string; runId: string; channelId: string; startedAt: number; lastAt: number };
@@ -48,26 +50,31 @@ export function restartPrompt(work: InterruptedWork, where: string, now = new Da
 
 export const HEARTBEAT_NOTE_QUESTION = `Nothing changed this heartbeat, so it will be dropped from your context. Leave a short note for yourself (it stays in your context, e.g. what you checked and when to look again)? Call leave_note({text}), or end without it.`;
 
+export const QUIET_NOTE_QUESTION = `Nothing changed this check, so it will be dropped from your context. Leave a short note for the next check of this reminder (only that check sees it, e.g. the newest item you saw)? Call leave_note({text}), or end without it: the note it had stays.`;
+
 export function heartbeatPromotion(reason: string, kind: HeartbeatBranch['kind'] = 'heartbeat') {
   return kind === 'restart'
     ? `This restart check is now your real turn (${reason}): you are resuming, and everything in it stays in your context. Carry on.`
-    : `This heartbeat is now your real turn (${reason}): everything in it stays in your context. Carry on.`;
+    : `This ${kind === 'quiet' ? 'quiet check' : 'heartbeat'} is now your real turn (${reason}): everything in it stays in your context. Carry on.`;
 }
 
-/** The note tool offered only at the end of a quiet heartbeat. Saving a note is not a change. */
+/** The note tool offered only at the end of a quiet heartbeat or check. Saving a note is not a change. */
 export function createNoteTool(branch: HeartbeatBranch): AgentTool {
+  const check = branch.kind === 'quiet';
   return classify({ leave_note: 'r' }, [
     defineTool({
       name: 'leave_note',
-      label: 'Leave a heartbeat note',
-      description: `Only at the end of a quiet heartbeat: a note (at most ${HEARTBEAT_NOTE_MAX} characters) kept in your context for later turns and heartbeats.`,
+      label: check ? 'Leave a note for the next check' : 'Leave a heartbeat note',
+      description: check
+        ? `Only at the end of a quiet check, when you are asked: a note (at most ${HEARTBEAT_NOTE_MAX} characters) the next check of this reminder is shown.`
+        : `Only at the end of a quiet heartbeat: a note (at most ${HEARTBEAT_NOTE_MAX} characters) kept in your context for later turns and heartbeats.`,
       parameters: Type.Object(
         { text: Type.String({ minLength: 1, maxLength: HEARTBEAT_NOTE_MAX }) },
         { additionalProperties: false },
       ),
       async execute(_call, { text }) {
         if (!branch.asking || branch.promoted)
-          throw new Error('leave_note is only for the end of a quiet heartbeat, when you are asked.');
+          throw new Error('leave_note is only for the end of a quiet heartbeat or check, when you are asked.');
         if (!text.trim()) throw new Error('Write a note, or end without one.');
         branch.note = text.trim();
         return { content: [{ type: 'text' as const, text: 'Note kept.' }], details: {}, terminate: true };

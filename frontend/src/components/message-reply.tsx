@@ -1,3 +1,5 @@
+import { renderMessagePreview } from '@/components/message-markdown';
+
 export function MessageReply({ author, text, onCancel }: { author: string; text: string; onCancel?: () => void }) {
   return (
     <div
@@ -8,7 +10,7 @@ export function MessageReply({ author, text, onCancel }: { author: string; text:
       <div className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{author}</span>
         <span className="block truncate opacity-75" title={text}>
-          {text}
+          {renderMessagePreview(text)}
         </span>
       </div>
       {onCancel && (
