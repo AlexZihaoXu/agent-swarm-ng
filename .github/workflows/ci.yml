@@ -28,6 +28,8 @@ jobs:
       - run: bun x playwright install --with-deps chromium
         working-directory: frontend
       - run: bun run test:e2e
+      - name: Office converter (its tests run in the build)
+        run: docker build office-converter
       # Only validates the files, so a placeholder stands in for the token compose requires.
       - run: docker compose config --quiet
         env:

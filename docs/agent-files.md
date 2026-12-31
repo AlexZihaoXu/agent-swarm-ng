@@ -68,7 +68,7 @@ Every agent has them; each call checks access when it runs.
 | Tool | What it does |
 | --- | --- |
 | `list_files({channelId?\|peerId?, query?, limit?})` | Sent files in a chat the agent can see (private chat by default, `group:…`, `dm:…` or a peer ID). |
-| `read_file({fileId, offset?, limit?, page?, view?})` | Text as pages (up to 16 MiB); images resized to at most 2048 px and 2 MiB (vision models only); PDFs as text of up to 20 pages from `page`, or `view:"image"` for one rendered page. Other types: copy to a computer. |
+| `read_file({fileId, offset?, limit?, page?, view?})` | Text as pages (up to 16 MiB); images resized to at most 2048 px and 2 MiB (vision models only); PDFs as text of up to 20 pages from `page`, or `view:"image"` for one rendered page; [Word and Excel files](#word-and-excel-files) as text. Other types: copy to a computer. |
 | `upload_file({from, channelId?\|peerId?, name?})` | An unsent copy in a chat from `scratch:<path>`, `computer:<name or ID>:<absolute path>` or `file:<fileId>`. Sent with `send_message`/`send_dm` `fileIds`. |
 | `present_scratch({path, channelId?\|peerId?})` | A live preview of a scratch file (below), sent the same way. |
 | `delete_file({fileId})` | Deletes one of the agent's own files. |
@@ -77,6 +77,23 @@ Every agent has them; each call checks access when it runs.
 `send_message` and `send_dm` accept `fileIds` (at most 10; text may then be empty). The private, group and agent-thread publication paths check the files before saving the message and attach them after, and the published events carry the files.
 
 Images and PDFs are handled in the backend with `@napi-rs/canvas` (decoding and resizing) and `pdfjs-dist` (text extraction and page rendering; no eval, no XFA, no system or remote fonts). Image results are kept by reference in the capped screenshot pool, like computer screenshots, never as base64 in saved sessions.
+
+### Word and Excel files
+
+`read_file` opens `.docx` and `.xlsx` (and their template and macro variants; macros are never run) as text in the same line pages as a text file, up to 32 MB. The dashboard still offers them as downloads. What a file is, is decided by its content, never its name.
+
+- **Word** reads as Markdown: headings, lists with the numbers Word shows ("3.2.", "(a)"), tables (a merged cell's text stands in its first cell), links, footnotes and pictures by their description. Deleted text is left out; comments are left out with a note saying so. Not read: headers and footers, colors and layout.
+- **Excel** reads as one line per row, `12: A=Rent | B=18000 | C=2027-01-01`, so every page can be read by itself. The first lines list the sheets with the line each begins at, for `offset`. Formulas show the value Excel last saved (or say they were never calculated), dates are ISO dates, and hidden sheets and rows and merged areas are marked. Charts and comments are not read.
+- At most 8 MB of text comes back; the first lines say when there was more. A page is at most 50,000 bytes, as for any text.
+- **When it cannot be read**, the agent gets a reason to pass on: password-protected, damaged, too large, took too long, or an older format (`.doc`, `.xls`, `.xlsb`). PowerPoint and OpenDocument files are not supported: a PDF of them is.
+
+**The office converter.** These files can be hostile, so the backend never opens them. It sends the bytes to the `office-converter` service (`office-converter/`, a single Go program using only Go's standard library, on an empty image) and takes the answer as a stranger's: bounded in size and time, only the expected shape, and only known reasons become a sentence (`backend/src/files/office.ts`). It sends no name and no key. Access is checked before every read, as for any file. The backend keeps the last converted text in memory for five minutes, so paging does not convert again.
+
+- **Each file has its own process**, one at a time, killed after 20 s, with at most 256 MB of memory and no right to write a file; nothing of the file outlives it. Unpacking stops at 256 MB, counted as it happens, so a zip bomb ends as "too large". XML entities are never resolved, and a file that declares any is refused.
+- **The container** has no volumes, secrets, capabilities or writable disk (it needs no tmpfs), runs as an account of its own, and is limited to 1 CPU, 320 MB without swap and 64 processes. It uses about 2 MB when idle (up to about 25 MB after large files).
+- **Its network** (`office`) holds only the backend, with no internet and no address of the host. Once it listens, a system call filter takes away its own and its readers' right to open any connection, so it cannot call the backend either; it does not start without that filter.
+
+**Running it.** `scripts/compose.sh <stack> up -d --build` builds and starts it with the rest. It is optional: with `OFFICE_CONVERTERS=0` in `.env`, or while it is stopped, everything else works the same and agents are told that Word and Excel files cannot be opened right now and what to do instead. To take in a security update, raise the Go version and digest in `office-converter/Dockerfile` (there is nothing else in the image), then `scripts/compose.sh <stack> up -d --build office-converter`; its tests run in the build, and nothing else restarts.
 
 ### Live scratch previews
 

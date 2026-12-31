@@ -30,6 +30,7 @@ services:
       # Required shared secret for the internal computer controller.
       COMPUTER_CONTROLLER_TOKEN: ${COMPUTER_CONTROLLER_TOKEN:?Set COMPUTER_CONTROLLER_TOKEN in .env (openssl rand -hex 32)}
       COMPUTER_CONTROLLER_URL: http://computer-controller:3101
+      OFFICE_CONVERTER_URL: http://office-converter:3102
     init: true
     volumes:
       - platform_data:/app/.local
@@ -42,6 +43,7 @@ services:
     networks:
       - default
       - computer_management
+      - office
     depends_on:
       computer-controller:
         condition: service_healthy
@@ -156,6 +158,31 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+  # Turns chat files in Word and Excel format into text for read_file (docs/agent-files.md#word-and-excel-files). The
+  # files can be hostile: it has nothing (no volumes, secrets, writable disk or rights), only the backend is on its
+  # network, and it cannot open connections itself. Optional: the backend never waits for it.
+  office-converter:
+    build:
+      context: ./office-converter
+    scale: ${OFFICE_CONVERTERS:-1}
+    user: "10340:10340"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    cpus: 1
+    # Memory without swap. One file at a time may use 256 MB of it.
+    mem_limit: 320m
+    memswap_limit: 320m
+    networks:
+      - office
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "/office-converter", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
   frontend:
     build:
       context: .
@@ -194,6 +221,11 @@ services:
 networks:
   computer_management:
     internal: true
+  # Backend and office converter only. Isolated: no address of the host on it either.
+  office:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
   # Caddy is the only application service on this bridge. Per-computer media
   # relays attach here and to exactly one private bridge, but have no host port.
   computer_media:
