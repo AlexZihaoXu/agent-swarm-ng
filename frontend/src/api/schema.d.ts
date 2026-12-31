@@ -8834,7 +8834,8 @@ export interface operations {
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;
-                                status: "pending" | "in_progress" | "completed";
+                                status: "pending" | "in_progress" | "blocked" | "completed";
+                                reason?: string;
                             }[];
                         }[];
                         nextCursor: number | null;
@@ -8985,7 +8986,8 @@ export interface operations {
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
-                            status: "pending" | "in_progress" | "completed";
+                            status: "pending" | "in_progress" | "blocked" | "completed";
+                            reason?: string;
                         }[];
                     };
                 };
@@ -9328,7 +9330,8 @@ export interface operations {
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
-                            status: "pending" | "in_progress" | "completed";
+                            status: "pending" | "in_progress" | "blocked" | "completed";
+                            reason?: string;
                         }[];
                     };
                 };
@@ -9498,7 +9501,8 @@ export interface operations {
                         ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                         todos: {
                             content: string;
-                            status: "pending" | "in_progress" | "completed";
+                            status: "pending" | "in_progress" | "blocked" | "completed";
+                            reason?: string;
                         }[];
                     };
                 };
@@ -14630,7 +14634,8 @@ export interface operations {
                             ticketTools: ("ticket_list" | "ticket_read" | "ticket_create" | "ticket_update" | "ticket_comment")[];
                             todos: {
                                 content: string;
-                                status: "pending" | "in_progress" | "completed";
+                                status: "pending" | "in_progress" | "blocked" | "completed";
+                                reason?: string;
                             }[];
                         };
                         skipped: {

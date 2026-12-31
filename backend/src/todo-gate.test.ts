@@ -7,7 +7,7 @@ import { buildApp } from './app';
 import { EndpointStore } from './endpoint-store';
 import { MODEL_RETRY } from './chat-runtime';
 import { parseTodoDecision } from './todo-check';
-import { parseTodos, Todos } from './todos';
+import { parseTodos, todoLines, Todos } from './todos';
 
 type Body = { tools?: { function: { name: string } }[]; messages: { role: string; content: unknown }[]; model: string };
 let server: Server;
@@ -17,6 +17,12 @@ const requests: Body[] = [];
 let checkAnswer = 'CONTINUE: Item 2 is not done: write the summary now, then mark both completed.';
 /** The check first tries to change something (refused in the read-only fork). */
 let checkTriesWrite = false;
+/** What the turn leaves on its list. */
+const UNFINISHED = [
+  { content: 'Draft the plan', status: 'completed' },
+  { content: 'Write the summary', status: 'pending' },
+];
+let written: object[] = UNFINISHED;
 
 MODEL_RETRY.maxRetries = 0;
 vi.setConfig({ testTimeout: 30_000 });
@@ -72,13 +78,7 @@ beforeAll(async () => {
           ],
         });
       else say('');
-    } else if (tools === 0)
-      call('todo_write', {
-        todos: [
-          { content: 'Draft the plan', status: 'completed' },
-          { content: 'Write the summary', status: 'pending' },
-        ],
-      });
+    } else if (tools === 0) call('todo_write', { todos: written });
     else if (tools === 1) call('send_message', { channelId, text: 'Plan drafted.', final: true });
     else say('');
     response.end('data: [DONE]\n\n');
@@ -216,6 +216,70 @@ it('refuses anything but read-only tools inside the check', async () => {
     expect(listed.todos).toHaveLength(2);
   } finally {
     checkTriesWrite = false;
+    await app.close();
+  }
+});
+
+it('blocked items need a reason, and one without reads as pending', async () => {
+  const { app, database, agent } = await setup();
+  try {
+    const todos = new Todos(database);
+    await expect(todos.set(agent.id, [{ content: 'a', status: 'blocked', reason: ' ' }])).rejects.toThrow('a reason');
+    await expect(todos.set(agent.id, [{ content: 'a', status: 'blocked' }])).rejects.toThrow('a reason');
+    const saved = await todos.set(agent.id, [
+      { content: 'a', status: 'blocked', reason: ' your  choice ' },
+      { content: 'b', status: 'pending', reason: 'left over' },
+    ]);
+    expect(saved).toEqual([
+      { content: 'a', status: 'blocked', reason: 'your choice' },
+      { content: 'b', status: 'pending' },
+    ]);
+    expect(todoLines(saved)).toBe('1. [!] a (waiting for: your choice)\n2. [ ] b');
+    const listed = (await app.inject({ method: 'GET', url: '/api/agents' })).json().agents[0];
+    expect(listed.todos).toEqual(saved);
+    expect(parseTodos('[{"content":"a","status":"blocked"}]')).toEqual([{ content: 'a', status: 'pending' }]);
+  } finally {
+    await app.close();
+  }
+});
+
+it('runs no check while everything left is waiting, and checks as before while something is not', async () => {
+  requests.length = 0;
+  checkAnswer = 'STOP: The rest waits for the owner.';
+  const waiting = { content: 'Finish the logo', status: 'blocked', reason: 'your choice of logo' };
+  written = [{ content: 'Draw two logos', status: 'completed' }, waiting];
+  const { app, agent, send } = await setup();
+  const checks = () =>
+    requests.filter(body => JSON.stringify(body.messages.at(-1)).includes('This is a temporary read-only copy'));
+  const activity = async () => (await app.inject({ method: 'GET', url: `/api/agents/${agent.id}/activity` })).body;
+  try {
+    await send();
+    await vi.waitFor(
+      async () =>
+        expect(await activity()).toContain(
+          'All open todos are waiting, so no check was run. Waiting for: your choice of logo',
+        ),
+      20_000,
+    );
+    expect(checks()).toHaveLength(0);
+    // Something workable beside it: checked once, then remembered like any list it stopped on.
+    written = [{ content: 'Write the summary', status: 'pending' }, waiting];
+    const other = await setup();
+    try {
+      await other.send();
+      await vi.waitFor(() => expect(checks()).toHaveLength(1), 20_000);
+      expect(JSON.stringify(checks()[0]!.messages.at(-1))).toContain('Items marked [!] wait for something else');
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const before = requests.length;
+      await other.send();
+      await vi.waitFor(() => expect(requests.length).toBeGreaterThan(before + 1), 20_000);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      expect(checks()).toHaveLength(1);
+    } finally {
+      await other.app.close();
+    }
+  } finally {
+    written = UNFINISHED;
     await app.close();
   }
 });

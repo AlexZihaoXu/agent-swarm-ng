@@ -35,7 +35,7 @@ import type { ScreenshotPool } from './computer-use/image-pool';
 import { registerActivityRoutes } from './activity-routes';
 import { AroundParam } from './search/schema';
 import { Connections } from './users/connections';
-import { parseTodos } from './todos';
+import { parseTodos, TODO_STATUSES } from './todos';
 import { TIME_NOTE_CHOICES } from './time-notes';
 import { checkMemoryCap } from './users/store';
 import { ADMIN_ID, Reach, connectionOwner, viewerOf } from './users/reach';
@@ -144,7 +144,9 @@ const Agent = Type.Object(
     todos: Type.Array(
       Type.Object({
         content: Type.String(),
-        status: Type.Union([Type.Literal('pending'), Type.Literal('in_progress'), Type.Literal('completed')]),
+        status: Type.Union(TODO_STATUSES.map(status => Type.Literal(status))),
+        /** What a blocked ("Waiting") item waits for. */
+        reason: Type.Optional(Type.String()),
       }),
     ),
   },

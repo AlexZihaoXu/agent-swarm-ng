@@ -475,6 +475,16 @@ export async function runChat(
         const list = JSON.stringify(todos);
         if (!open.length || list === hooks.todos.stoppedOn()) return;
         if (round === TODO_CONTINUATIONS) {
+        const waiting = open.filter(todo => todo.status === 'blocked');
+        // Nothing to work on. Not remembered as stopped on: the reasons are in the list, and it costs nothing.
+        if (waiting.length === open.length) {
+          activity.record(
+            'status',
+            'Todo check: not needed',
+            `Turn ended. All open todos are waiting, so no check was run. Waiting for: ${waiting.map(todo => todo.reason).join('; ')}`,
+          );
+          return;
+        }
           activity.record(
             'status',
             'Todo check: limit',
@@ -487,7 +497,7 @@ export async function runChat(
         activity.record(
           'status',
           'Todo check',
-          `${open.length} of ${todos.length} unfinished: a read-only fork decides whether to continue.`,
+          `${open.length} of ${todos.length} unfinished${waiting.length ? ` (${waiting.length} waiting)` : ''}: a read-only fork decides whether to continue.`,
         );
         // Not under the triage lock, and cancelled the moment a message arrives: new messages come first.
         const arrived = new AbortController();

@@ -27545,10 +27545,19 @@
                                     {
                                       "type": "string",
                                       "enum": [
+                                        "blocked"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
                                         "completed"
                                       ]
                                     }
                                   ]
+                                },
+                                "reason": {
+                                  "type": "string"
                                 }
                               }
                             }
@@ -28870,10 +28879,19 @@
                               {
                                 "type": "string",
                                 "enum": [
+                                  "blocked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
                                   "completed"
                                 ]
                               }
                             ]
+                          },
+                          "reason": {
+                            "type": "string"
                           }
                         }
                       }
@@ -30746,10 +30764,19 @@
                               {
                                 "type": "string",
                                 "enum": [
+                                  "blocked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
                                   "completed"
                                 ]
                               }
                             ]
+                          },
+                          "reason": {
+                            "type": "string"
                           }
                         }
                       }
@@ -31958,10 +31985,19 @@
                               {
                                 "type": "string",
                                 "enum": [
+                                  "blocked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
                                   "completed"
                                 ]
                               }
                             ]
+                          },
+                          "reason": {
+                            "type": "string"
                           }
                         }
                       }
@@ -46610,10 +46646,19 @@
                                   {
                                     "type": "string",
                                     "enum": [
+                                      "blocked"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
                                       "completed"
                                     ]
                                   }
                                 ]
+                              },
+                              "reason": {
+                                "type": "string"
                               }
                             }
                           }

@@ -35,7 +35,7 @@ const assistantText = (message: AgentMessage | undefined) =>
 export function todoCheckPrompt(todos: Todo[]) {
   return `Automatic todo check (from the platform, not a human message). This is a temporary read-only copy of your own conversation, made only to decide whether you should keep working now. Your todo list has unfinished items:
 ${todoLines(todos)}
-
+${todos.some(todo => todo.status === 'blocked') ? 'Items marked [!] wait for something else: judge the others.\n' : ''}
 Look at what you actually did (read-only tools only; anything that changes something is refused here) and answer with one line whose first word is the decision:
 STOP: <short reason> when the work is in fact done (the list was just not updated), when you are blocked on something that will wake you (a timer, a watch or monitor, a reply you asked for), when it needs your owner, or when continuing now would not help.
 CONTINUE: <note> when work remains that you can do now. The note becomes your next instruction in your real conversation: say concretely what to do next and how to finish (under ${TODO_NOTE_MAX} characters). Remind yourself to update the list and to report results with send_message when done.`;

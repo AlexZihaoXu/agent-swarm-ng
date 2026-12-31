@@ -4,7 +4,9 @@ Agents keep a todo list for work with several steps, like a coding assistant doe
 
 ## The list
 
-`todo_write({todos: [{content, status}]})` replaces the agent's whole list: at most 30 items of up to 200 characters, each `pending`, `in_progress` (one at a time) or `completed`; `[]` clears it. It is a `w` tool (it changes what the owner sees, so it promotes a heartbeat). The list is saved on the agent (`Agent.todos`), survives restarts and compaction, and is in the agent API view; every change is broadcast as a `todos_updated` event. The system prompt asks agents to write the list when they start, mark items as they go, and skip it for one-step requests. Agents with a Discord bot are also told their current item makes a good custom status (`discord_set_status`) when nothing more important is set, without any private or sensitive detail.
+`todo_write({todos: [{content, status, reason?}]})` replaces the agent's whole list: at most 30 items of up to 200 characters, each `pending`, `in_progress` (one at a time), `blocked` or `completed`; `[]` clears it. It is a `w` tool (it changes what the owner sees, so it promotes a heartbeat). The list is saved on the agent (`Agent.todos`), survives restarts and compaction, and is in the agent API view; every change is broadcast as a `todos_updated` event. The system prompt asks agents to write the list when they start, mark items as they go, and skip it for one-step requests. Agents with a Discord bot are also told their current item makes a good custom status (`discord_set_status`) when nothing more important is set, without any private or sensitive detail.
+
+**Waiting.** A `blocked` item (people see "Waiting") cannot go on until something else happens: the owner's answer, a timer, another agent. It must say what in `reason` (up to 120 characters, worded to follow "Waiting for:"); without one the list is refused. A reason on any other item is dropped, and a stored or imported `blocked` item without one reads as `pending`.
 
 ## The turn-end check
 
@@ -14,10 +16,11 @@ When a real turn ends (the model stops, or its final reply was delivered) while 
 - It answers in plain text: `STOP: <reason>` (done but not ticked off, blocked on something that will wake the agent such as a timer, watch, monitor or a reply it asked for, needs the owner, or continuing would not help) or `CONTINUE: <note>`.
 - `CONTINUE` sends the note to the main branch as a hidden platform message (not a human message) and the agent continues at once; a continuation that ends without sending anything gets the usual reminder that plain output is internal. At most **3 continuations in a row**; then the turn ends, noted in Activity, and that list is not checked again until it changes.
 - `STOP` ends the turn. The list it stopped on is remembered: later turns do not check it again until it changes, so a stale list costs nothing.
+- **Everything waiting:** when every unfinished item is `blocked`, no check runs and no tokens are spent; Activity says so with the reasons (`Todo check: not needed`). If any unfinished item is not blocked, the check runs as described here. A skipped list is not remembered as stopped on, so the rule above is unchanged.
 - Any failure (timeout, provider error, no decision) counts as `STOP` for this turn, so a broken check never loops the agent, but it is not remembered: the next turn may check again. New messages come first: the check does not start while messages are waiting and is cancelled the moment one arrives (it runs outside the agent's triage lock, so their triage never waits for it). An unpromoted heartbeat is never checked.
 
 Each check appears in Activity (`Todo check`, its fork's trace, then `Todo check: continue` or `Todo check: stop` with the note) and its model calls are metered as purpose `todo`.
 
 ## In the dashboard
 
-While an agent has a list, a strip under its conversation header shows icons with counts (pending, in progress, done) and the item in progress; it expands to the items (Kibo `collapsible/card/collapsible-card-4` with `checkbox/standard/checkbox-standard-5` rows, read-only). It updates live.
+While an agent has a list, a strip under its conversation header shows icons with counts (pending, in progress, waiting when there are any, done) and the item in progress, or else "Waiting for: …" in amber; it expands to the items, each waiting one with its own reason (Kibo `collapsible/card/collapsible-card-4` with `checkbox/standard/checkbox-standard-5` rows, read-only). It updates live.
