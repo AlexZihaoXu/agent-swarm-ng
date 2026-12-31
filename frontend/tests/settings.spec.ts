@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, openSettings } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   // Never load or modify the developer's actual saved endpoint settings.
@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 async function openEndpoint(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   await page.getByRole('button', { name: 'Add endpoint', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Local model server');
   await page.getByLabel('Base URL', { exact: true }).fill('http://localhost:11434/v1');
@@ -34,11 +34,11 @@ test('unsaved endpoint form tests models and clears on refresh', async ({ page }
   await page.getByText('View models', { exact: true }).click();
   await expect(page.getByText('local-chat', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Chat', exact: true }).click();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   await expect(key).toHaveValue('test-only-key');
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('test-only-key');
   await page.reload();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   await expect(page.getByText('No endpoints yet')).toBeVisible();
 });
 
@@ -61,7 +61,7 @@ test('saving restores endpoint metadata after refresh without exposing its key',
   await expect(page.getByRole('region', { name: 'API endpoints' })).toContainText('key saved');
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await page.reload();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Local model server');
   await expect(page.getByLabel('API key', { exact: true })).toHaveAttribute(
     'placeholder',
@@ -107,7 +107,7 @@ test('model limits save with the endpoint and come back after a reload', async (
   await expect(page.getByRole('region', { name: 'API endpoints' }).getByRole('status')).toHaveText('Saved locally.');
   expect(saved).toMatchObject({ contextWindow: 131072, maxOutputTokens: 16384, images: true, reasoning: true });
   await page.reload();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   await expect(context).toHaveValue('131072');
   await expect(reply).toHaveValue('16384');
   await expect(images).toHaveAttribute('aria-checked', 'true');
@@ -146,7 +146,7 @@ for (const width of [390, 1280])
         await route.fulfill({ json: saved });
       } else await route.fulfill({ json: saved ? [saved] : [] });
     });
-    await page.goto('/settings');
+    await page.goto('/settings/endpoints');
     await page.getByRole('button', { name: 'Add OpenRouter', exact: true }).click();
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('OpenRouter');
     await expect(page.getByLabel('Base URL', { exact: true })).toHaveValue('https://openrouter.ai/api/v1');
@@ -198,7 +198,7 @@ test('endpoint test shows loading and supports a small viewport', async ({ page 
 test('saved endpoints rest collapsed; Edit expands, and Cancel reverts unsaved changes', async ({ page }) => {
   const saved = { id: 'kept', name: 'Kept server', baseUrl: 'http://127.0.0.1:9000/v1', hasApiKey: false };
   await page.route('**/api/model-endpoints*', route => route.fulfill({ json: [saved] }));
-  await page.goto('/settings');
+  await page.goto('/settings/endpoints');
   const card = page.getByRole('region', { name: 'Kept server' });
   await expect(card).toContainText('http://127.0.0.1:9000/v1');
   await expect(card.getByLabel('Base URL', { exact: true })).toHaveCount(0);
@@ -242,7 +242,7 @@ test('Settings → Swarm edits limits within their bounds, saves only changes, a
     }
     await route.fulfill({ json: { settings, bounds } });
   });
-  await page.goto('/settings');
+  await page.goto('/settings/swarm');
   const swarm = page.getByRole('region', { name: 'Swarm' });
   await expect(swarm.getByLabel('Memories per agent', { exact: true })).toHaveValue('1000');
   const computers = swarm.getByLabel('Computers', { exact: true });
@@ -283,7 +283,7 @@ test('Settings → Computer storage chooses host folders only once their marker 
     }
     await route.fulfill({ json: { ...saved, markers } });
   });
-  await page.goto('/settings');
+  await page.goto('/settings/computer-storage');
   const storage = page.getByRole('region', { name: 'Computer storage' });
   const keep = storage.getByLabel('Keep folder');
   await expect(keep).toHaveValue('');
@@ -310,43 +310,4 @@ test('Settings → Computer storage chooses host folders only once their marker 
   await expect(page.getByRole('region', { name: 'Computer storage' }).getByLabel('Keep folder')).toHaveValue(
     '/srv/agent-swarm/keep',
   );
-});
-
-test('wide screens list the sections beside the settings, follow the scroll, and find a setting', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/settings');
-  const list = page.getByRole('navigation', { name: 'Jump to section' });
-  const current = list.locator('[aria-current="location"]');
-  await expect(list.getByRole('link')).toHaveText([
-    ...['Account', 'Appearance'],
-    ...['OpenAI Codex', 'API endpoints', 'Discord'],
-    ...['Organizations', 'Users', 'Security', 'Swarm Knowledge', 'Audit log', 'Swarm', 'Computer storage'],
-  ]);
-  await expect(current).toHaveText('Account');
-  await list.getByRole('link', { name: 'Security' }).click();
-  await expect(current).toHaveText('Security');
-  // Clear of the title bar that stays above the page.
-  const heading = page.getByRole('heading', { name: 'Security', exact: true });
-  await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(120);
-  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(48);
-  await page.mouse.move(900, 500);
-  await page.mouse.wheel(0, -20_000);
-  await expect(current).toHaveText('Account');
-  // The search goes over the sections and the settings in them.
-  const search = page.getByLabel('Search settings');
-  await search.fill('time zone');
-  await expect(list.getByRole('link')).toHaveText(['Account', 'Time zone']);
-  await search.fill('keep folder');
-  await search.press('Enter');
-  await expect(page.getByLabel('Keep folder')).toBeInViewport();
-  await expect(current).toHaveText('Computer storage');
-  await search.fill('no such setting');
-  await expect(list.getByRole('status')).toHaveText('Nothing found for “no such setting”.');
-  await search.press('Escape');
-  await expect(list.getByRole('link')).toHaveCount(12);
-  // A link opens at its section; phones keep the page alone.
-  await page.goto('/settings#computer-storage');
-  await expect(page.getByRole('heading', { name: 'Computer storage' })).toBeInViewport();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(list).toBeHidden();
 });

@@ -2,6 +2,7 @@ import { stateWord } from '@/lib/computer-restart';
 import { sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
+import { ScrollList } from '@/components/ui/scroll-list';
 import type { RegisterSection } from '@/lib/settings-sections';
 
 // Kibo checkbox-standard-8: vertical list with native labels, matching Channels.
@@ -107,77 +108,80 @@ export function AgentComputerSettings({
           permissions, including configured sudo—not platform-host access. Removing access releases control only after
           active input and commands settle.
         </p>
-        <fieldset
-          disabled={!loaded || busy}
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3"
-        >
-          <legend className="sr-only">Assigned computers</legend>
-          {computers.map(computer => {
-            const on = selected.includes(computer.id);
-            const running = computer.state === 'running';
-            return (
-              <label
-                key={computer.id}
-                className={`group relative block overflow-hidden rounded-card border bg-card transition-[border-color,box-shadow] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring legacy:rounded-lg legacy:bg-background ${
-                  on
-                    ? 'border-ring shadow-[0_0_0_1px_var(--ring)] legacy:border-foreground/50 legacy:shadow-[0_0_0_1px_var(--foreground)]'
-                    : 'border-border hover:border-foreground/25'
-                } ${busy || !loaded ? 'opacity-60' : 'cursor-pointer'}`}
-              >
-                <div className="relative aspect-video bg-black">
-                  {running ? (
-                    <img
-                      src={`/api/computers/${encodeURIComponent(computer.id)}/preview?at=${frame}`}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="size-full object-cover"
-                      onError={event => (event.currentTarget.style.visibility = 'hidden')}
-                    />
-                  ) : (
-                    <span className="flex size-full items-center justify-center text-[11px] text-white/60 legacy:text-muted-foreground">
-                      Desktop offline
-                    </span>
-                  )}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute right-2 top-2 flex size-5 items-center justify-center rounded-full border transition-colors ${
-                      on
-                        ? 'border-transparent bg-primary text-primary-icon legacy:border-foreground'
-                        : 'border-white/50 bg-black/40 text-transparent'
-                    }`}
-                  >
-                    <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                </div>
-                <span className="flex items-center gap-2 px-3 py-2">
-                  <input
-                    type="checkbox"
-                    aria-label={computer.name}
-                    checked={on}
-                    onChange={event => {
-                      setSelected(ids =>
-                        event.target.checked ? [...ids, computer.id] : ids.filter(id => id !== computer.id),
-                      );
-                      setStatus('');
-                    }}
-                    className="absolute inset-0 z-10 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{computer.name}</span>
-                  <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+        <ScrollList label="Computer list" cap="min(34rem, 65dvh)" className="[--scroll-list-surface:var(--dialog)]">
+          <fieldset
+            disabled={!loaded || busy}
+            // The ring of a chosen one needs the room.
+            className="grid p-px legacy:p-0 grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3"
+          >
+            <legend className="sr-only">Assigned computers</legend>
+            {computers.map(computer => {
+              const on = selected.includes(computer.id);
+              const running = computer.state === 'running';
+              return (
+                <label
+                  key={computer.id}
+                  className={`group relative block overflow-hidden rounded-card border bg-card transition-[border-color,box-shadow] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring legacy:rounded-lg legacy:bg-background ${
+                    on
+                      ? 'border-ring shadow-[0_0_0_1px_var(--ring)] legacy:border-foreground/50 legacy:shadow-[0_0_0_1px_var(--foreground)]'
+                      : 'border-border hover:border-foreground/25'
+                  } ${busy || !loaded ? 'opacity-60' : 'cursor-pointer'}`}
+                >
+                  <div className="relative aspect-video bg-black">
+                    {running ? (
+                      <img
+                        src={`/api/computers/${encodeURIComponent(computer.id)}/preview?at=${frame}`}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover"
+                        onError={event => (event.currentTarget.style.visibility = 'hidden')}
+                      />
+                    ) : (
+                      <span className="flex size-full items-center justify-center text-[11px] text-white/60 legacy:text-muted-foreground">
+                        Desktop offline
+                      </span>
+                    )}
                     <span
                       aria-hidden="true"
-                      className={`size-1.5 rounded-full ${running ? 'bg-live legacy:bg-teal-400' : 'bg-muted-foreground/60'}`}
+                      className={`absolute right-2 top-2 flex size-5 items-center justify-center rounded-full border transition-colors ${
+                        on
+                          ? 'border-transparent bg-primary text-primary-icon legacy:border-foreground'
+                          : 'border-white/50 bg-black/40 text-transparent'
+                      }`}
+                    >
+                      <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.2">
+                        <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                  </div>
+                  <span className="flex items-center gap-2 px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={computer.name}
+                      checked={on}
+                      onChange={event => {
+                        setSelected(ids =>
+                          event.target.checked ? [...ids, computer.id] : ids.filter(id => id !== computer.id),
+                        );
+                        setStatus('');
+                      }}
+                      className="absolute inset-0 z-10 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
                     />
-                    {stateWord(computer.state)}
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{computer.name}</span>
+                    <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                      <span
+                        aria-hidden="true"
+                        className={`size-1.5 rounded-full ${running ? 'bg-live legacy:bg-teal-400' : 'bg-muted-foreground/60'}`}
+                      />
+                      {stateWord(computer.state)}
+                    </span>
                   </span>
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
+                </label>
+              );
+            })}
+          </fieldset>
+        </ScrollList>
         {!loaded && !error && (
           <p role="status" className="text-xs text-muted-foreground">
             Loading computer assignments…

@@ -130,7 +130,7 @@ export function CodexConnection() {
       {listing && (
         <p className="text-xs leading-relaxed text-muted-foreground">
           Each account’s subscription limits are shared by the agents using it. Credentials stay on the backend. API
-          endpoints below use separate billing.
+          endpoints use separate billing.
         </p>
       )}
       <ConfirmDialog

@@ -55,7 +55,7 @@ test('removing an endpoint asks first, and explains when agents still use it', a
     endpoints = [];
     return route.fulfill({ json: { removed: true } });
   });
-  await page.goto('/settings');
+  await page.goto('/settings/endpoints');
   await page.getByRole('button', { name: 'Remove endpoint' }).click();
   expect(attempts).toBe(0); // nothing happens until confirmed
   const dialog = page.getByRole('dialog', { name: 'Remove endpoint' });

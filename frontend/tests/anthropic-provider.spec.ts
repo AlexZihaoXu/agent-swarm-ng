@@ -19,7 +19,7 @@ test('adds an Anthropic connection with an API key and lists its models', async 
     tests.push(route.request().postDataJSON());
     await route.fulfill({ json: { models: MODELS } });
   });
-  await page.goto('/settings');
+  await page.goto('/settings/endpoints');
   await page.getByRole('button', { name: 'Add Anthropic', exact: true }).click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Anthropic');
   await expect(page.getByLabel('Base URL', { exact: true })).toHaveValue('https://api.anthropic.com');

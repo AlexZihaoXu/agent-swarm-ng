@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { fieldBase, fileList, noteFrame, sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { ScrollList } from '@/components/ui/scroll-list';
 import { BorderedBreadcrumb } from '@/components/ui/bordered-breadcrumb';
 import { Button } from '@/components/ui/button';
 import { ChoiceChips } from '@/components/ui/choice-chips';
@@ -233,30 +234,32 @@ export function AgentMemory({
                   </EmptyHeader>
                 </Empty>
               ) : (
-                <ul aria-label="Memories" className={fileList}>
-                  {shown.map(item => (
-                    <li key={item.name}>
-                      <button
-                        type="button"
-                        onClick={() => setOpen(item.name)}
-                        className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm">
-                            {item.title}
-                            {item.conflict && <span className="ml-2 text-xs text-warning">conflict</span>}
-                            {item.faded && <span className="ml-2 text-xs text-muted-foreground">faded</span>}
+                <ScrollList label="Memory list" className={fileList}>
+                  <ul aria-label="Memories" className="legacy:divide-y legacy:divide-border">
+                    {shown.map(item => (
+                      <li key={item.name}>
+                        <button
+                          type="button"
+                          onClick={() => setOpen(item.name)}
+                          className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm">
+                              {item.title}
+                              {item.conflict && <span className="ml-2 text-xs text-warning">conflict</span>}
+                              {item.faded && <span className="ml-2 text-xs text-muted-foreground">faded</span>}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">{item.text}</span>
                           </span>
-                          <span className="block truncate text-xs text-muted-foreground">{item.text}</span>
-                        </span>
-                        <span className="text-right text-xs text-muted-foreground">
-                          {item.type} · {TRUST[item.trust] ?? item.trust}
-                          <span className="block">{new Date(item.updatedAt).toLocaleDateString()}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                          <span className="text-right text-xs text-muted-foreground">
+                            {item.type} · {TRUST[item.trust] ?? item.trust}
+                            <span className="block">{new Date(item.updatedAt).toLocaleDateString()}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </ScrollList>
               )}
               <p className="text-xs text-muted-foreground">
                 {all.length} of {data.maxCount} memories (Settings → Swarm).

@@ -3,7 +3,7 @@ import { AnimatePresence, m } from 'motion/react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { NumberField } from '@/components/computer-resource-fields';
+import { NumberField } from '@/components/number-field';
 import { ChevronDownIcon, ChevronUpIcon, GripIcon, PlusIcon, XIcon } from '@/components/ui/icons';
 import { isCodexConnection, loadConnections, useModelSelection, type ModelEndpoint } from '@/use-model-selection';
 import type { RealAgent } from '@/use-chat';
@@ -391,6 +391,7 @@ function ChoiceEditor({
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <NumberField
+          stacked
           label="Tries before moving on"
           unit=""
           value={attempts}

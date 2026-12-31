@@ -1,11 +1,14 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/api/client';
 import type { operations } from '@/api/schema';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { noAutofill, secretField } from '@/lib/no-autofill';
-import { settingsAbout, settingsFlat, settingsInput, tableFrame } from '@/lib/styles';
+import { TrashIcon } from '@/components/ui/icons';
+import { useAppearance } from '@/lib/appearance';
+import { ScrollList } from '@/components/ui/scroll-list';
+import { listFrame, quietField, settingsAbout, settingsFlat, settingsInput } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 
 type User = operations['listUsers']['responses'][200]['content']['application/json']['users'][number];
@@ -23,6 +26,7 @@ const validCap = (text: string) => !text.trim() || (/^\d+$/.test(text.trim()) &&
  */
 export function UserSettings() {
   const id = useId();
+  const { legacy } = useAppearance();
   const [users, setUsers] = useState<User[] | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,7 +99,7 @@ export function UserSettings() {
       </div>
       <div className={cn(settingsFlat, 'space-y-4 border-t-0 pt-0')}>
         {users && (
-          <div className={tableFrame}>
+          <ScrollList label="User table" className={listFrame}>
             <table className="w-full min-w-[36rem] text-sm">
               <thead>
                 <tr className="h-8 border-b border-border text-left text-xs text-muted-foreground">
@@ -110,136 +114,158 @@ export function UserSettings() {
               </thead>
               <tbody>
                 {users.map(user => (
-                  <tr key={user.id} className="border-b border-border/60 last:border-0">
-                    <td className="px-3 py-1.5">
-                      {user.name}
-                      {user.admin && <span className="ml-1.5 text-xs text-muted-foreground">admin</span>}
-                    </td>
-                    <td className="max-w-48 truncate px-3 py-1.5 text-xs text-muted-foreground">
-                      {user.organizations.map(org => org.name).join(', ') || '—'}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-xs tabular-nums">
-                      {user.admin ? (
-                        <span className="text-muted-foreground">{user.memoryUsedGiB} · no cap</span>
-                      ) : (
-                        <span className="flex items-center gap-1.5">
-                          {user.memoryUsedGiB} of
-                          <label htmlFor={`${id}-cap-${user.id}`} className="sr-only">
-                            RAM cap of {user.name} (GiB, empty for none)
-                          </label>
-                          <input
-                            id={`${id}-cap-${user.id}`}
-                            inputMode="numeric"
-                            placeholder="no cap"
-                            className="h-8 w-20 rounded-md border border-transparent bg-transparent px-2 text-sm outline-none hover:border-border focus-visible:border-border focus-visible:ring-1 focus-visible:ring-ring"
-                            value={caps[user.id] ?? user.memoryLimitGiB?.toString() ?? ''}
-                            onChange={event => setCaps(current => ({ ...current, [user.id]: event.target.value }))}
-                            onBlur={async () => {
-                              const draft = caps[user.id];
-                              if (draft !== undefined && validCap(draft) && parseCap(draft) !== user.memoryLimitGiB)
-                                await update(user, { memoryLimitGiB: parseCap(draft) }, 'RAM cap changed.');
-                              else if (draft !== undefined && !validCap(draft))
-                                setMessage('A RAM cap is a whole number of GiB, or empty for none.');
-                              setCaps(({ [user.id]: _, ...rest }) => rest);
-                            }}
-                          />
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-1.5">
-                      {!user.admin && (
-                        <>
-                          <Switch
-                            id={`${id}-active-${user.id}`}
-                            checked={!user.disabled}
-                            disabled={busy}
-                            onCheckedChange={active =>
-                              void update(
-                                user,
-                                { disabled: !active },
-                                active ? `${user.name} can sign in again.` : `${user.name} is disabled and signed out.`,
+                  <Fragment key={user.id}>
+                    <tr className="border-b border-border/60 last:border-0">
+                      <td className="px-3 py-1.5">
+                        {user.name}
+                        {user.admin && <span className="ml-1.5 text-xs text-muted-foreground">admin</span>}
+                      </td>
+                      <td className="max-w-48 truncate px-3 py-1.5 text-xs text-muted-foreground">
+                        {user.organizations.map(org => org.name).join(', ') || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-1.5 text-xs tabular-nums">
+                        {user.admin ? (
+                          <span className="text-muted-foreground">{user.memoryUsedGiB} · no cap</span>
+                        ) : (
+                          <span className="flex items-center gap-1.5">
+                            {user.memoryUsedGiB} of
+                            <label htmlFor={`${id}-cap-${user.id}`} className="sr-only">
+                              RAM cap of {user.name} (GiB, empty for none)
+                            </label>
+                            <input
+                              id={`${id}-cap-${user.id}`}
+                              inputMode="numeric"
+                              placeholder="no cap"
+                              className={cn(quietField, 'w-20 [[data-look=modern]_&]:sm:text-xs')}
+                              value={caps[user.id] ?? user.memoryLimitGiB?.toString() ?? ''}
+                              onChange={event => setCaps(current => ({ ...current, [user.id]: event.target.value }))}
+                              onBlur={async () => {
+                                const draft = caps[user.id];
+                                if (draft !== undefined && validCap(draft) && parseCap(draft) !== user.memoryLimitGiB)
+                                  await update(user, { memoryLimitGiB: parseCap(draft) }, 'RAM cap changed.');
+                                else if (draft !== undefined && !validCap(draft))
+                                  setMessage('A RAM cap is a whole number of GiB, or empty for none.');
+                                setCaps(({ [user.id]: _, ...rest }) => rest);
+                              }}
+                            />
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-1.5">
+                        {!user.admin && (
+                          <>
+                            <Switch
+                              id={`${id}-active-${user.id}`}
+                              checked={!user.disabled}
+                              disabled={busy}
+                              onCheckedChange={active =>
+                                void update(
+                                  user,
+                                  { disabled: !active },
+                                  active
+                                    ? `${user.name} can sign in again.`
+                                    : `${user.name} is disabled and signed out.`,
+                                )
+                              }
+                            />
+                            <label htmlFor={`${id}-active-${user.id}`} className="sr-only">
+                              {user.name} may sign in
+                            </label>
+                          </>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-1.5 text-right">
+                        {!user.admin && (
+                          <span className="inline-flex gap-1 legacy:gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={legacy ? 'outline' : 'ghost'}
+                              className="min-h-11 sm:min-h-0 [[data-look=modern]_&]:px-2.5"
+                              disabled={busy}
+                              onClick={() => {
+                                setResetting(user);
+                                setNewPassword('');
+                              }}
+                            >
+                              Set password
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={legacy ? 'outline' : 'ghost'}
+                              aria-label={legacy ? undefined : `Delete ${user.name}`}
+                              title={legacy ? undefined : `Delete ${user.name}`}
+                              className="min-h-11 text-muted-foreground hover:text-destructive sm:min-h-0 legacy:text-foreground [[data-look=modern]_&]:w-11 [[data-look=modern]_&]:px-0 [[data-look=modern]_&]:sm:w-9"
+                              disabled={busy}
+                              onClick={() => setDeleting(user)}
+                            >
+                              {legacy ? 'Delete' : <TrashIcon />}
+                            </Button>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                    {resetting?.id === user.id && (
+                      <tr className="border-b border-border/60 last:border-0">
+                        <td colSpan={5} className="p-3">
+                          <form
+                            className="flex flex-wrap items-end gap-3"
+                            onSubmit={async event => {
+                              event.preventDefault();
+                              if (newPassword.length < PASSWORD_MIN)
+                                return setMessage(`Use a password of at least ${PASSWORD_MIN} characters.`);
+                              if (
+                                await update(
+                                  resetting,
+                                  { password: newPassword },
+                                  `New password set; ${resetting.name} is signed out.`,
+                                )
                               )
-                            }
-                          />
-                          <label htmlFor={`${id}-active-${user.id}`} className="sr-only">
-                            {user.name} may sign in
-                          </label>
-                        </>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-right">
-                      {!user.admin && (
-                        <span className="inline-flex gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="min-h-11 sm:min-h-0"
-                            disabled={busy}
-                            onClick={() => {
-                              setResetting(user);
-                              setNewPassword('');
+                                setResetting(null);
                             }}
                           >
-                            Set password
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="min-h-11 sm:min-h-0"
-                            disabled={busy}
-                            onClick={() => setDeleting(user)}
-                          >
-                            Delete
-                          </Button>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
+                            <div className="min-w-56 flex-1 space-y-1.5">
+                              <label
+                                htmlFor={`${id}-reset`}
+                                className="block text-sm text-muted-foreground legacy:inline"
+                              >
+                                New password for {resetting.name}
+                              </label>
+                              <input
+                                id={`${id}-reset`}
+                                {...secretField(true)}
+                                className={settingsInput}
+                                value={newPassword}
+                                onChange={event => setNewPassword(event.target.value)}
+                              />
+                            </div>
+                            <Button
+                              type="submit"
+                              size="sm"
+                              className="min-h-11 sm:min-h-10"
+                              disabled={busy || !newPassword}
+                            >
+                              Set
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="min-h-11 sm:min-h-10"
+                              onClick={() => setResetting(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </form>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-        {resetting && (
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={async event => {
-              event.preventDefault();
-              if (newPassword.length < PASSWORD_MIN)
-                return setMessage(`Use a password of at least ${PASSWORD_MIN} characters.`);
-              if (
-                await update(resetting, { password: newPassword }, `New password set; ${resetting.name} is signed out.`)
-              )
-                setResetting(null);
-            }}
-          >
-            <div className="min-w-56 flex-1 space-y-1.5">
-              <label htmlFor={`${id}-reset`} className="block text-sm text-muted-foreground legacy:inline">
-                New password for {resetting.name}
-              </label>
-              <input
-                id={`${id}-reset`}
-                {...secretField(true)}
-                className={settingsInput}
-                value={newPassword}
-                onChange={event => setNewPassword(event.target.value)}
-              />
-            </div>
-            <Button type="submit" size="sm" className="min-h-11 sm:min-h-10" disabled={busy || !newPassword}>
-              Set
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="min-h-11 sm:min-h-10"
-              onClick={() => setResetting(null)}
-            >
-              Cancel
-            </Button>
-          </form>
+          </ScrollList>
         )}
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
           <div className="space-y-1.5">

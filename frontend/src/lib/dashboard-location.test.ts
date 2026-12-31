@@ -10,6 +10,8 @@ import {
   computerTerminalPath,
   endpointPath,
   parseDashboardPath,
+  SETTINGS_PAGES,
+  settingsPath,
   ticketNumber,
   ticketPath,
 } from './dashboard-location';
@@ -51,6 +53,20 @@ describe('dashboard paths', () => {
     expect(parseDashboardPath('/settings/knowledge')).toMatchObject({ kind: 'knowledge', tab: 'settings' });
     expect(parseDashboardPath('/organization')).toMatchObject({ kind: 'organization', tab: 'organization' });
     expect(parseDashboardPath('/organization/extra')).toMatchObject({ kind: 'not-found' });
+  });
+  it('gives every page of Settings an address', () => {
+    expect(settingsPath()).toBe('/settings');
+    expect(parseDashboardPath('/settings').settingsPage).toBeUndefined();
+    for (const page of SETTINGS_PAGES)
+      expect(parseDashboardPath(settingsPath(page))).toMatchObject({ tab: 'settings', settingsPage: page });
+    // What lies deeper belongs to its page.
+    expect(parseDashboardPath('/settings/endpoints/new')).toMatchObject({ settingsPage: 'endpoints' });
+    expect(parseDashboardPath(endpointPath('e-1'))).toMatchObject({ settingsPage: 'endpoints', endpointId: 'e-1' });
+    expect(parseDashboardPath('/settings/knowledge/practices/files')).toMatchObject({
+      settingsPage: 'knowledge',
+      knowledgeId: 'practices/files',
+    });
+    expect(parseDashboardPath('/settings/security/extra').kind).toBe('not-found');
   });
   it('distinguishes named editor destinations from resource IDs', () => {
     expect(parseDashboardPath('/agents/new').kind).toBe('agent-new');

@@ -6,7 +6,8 @@ import { Switch } from '@/components/ui/switch';
 import { useSignedIn } from '@/lib/auth';
 import { listTime } from '@/lib/format-time';
 import { currentDevice, disablePush, enablePush, pushSupport, type Device } from '@/lib/push';
-import { settingsFlat, settingsHint, settingsRow, settingsRows, tableFrame } from '@/lib/styles';
+import { ScrollList } from '@/components/ui/scroll-list';
+import { listFrame, settingsFlat, settingsHint, settingsRow, settingsRows } from '@/lib/styles';
 
 type Preferences = operations['getPushPreferences']['responses'][200]['content']['application/json'];
 const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
@@ -185,40 +186,42 @@ export function NotificationSettings() {
       )}
 
       {devices && devices.length > 0 && (
-        <ul aria-label="Devices" className={`divide-y divide-border ${tableFrame} legacy:rounded-lg`}>
-          {devices.map(device => (
-            <li key={device.id} className={`flex items-center justify-between gap-3 p-3 ${entering}`}>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">
-                  {device.label}
-                  {device.id === thisDevice && (
-                    <span className="ml-2 rounded-full border border-border px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
-                      This device
-                    </span>
-                  )}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {device.paused
-                    ? 'Stopped after repeated failures: turn it on again on that device.'
-                    : device.lastSuccessAt
-                      ? `Last delivered ${listTime(Date.parse(device.lastSuccessAt))}`
-                      : `Added ${listTime(Date.parse(device.createdAt))}, nothing delivered yet`}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11 sm:min-h-0"
-                disabled={busy}
-                aria-label={`Remove ${device.label}${device.id === thisDevice ? ' (this device)' : ''}`}
-                onClick={() => void remove(device)}
-              >
-                Remove
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <ScrollList label="Device list" cap="18rem" className={`${listFrame} legacy:rounded-lg`}>
+          <ul aria-label="Devices" className="divide-y divide-border">
+            {devices.map(device => (
+              <li key={device.id} className={`flex items-center justify-between gap-3 p-3 ${entering}`}>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {device.label}
+                    {device.id === thisDevice && (
+                      <span className="ml-2 rounded-full border border-border px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                        This device
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {device.paused
+                      ? 'Stopped after repeated failures: turn it on again on that device.'
+                      : device.lastSuccessAt
+                        ? `Last delivered ${listTime(Date.parse(device.lastSuccessAt))}`
+                        : `Added ${listTime(Date.parse(device.createdAt))}, nothing delivered yet`}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11 sm:min-h-0"
+                  disabled={busy}
+                  aria-label={`Remove ${device.label}${device.id === thisDevice ? ' (this device)' : ''}`}
+                  onClick={() => void remove(device)}
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </ScrollList>
       )}
 
       {preferences && (

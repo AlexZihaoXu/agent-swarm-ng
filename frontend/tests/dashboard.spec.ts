@@ -378,6 +378,9 @@ test('organization settings is reachable with keyboard-accessible tabs', async (
   // The global settings gear is at the foot of the sidebar.
   await page.getByRole('link', { name: 'Settings' }).focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'API endpoints' }).focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'API endpoints' })).toBeVisible();
   await page.getByRole('tab', { name: 'Chat', exact: true }).click();
   await expect(page.getByLabel('Message Avery')).toBeVisible();

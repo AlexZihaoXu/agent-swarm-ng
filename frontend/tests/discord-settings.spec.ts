@@ -177,7 +177,7 @@ test('your Discord accounts in Settings: only long numeric IDs, saved together',
     if (route.request().method() === 'PUT') saved = route.request().postDataJSON();
     return route.fulfill({ json: route.request().method() === 'PUT' ? saved : { accounts: [] } });
   });
-  await page.goto('/settings');
+  await page.goto('/settings/discord');
   const section = page.getByRole('region', { name: 'Discord' });
   await section.getByRole('button', { name: 'Add account' }).click();
   await section.getByLabel('User ID').fill('alex');

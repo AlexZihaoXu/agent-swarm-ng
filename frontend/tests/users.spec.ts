@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 
 test('admin adds a user with their organization, caps their RAM, and deletes them', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings/users');
   const users = page.getByRole('region', { name: 'Users' });
   await users.getByLabel('New user’s name').fill('Sam Test');
   await users.getByLabel('Password', { exact: true }).fill('a long password');
@@ -51,8 +51,17 @@ test("a user's Settings show only their own account, connections, organizations 
     route.fulfill({ json: { signedIn: true, name: 'Sam', admin: false, timeZone: 'UTC' } }),
   );
   await page.goto('/settings');
-  for (const title of ['Account', 'API endpoints', 'Swarm Knowledge'])
-    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Settings pages' }).getByRole('link')).toHaveText([
+    ...['Account', 'Appearance', 'OpenAI Codex', 'API endpoints', 'Discord', 'Organizations', 'Swarm Knowledge'],
+  ]);
+  const hidden = { includeHidden: true, exact: true };
   for (const title of ['Users', 'Security', 'Audit log', 'Swarm', 'Computer storage'])
-    await expect(page.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: title, ...hidden })).toHaveCount(0);
+  // Nor by address: that leads to their own Settings.
+  for (const id of ['users', 'security', 'swarm', 'computer-storage', 'audit', 'access']) {
+    await page.goto(`/settings/${id}`);
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  }
 });

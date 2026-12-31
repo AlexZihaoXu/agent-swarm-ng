@@ -72,7 +72,7 @@ test('turns notifications on for this device, lists it, saves what to be told an
     tests++;
     return route.fulfill({ json: { delivered: 1, failed: 0, expired: 0 } });
   });
-  await page.goto('/settings');
+  await page.goto('/settings/account');
   const card = page.getByRole('group', { name: 'Notifications' });
   await expect(card).toBeVisible();
   // All on by default; admin also has critical alerts.
@@ -118,7 +118,7 @@ test('turns notifications on for this device, lists it, saves what to be told an
 
 test('explains a refused permission', async ({ page }) => {
   await fakePush(page, { permission: 'denied' });
-  await page.goto('/settings');
+  await page.goto('/settings/account');
   const card = page.getByRole('group', { name: 'Notifications' });
   await card.getByRole('button', { name: 'Turn on notifications on this device' }).click();
   await expect(card.getByRole('status')).toContainText('blocked for this site');
@@ -134,7 +134,7 @@ test.describe('on an iPhone in Safari', () => {
   });
 
   test('asks to add the app to the Home Screen first', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings/account');
     const card = page.getByRole('group', { name: 'Notifications' });
     await expect(card).toContainText('Add to Home Screen');
     await expect(card.getByRole('button', { name: 'Turn on notifications on this device' })).toHaveCount(0);
@@ -195,7 +195,7 @@ test('signing out unsubscribes this browser, and its device goes with the sessio
   await fakePush(page);
   // A session of its own: signing out must not end the one the other tests share.
   await page.request.post('/api/auth/login', { data: { name: 'Admin', password: TEST_PASSWORD } });
-  await page.goto('/settings');
+  await page.goto('/settings/account');
   const card = page.getByRole('group', { name: 'Notifications' });
   await card.getByRole('button', { name: 'Turn on notifications on this device' }).click();
   await expect(card.getByText('On for this device.')).toBeVisible();

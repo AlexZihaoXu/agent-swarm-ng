@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { fileList, sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { ScrollList } from '@/components/ui/scroll-list';
 import { BorderedBreadcrumb } from '@/components/ui/bordered-breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -159,45 +160,47 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
               </Empty>
             )}
             {listing.data && (listing.data.folders.length > 0 || listing.data.files.length > 0) && (
-              <ul aria-label="Scratch files" className={fileList}>
-                {listing.data.folders.map(entry => (
-                  <li key={`folder:${entry.path}`}>
-                    <button
-                      type="button"
-                      onClick={() => open(entry.path)}
-                      className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <FileIcon directory />
-                        <span className="truncate text-sm">{entry.name}/</span>
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {entry.files} {entry.files === 1 ? 'file' : 'files'} · {fileSize(entry.size)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                {listing.data.files.map(entry => (
-                  <li key={`file:${entry.path}`}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPages(1);
-                        setFile(entry.path);
-                      }}
-                      className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <FileIcon />
-                        <span className="truncate text-sm">{entry.name}</span>
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {fileSize(entry.size)} · {new Date(entry.updatedAt).toLocaleDateString()}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <ScrollList label="File list" className={fileList}>
+                <ul aria-label="Scratch files" className="legacy:divide-y legacy:divide-border">
+                  {listing.data.folders.map(entry => (
+                    <li key={`folder:${entry.path}`}>
+                      <button
+                        type="button"
+                        onClick={() => open(entry.path)}
+                        className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <FileIcon directory />
+                          <span className="truncate text-sm">{entry.name}/</span>
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {entry.files} {entry.files === 1 ? 'file' : 'files'} · {fileSize(entry.size)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                  {listing.data.files.map(entry => (
+                    <li key={`file:${entry.path}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPages(1);
+                          setFile(entry.path);
+                        }}
+                        className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <FileIcon />
+                          <span className="truncate text-sm">{entry.name}</span>
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {fileSize(entry.size)} · {new Date(entry.updatedAt).toLocaleDateString()}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </ScrollList>
             )}
           </div>
         )}

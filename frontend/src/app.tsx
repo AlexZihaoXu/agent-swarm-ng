@@ -92,12 +92,9 @@ const loadComputers = () => import('@/components/computers-panel');
 const Settings = lazy(() => loadSettings().then(module => ({ default: module.Settings })));
 const loadOrganization = () => import('@/components/organization-page');
 const OrganizationPage = lazy(() => loadOrganization().then(module => ({ default: module.OrganizationPage })));
-const KnowledgeBrowser = lazy(() => loadKnowledge().then(module => ({ default: module.KnowledgeBrowser })));
 const Dashboard = lazy(() => import('@/components/dashboard').then(module => ({ default: module.Dashboard })));
 import { AlertBanner } from '@/components/alert-banner';
 import { AgentTodos } from '@/components/agent-todos';
-const AccessLog = lazy(() => import('@/components/access-log').then(module => ({ default: module.AccessLog })));
-const AuditLog = lazy(() => import('@/components/audit-log').then(module => ({ default: module.AuditLog })));
 const ComputersPanel = lazy(() => loadComputers().then(module => ({ default: module.ComputersPanel })));
 const loadTickets = () => import('@/components/tickets-panel');
 const TicketsPanel = lazy(() => loadTickets().then(module => ({ default: module.TicketsPanel })));
@@ -1544,27 +1541,11 @@ export function App() {
             role="region"
             aria-labelledby={undefined}
             aria-label="Settings"
-            className={cn(
-              'tab-enter min-h-0 flex-1 outline-none data-[state=inactive]:hidden',
-              route.kind === 'knowledge' || route.kind === 'audit' || route.kind === 'access'
-                ? 'overflow-hidden data-[state=active]:flex data-[state=active]:flex-col'
-                : 'overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0',
-            )}
+            className="tab-enter min-h-0 flex-1 overflow-hidden outline-none data-[state=active]:flex data-[state=active]:flex-col data-[state=inactive]:hidden"
           >
             {/* Settings stays mounted after its first visit so endpoint edits survive switching tabs. */}
             <Suspense fallback={loading}>
-              {(settingsSeen || activeTab === 'settings') && (
-                <div
-                  className={
-                    route.kind === 'knowledge' || route.kind === 'audit' || route.kind === 'access' ? 'hidden' : ''
-                  }
-                >
-                  <Settings route={route} onNavigate={navigate} />
-                </div>
-              )}
-              {route.kind === 'knowledge' && <KnowledgeBrowser id={route.knowledgeId} onNavigate={navigate} />}
-              {route.kind === 'audit' && <AuditLog onNavigate={navigate} />}
-              {route.kind === 'access' && <AccessLog onNavigate={navigate} />}
+              {(settingsSeen || activeTab === 'settings') && <Settings route={route} onNavigate={navigate} />}
             </Suspense>
           </Tabs.Content>
         </div>

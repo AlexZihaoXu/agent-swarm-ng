@@ -6,13 +6,15 @@ import { Button } from '@/components/ui/button';
 import { choicesOf, ModelChoiceList, modelsOf, rowsOf, type ChoiceRow } from '@/components/model-choice-list';
 import type { ChatAgent, RealAgent } from '@/use-chat';
 import type { RegisterSection } from '@/lib/settings-sections';
-import { NumberField } from '@/components/computer-resource-fields';
+import { NumberField } from '@/components/number-field';
 
 /** Background compaction bounds (the backend enforces the same). */
 const memoryFields = [
   {
     key: 'atPercent',
     label: 'Compact while working at (%)',
+    unit: '%',
+    step: 5,
     hint: '20–90% of the context · default 65',
     min: 20,
     max: 90,
@@ -20,11 +22,21 @@ const memoryFields = [
   {
     key: 'idleMinutes',
     label: 'Compact when idle for (minutes)',
+    unit: 'minutes',
+    step: 5,
     hint: '0–1440 · 0 = never · default 30',
     min: 0,
     max: 1440,
   },
-  { key: 'idlePercent', label: '…if the context is at least (%)', hint: '10–90% full · default 50', min: 10, max: 90 },
+  {
+    key: 'idlePercent',
+    label: '…if the context is at least (%)',
+    unit: '%',
+    step: 5,
+    hint: '10–90% full · default 50',
+    min: 10,
+    max: 90,
+  },
 ] as const;
 type MemoryKey = (typeof memoryFields)[number]['key'];
 /** The saved policy (defaults when an older backend or record has none). */
@@ -205,12 +217,13 @@ export function AgentModelSettings({
               before the summary is ready, it sleeps until it is.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="divide-y divide-border border-t border-border *:py-2.5 legacy:grid legacy:gap-4 legacy:divide-y-0 legacy:border-0 legacy:*:py-0 legacy:sm:grid-cols-3">
             {memoryFields.map(field => (
               <NumberField
                 key={field.key}
                 label={field.label}
-                unit=""
+                unit={field.unit}
+                step={field.step}
                 value={memory[field.key]}
                 min={field.min}
                 max={field.max}

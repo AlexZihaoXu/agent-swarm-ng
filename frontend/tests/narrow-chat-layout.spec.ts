@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, openSettings } from './fixtures';
 import { sampleHistory, sampleAgents } from './sample-agents';
 
 const bounds = async (locator: {
@@ -94,9 +94,9 @@ test('the phone bottom navigation and one-row conversation headers navigate clea
   await expect(page.getByRole('region', { name: 'Chat history' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to chats' }).click();
   await expect(tabs).toBeVisible();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSettings(page, 'API endpoints');
   expect((await bounds(tabs)).y).toBeGreaterThan(760);
-  await page.getByRole('region', { name: 'Settings' }).evaluate(element => {
+  await page.getByRole('group', { name: 'Settings page' }).evaluate(element => {
     element.scrollTop = element.scrollHeight;
   });
   const lastNote = await bounds(page.getByText('Save endpoints to keep them after restart.', { exact: false }));

@@ -2,8 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
-import { settingsAbout } from '@/lib/styles';
+import { ScrollList } from '@/components/ui/scroll-list';
+import { TrashIcon } from '@/components/ui/icons';
+import { settingsPath } from '@/lib/dashboard-location';
+import { useUnsaved } from '@/lib/settings-sections';
+import { listFrame, settingsAbout } from '@/lib/styles';
+import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { useAppearance } from '@/lib/appearance';
 import { useSignedIn } from '@/lib/auth';
 import { useOrganizations, type Organization } from '@/lib/organizations';
 
@@ -72,20 +78,23 @@ export function OrganizationSettings({ card }: { card: string }) {
   const id = useId();
   const { organizations, refresh, setCurrent } = useOrganizations();
   const { name: me } = useSignedIn();
+  const { legacy } = useAppearance();
   const location = useLocation();
-  const section = useRef<HTMLElement>(null);
   const newName = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<Organization | null>(null);
-  // The switcher's New organization / Manage organizations land here.
+  // The switcher's New organization / Manage organizations land here, ready to type.
+  const typing = location.pathname === settingsPath('organizations') && location.hash === '#new';
   useEffect(() => {
-    if (location.hash !== '#organizations') return;
-    section.current?.scrollIntoView({ block: 'start' });
-    newName.current?.focus({ preventScroll: true });
-  }, [location.hash, location.key]);
+    if (typing) newName.current?.focus();
+  }, [typing, location.key]);
+  useUnsaved(
+    'organizations',
+    organizations.some(org => (drafts[org.id] ?? org.name).trim() !== org.name),
+  );
   const run = async (work: () => Promise<void>, done: string) => {
     setBusy(true);
     setMessage('');
@@ -118,7 +127,7 @@ export function OrganizationSettings({ card }: { card: string }) {
     }, 'Renamed.');
 
   return (
-    <section ref={section} id="organizations" aria-labelledby={`${id}-title`} className="scroll-mt-20 space-y-4">
+    <section id="organizations" aria-labelledby={`${id}-title`} className="space-y-4">
       <div>
         <h3 id={`${id}-title`} className="text-lg font-semibold">
           Organizations
@@ -129,55 +138,78 @@ export function OrganizationSettings({ card }: { card: string }) {
           left chooses which one the dashboard shows, and the Organization tab sets that one up (its tickets too).
         </p>
       </div>
-      <div className={card}>
-        <ul aria-label="Organizations" className="divide-y divide-border">
-          {organizations.map(org => {
-            const draft = drafts[org.id] ?? org.name;
-            const changed = draft.trim() !== org.name;
-            const blocked = deleteBlocked(org, organizations);
-            return (
-              <li key={org.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0">
-                <input
-                  aria-label={`Rename ${org.name}`}
-                  value={draft}
-                  maxLength={60}
-                  disabled={busy}
-                  onChange={event => setDrafts(current => ({ ...current, [org.id]: event.target.value }))}
-                  className={organizationField}
-                />
-                <span className="w-full text-xs text-muted-foreground sm:order-last">
-                  {(org.ownerName ?? me) === me
-                    ? describeOrganization(org)
-                    : `${org.ownerName}'s · ${describeOrganization(org)}`}
-                </span>
-                {changed && (
+      {/* Legacy: one panel around the list and the field. */}
+      <div
+        className={cn(
+          card,
+          'rounded-none border-0 bg-transparent p-0 legacy:rounded-card legacy:border legacy:bg-card legacy:p-4',
+        )}
+      >
+        <ScrollList
+          label="Organization list"
+          className={cn(listFrame, 'legacy:rounded-none legacy:border-0 legacy:bg-transparent')}
+        >
+          <ul aria-label="Organizations" className="divide-y divide-border">
+            {organizations.map(org => {
+              const draft = drafts[org.id] ?? org.name;
+              const changed = draft.trim() !== org.name;
+              const blocked = deleteBlocked(org, organizations);
+              return (
+                // One line each; on a phone the counts go under the name (Legacy: always).
+                <li
+                  key={org.id}
+                  className="flex flex-wrap items-center gap-x-2 py-1 pl-2 pr-1.5 sm:flex-nowrap legacy:flex-wrap legacy:gap-2 legacy:px-0 legacy:py-3 legacy:first:pt-0 legacy:last:pb-0"
+                >
+                  <input
+                    aria-label={`Rename ${org.name}`}
+                    value={draft}
+                    maxLength={60}
+                    disabled={busy}
+                    onChange={event => setDrafts(current => ({ ...current, [org.id]: event.target.value }))}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && changed && draft.trim()) void rename(org);
+                    }}
+                    className={cn(
+                      organizationField,
+                      'border-transparent bg-transparent px-2 font-medium hover:border-input focus-visible:border-input focus-visible:bg-field legacy:border-input legacy:bg-field legacy:px-3 legacy:font-normal',
+                      changed && 'border-input bg-field',
+                    )}
+                  />
+                  <span className="order-last w-full px-2 pb-1.5 text-xs text-muted-foreground sm:order-none sm:w-auto sm:shrink-0 sm:p-0 sm:tabular-nums legacy:w-full legacy:p-0 legacy:sm:order-last">
+                    {(org.ownerName ?? me) === me
+                      ? describeOrganization(org)
+                      : `${org.ownerName}'s · ${describeOrganization(org)}`}
+                  </span>
+                  {changed && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={busy || !draft.trim()}
+                      className="min-h-11 sm:h-8 sm:min-h-0 legacy:sm:h-9"
+                      onClick={() => void rename(org)}
+                    >
+                      Rename
+                    </Button>
+                  )}
                   <Button
                     type="button"
+                    variant={legacy ? 'outline' : 'ghost'}
                     size="sm"
-                    disabled={busy || !draft.trim()}
-                    className="min-h-11 sm:min-h-0"
-                    onClick={() => void rename(org)}
+                    aria-label={legacy ? undefined : `Delete ${org.name}`}
+                    disabled={busy || Boolean(blocked)}
+                    title={blocked ?? (legacy ? undefined : `Delete ${org.name}`)}
+                    className="min-h-11 min-w-11 px-0 text-muted-foreground hover:text-destructive disabled:pointer-events-auto disabled:opacity-35 sm:h-8 sm:min-h-0 sm:min-w-8 legacy:min-w-0 legacy:px-3 legacy:text-destructive legacy:disabled:pointer-events-none legacy:disabled:opacity-50 legacy:sm:h-9"
+                    onClick={() => setDeleting(org)}
                   >
-                    Rename
+                    {legacy ? 'Delete' : <TrashIcon />}
                   </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={busy || Boolean(blocked)}
-                  title={blocked}
-                  className="min-h-11 text-destructive sm:min-h-0"
-                  onClick={() => setDeleting(org)}
-                >
-                  Delete
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </ScrollList>
         <form
-          className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4"
+          className="mt-3 flex flex-wrap gap-2 legacy:mt-4 legacy:border-t legacy:border-border legacy:pt-4"
           onSubmit={event => {
             event.preventDefault();
             if (name.trim()) void create();

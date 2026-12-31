@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, openSettings } from './fixtures';
 
 test('critical events show as banners that link to their logs and can be dismissed', async ({ page }) => {
   let alerts = [
@@ -69,7 +69,7 @@ test('banners beyond three are one click away, even when the first three cannot 
 });
 
 test('known addresses are labelled, trusted and removed in Settings → Security', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings/security');
   const security = page.getByRole('region', { name: 'Security' });
   await expect(security).toContainText('You are at');
   await security.getByLabel('Address or range').fill('100.64.0.0/10');
@@ -91,8 +91,8 @@ test('known addresses are labelled, trusted and removed in Settings → Security
 });
 
 test('the access log summarizes requests by address, country, route and status', async ({ page }) => {
-  await page.goto('/settings');
-  await page.getByRole('button', { name: 'Open the access log' }).click();
+  await page.goto('/');
+  await openSettings(page, 'Access log');
   await expect(page).toHaveURL(/\/settings\/access$/);
   const log = page.getByRole('region', { name: 'Access log' });
   await expect(log.getByRole('heading', { name: 'Requests over time' })).toBeVisible();

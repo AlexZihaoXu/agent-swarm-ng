@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, openSettings } from './fixtures';
 
 test('the audit log shows sign-in attempts and changes, filtered by category, to the millisecond', async ({
   page,
@@ -14,8 +14,8 @@ test('the audit log shows sign-in attempts and changes, filtered by category, to
   const name = `Audit org ${Date.now()}`;
   expect((await page.request.post('/api/organizations', { data: { name } })).ok()).toBe(true);
 
-  await page.goto('/settings');
-  await page.getByRole('button', { name: 'Open the audit log' }).click();
+  await page.goto('/');
+  await openSettings(page, 'Audit log');
   await expect(page).toHaveURL(/\/settings\/audit$/);
   const log = page.getByRole('region', { name: 'Audit log' });
   const failed = log.getByRole('row').filter({ hasText: 'Mallory' }).first();
@@ -34,8 +34,12 @@ test('the audit log shows sign-in attempts and changes, filtered by category, to
   await expect(log.getByRole('row').filter({ hasText: 'Mallory' })).toHaveCount(0);
   await expect(log.getByRole('row').filter({ hasText: name })).toBeVisible();
 
-  await log.getByRole('button', { name: 'Back to settings' }).click();
-  await expect(page).toHaveURL(/\/settings$/);
+  // The menu stays beside it: every other page is one click away.
+  const menu = page.getByRole('navigation', { name: 'Settings pages' });
+  await expect(menu.getByRole('link', { name: 'Audit log' })).toHaveAttribute('aria-current', 'page');
+  await menu.getByRole('link', { name: 'Security' }).click();
+  await expect(page).toHaveURL(/\/settings\/security$/);
+  await expect(log).toHaveCount(0);
 });
 
 test('the audit log page fits a phone without sideways page scrolling', async ({ page }) => {

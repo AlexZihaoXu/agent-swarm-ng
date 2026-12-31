@@ -89,18 +89,23 @@ test('Settings opens a read-only Knowledge browser with hierarchy, search, sourc
   page,
 }) => {
   await mockKnowledge(page);
-  await page.goto('/settings');
+  await page.goto('/settings/endpoints');
   await page.getByRole('button', { name: 'Add endpoint' }).click();
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Unsaved endpoint');
-  await page.getByRole('button', { name: 'Browse Swarm Knowledge' }).click();
+  const menu = page.getByRole('navigation', { name: 'Settings pages' });
+  await menu.getByRole('link', { name: 'Swarm Knowledge' }).click();
   await expect(page).toHaveURL(/\/settings\/knowledge$/);
   const browser = page.getByRole('region', { name: 'Swarm Knowledge' });
   await expect(browser.getByRole('button', { name: 'Open knowledge topic Swarm concepts' })).toBeVisible();
   await browser.getByRole('button', { name: 'Open knowledge topic Swarm concepts' }).click();
   await expect(browser.getByText('Agents persist independently of their channels and computers.')).toBeVisible();
   await expect(browser.getByRole('navigation', { name: 'Knowledge path' })).toContainText('Swarm concepts');
+  await expect(menu.getByRole('link', { name: 'Swarm Knowledge' })).toHaveAttribute('aria-current', 'page');
   // The root crumb leaves the entry (it once bounced straight back to it).
-  await browser.getByRole('navigation', { name: 'Knowledge path' }).getByRole('button', { name: 'Knowledge' }).click();
+  await browser
+    .getByRole('navigation', { name: 'Knowledge path' })
+    .getByRole('button', { name: 'Swarm Knowledge' })
+    .click();
   await expect(page).toHaveURL(/\/settings\/knowledge$/);
   await expect(browser.getByText('Agents persist independently of their channels and computers.')).toHaveCount(0);
   await browser.getByRole('button', { name: 'Open knowledge topic Swarm concepts' }).click();
@@ -112,7 +117,18 @@ test('Settings opens a read-only Knowledge browser with hierarchy, search, sourc
   ).toBeVisible();
   await expect(browser.getByText('docs/vision.md')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('knowledge-desktop.png'), animations: 'disabled' });
-  await browser.getByRole('button', { name: 'Back to settings' }).click();
+  // The list says which level it shows, and leads one level up.
+  const topics = browser.getByRole('complementary', { name: 'Knowledge topics' });
+  await expect(topics.getByRole('button', { name: 'Swarm concepts', exact: true })).toBeVisible();
+  await expect(topics.getByRole('button', { name: 'Open knowledge topic Channels' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await topics.getByRole('button', { name: 'All topics' }).click();
+  await expect(page).toHaveURL(/\/settings\/knowledge$/);
+  await expect(topics.getByRole('button', { name: 'Open knowledge topic Swarm concepts' })).toBeVisible();
+  // The unsaved endpoint is still there, and the menu says so.
+  await menu.getByRole('link', { name: 'API endpoints' }).click();
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Unsaved endpoint');
   await page.goto('/settings/knowledge/swarm/channels');
   await page.reload();
@@ -132,12 +148,23 @@ test('phone Knowledge list/detail navigation stays reachable without horizontal 
   await page.goto('/settings/knowledge');
   const browser = page.getByRole('region', { name: 'Swarm Knowledge' });
   await browser.getByRole('button', { name: 'Open knowledge topic Swarm concepts' }).click();
-  await expect(browser.getByRole('button', { name: 'Back to knowledge topics' })).toBeVisible();
+  // On a phone the way back is at the top left, and leads one level up.
+  await expect(page.getByRole('button', { name: 'Back to Swarm Knowledge' })).toBeVisible();
   await expect(browser.getByRole('complementary', { name: 'Knowledge topics' })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('knowledge-phone.png'), animations: 'disabled' });
-  await browser.getByRole('button', { name: 'Back to knowledge topics' }).click();
+  // The topics under it follow its text.
+  await browser
+    .getByRole('navigation', { name: 'Subtopics' })
+    .getByRole('button', { name: /^Channels/ })
+    .click();
+  await expect(page).toHaveURL(/\/settings\/knowledge\/swarm\/channels$/);
+  await page.getByRole('button', { name: 'Back to Swarm concepts' }).click();
+  await expect(page).toHaveURL(/\/settings\/knowledge\/swarm$/);
+  await page.getByRole('button', { name: 'Back to Swarm Knowledge' }).click();
   await expect(browser.getByRole('complementary', { name: 'Knowledge topics' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to settings' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
 });
 
 test('Knowledge entry loading errors retry and long content expands by explicit chunks', async ({ page }) => {
@@ -166,6 +193,7 @@ test('Knowledge entry loading errors retry and long content expands by explicit 
   await page.goto('/settings/knowledge/swarm/channels');
   const browser = page.getByRole('region', { name: 'Swarm Knowledge' });
   await expect(browser.getByRole('alert')).toContainText('Could not load knowledge');
+  await expect(browser.getByRole('button', { name: 'Open knowledge topic Swarm concepts' })).toBeVisible();
   fail = false;
   await browser.getByRole('button', { name: 'Retry knowledge entry' }).click();
   await expect(browser.getByRole('button', { name: 'Load more knowledge' })).toBeVisible();

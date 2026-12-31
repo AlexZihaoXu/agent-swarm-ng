@@ -3,8 +3,9 @@ import { useLocation } from 'react-router';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { ChoiceChips } from '@/components/ui/choice-chips';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { subpage, subpageHeader, subpageTitle, tableFrame } from '@/lib/styles';
+import { ScrollList } from '@/components/ui/scroll-list';
+import { SettingsPageHead } from '@/components/settings-page-head';
+import { listFrame, subpage } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { fileSize } from '@/lib/computer-files';
 
@@ -177,18 +178,12 @@ export function AuditLog({ onNavigate }: { onNavigate: (path: string) => void })
   };
 
   return (
-    <section
-      aria-label="Audit log"
-      className={cn(subpage, 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]')}
-    >
-      <header className={subpageHeader}>
-        <div className={subpageTitle}>
-          <h2 className="text-base font-semibold legacy:text-lg">Audit log</h2>
-          <p className="text-xs text-muted-foreground">
-            Sign-ins and changes to users, agents, computers and organizations
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
+    <section aria-label="Audit log" className={subpage}>
+      <SettingsPageHead
+        title="Audit log"
+        about="Sign-ins and changes to users, agents, computers and organizations"
+        onNavigate={onNavigate}
+        actions={
           <Button
             type="button"
             size="sm"
@@ -198,112 +193,101 @@ export function AuditLog({ onNavigate }: { onNavigate: (path: string) => void })
           >
             Refresh
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="min-h-11 sm:min-h-0"
-            onClick={() => onNavigate('/settings')}
-          >
-            Back to settings
-          </Button>
-        </div>
-      </header>
-      <div className="shrink-0 px-4 pt-4 md:px-6 legacy:border-b legacy:border-border legacy:py-3 legacy:md:px-0">
+        }
+      />
+      <div className="shrink-0 px-4 pt-4 md:px-8 legacy:border-b legacy:border-border legacy:py-3 legacy:md:px-0">
         <ChoiceChips label="Show" value={category} options={CATEGORIES} onChange={setCategory} />
       </div>
-      <ScrollArea label="Audit events" className="min-h-0 flex-1">
-        <div className="px-4 py-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 legacy:md:px-0">
-          {error && (
-            <p role="alert" className="mb-3 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          {/* Wide on phones: the table scrolls sideways inside its frame, never the page. */}
-          <div className={tableFrame}>
-            <table className="w-full min-w-[46rem] caption-bottom text-sm">
-              <thead>
-                <tr className="h-8 border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">Time</th>
-                  <th className="px-3 py-2 font-medium">Event</th>
-                  <th className="px-3 py-2 font-medium">Who</th>
-                  <th className="px-3 py-2 font-medium">IP address</th>
-                  <th className="px-3 py-2 font-medium">Target</th>
-                  <th className="px-3 py-2 text-right font-medium">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map(event => {
-                  const outcome = OUTCOMES[event.outcome] ?? { label: event.outcome, className: 'bg-muted' };
-                  const detail = describe(event);
-                  return (
-                    <tr
-                      key={event.sequence}
-                      className="h-8 border-b border-border/60 last:border-0 align-baseline legacy:align-top"
-                    >
-                      <td className="whitespace-nowrap px-3 py-1.5 font-mono text-xs tabular-nums">
-                        <time dateTime={event.at} title={event.at}>
-                          {timeFormat.format(new Date(event.at))}
-                        </time>
-                      </td>
-                      <td className="px-3 py-1.5">
-                        <div>{EVENTS[event.kind] ?? event.kind}</div>
-                        {detail && <div className="text-xs text-muted-foreground">{detail}</div>}
-                      </td>
-                      <td className="max-w-40 truncate px-3 py-1.5" title={event.actor ?? undefined}>
-                        {event.actor ?? '—'}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-1.5 text-xs">
-                        {event.ipLabel && (
-                          <span className="mr-1.5 font-medium" title={event.ipTrusted ? 'Trusted address' : undefined}>
-                            {event.ipLabel}
-                            {event.ipTrusted ? ' ✓' : ''}
-                          </span>
-                        )}
-                        <span className="font-mono">{event.ip ?? '—'}</span>
-                      </td>
-                      <td className="max-w-48 truncate px-3 py-1.5" title={event.targetId ?? undefined}>
-                        {event.targetName ?? event.targetId ?? '—'}
-                      </td>
-                      <td className="px-3 py-1.5 text-right">
-                        <span className={cn('rounded px-1.5 py-0.5 text-xs font-medium', outcome.className)}>
-                          {outcome.label}
+      <div className="flex min-h-0 flex-1 flex-col px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pb-5 legacy:md:px-0">
+        {error && (
+          <p role="alert" className="mb-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {/* Wide on phones: the table scrolls sideways inside its frame, never the page. */}
+        <ScrollList fill label="Audit events" className={listFrame}>
+          <table className="w-full min-w-[46rem] caption-bottom text-sm">
+            <thead>
+              <tr className="h-8 border-b border-border text-left text-xs text-muted-foreground">
+                <th className="px-3 py-2 font-medium">Time</th>
+                <th className="px-3 py-2 font-medium">Event</th>
+                <th className="px-3 py-2 font-medium">Who</th>
+                <th className="px-3 py-2 font-medium">IP address</th>
+                <th className="px-3 py-2 font-medium">Target</th>
+                <th className="px-3 py-2 text-right font-medium">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map(event => {
+                const outcome = OUTCOMES[event.outcome] ?? { label: event.outcome, className: 'bg-muted' };
+                const detail = describe(event);
+                return (
+                  <tr
+                    key={event.sequence}
+                    className="h-8 border-b border-border/60 last:border-0 align-baseline legacy:align-top"
+                  >
+                    <td className="whitespace-nowrap px-3 py-1.5 font-mono text-xs tabular-nums">
+                      <time dateTime={event.at} title={event.at}>
+                        {timeFormat.format(new Date(event.at))}
+                      </time>
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <div>{EVENTS[event.kind] ?? event.kind}</div>
+                      {detail && <div className="text-xs text-muted-foreground">{detail}</div>}
+                    </td>
+                    <td className="max-w-40 truncate px-3 py-1.5" title={event.actor ?? undefined}>
+                      {event.actor ?? '—'}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-1.5 text-xs">
+                      {event.ipLabel && (
+                        <span className="mr-1.5 font-medium" title={event.ipTrusted ? 'Trusted address' : undefined}>
+                          {event.ipLabel}
+                          {event.ipTrusted ? ' ✓' : ''}
                         </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {!events.length && !loading && !error && (
-                  <tr>
-                    <td colSpan={6} className="px-3 py-6 text-center text-sm text-muted-foreground">
-                      Nothing logged here yet.
+                      )}
+                      <span className="font-mono">{event.ip ?? '—'}</span>
+                    </td>
+                    <td className="max-w-48 truncate px-3 py-1.5" title={event.targetId ?? undefined}>
+                      {event.targetName ?? event.targetId ?? '—'}
+                    </td>
+                    <td className="px-3 py-1.5 text-right">
+                      <span className={cn('rounded px-1.5 py-0.5 text-xs font-medium', outcome.className)}>
+                        {outcome.label}
+                      </span>
                     </td>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-3 flex items-center gap-3">
-            {next !== null && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="min-h-11 sm:min-h-0"
-                disabled={loading}
-                onClick={() => void older()}
-              >
-                Load older events
-              </Button>
-            )}
-            {loading && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Loading…
-              </p>
-            )}
-          </div>
+                );
+              })}
+              {!events.length && !loading && !error && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-6 text-center text-sm text-muted-foreground">
+                    Nothing logged here yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </ScrollList>
+        <div className="flex shrink-0 items-center gap-3 pt-3">
+          {next !== null && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-11 sm:min-h-0"
+              disabled={loading}
+              onClick={() => void older()}
+            >
+              Load older events
+            </Button>
+          )}
+          {loading && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Loading…
+            </p>
+          )}
         </div>
-      </ScrollArea>
+      </div>
     </section>
   );
 }

@@ -324,3 +324,13 @@ export async function openCreateAgent(page: import('@playwright/test').Page) {
   await list.click({ button: 'right', position: { x: 24, y: box.height - 120 } });
   await page.getByRole('menuitem', { name: 'Create new agent' }).click();
 }
+
+/** Opens a page of the global Settings as a person does: the gear, then its entry in the menu. */
+export async function openSettings(page: Page, title: string) {
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Settings pages' })
+    // It also says when the page has edits that are not saved.
+    .getByRole('link', { name: new RegExp(`^${title}( Not saved yet)?$`) })
+    .click();
+}

@@ -2,7 +2,10 @@ import { useEffect, useId, useState } from 'react';
 import { noAutofill } from '@/lib/no-autofill';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
+import { ScrollList } from '@/components/ui/scroll-list';
+import { useUnsaved } from '@/lib/settings-sections';
 import { settingsAbout } from '@/lib/styles';
+import { cn } from '@/lib/utils';
 
 type Account = { id: string; name: string };
 const inputClass =
@@ -34,6 +37,7 @@ export function DiscordOwnerSettings({ card }: { card: string }) {
     return () => controller.abort();
   }, []);
   const changed = JSON.stringify(draft) !== JSON.stringify(saved);
+  useUnsaved('discord', saved !== null && changed);
   const invalid = draft.find(account => !/^\d{15,21}$/.test(account.id.trim()));
   async function save() {
     setStatus('saving');
@@ -73,51 +77,58 @@ export function DiscordOwnerSettings({ card }: { card: string }) {
         {saved && (
           <div className="space-y-4">
             {draft.length === 0 && <p className="text-sm text-muted-foreground">No accounts yet.</p>}
-            <ul aria-label="Your Discord accounts" className="space-y-2">
-              {draft.map((account, index) => (
-                <li key={index} className="flex min-w-0 flex-wrap items-end gap-2">
-                  <label className="flex-[2_1_12rem] space-y-1 text-xs font-medium">
-                    User ID
-                    <input
-                      value={account.id}
-                      inputMode="numeric"
-                      {...noAutofill}
-                      placeholder="e.g. 400000000000000001"
-                      onChange={event =>
-                        setDraft(current =>
-                          current.map((item, at) => (at === index ? { ...item, id: event.target.value } : item)),
-                        )
-                      }
-                      className={`${inputClass} font-mono`}
-                    />
-                  </label>
-                  <label className="min-w-0 flex-[1_1_8rem] space-y-1 text-xs font-medium">
-                    Name
-                    <input
-                      value={account.name}
-                      maxLength={80}
-                      placeholder="You"
-                      onChange={event =>
-                        setDraft(current =>
-                          current.map((item, at) => (at === index ? { ...item, name: event.target.value } : item)),
-                        )
-                      }
-                      className={inputClass}
-                    />
-                  </label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Remove account ${account.name || account.id}`}
-                    className="min-h-11 sm:min-h-9"
-                    onClick={() => setDraft(current => current.filter((_, at) => at !== index))}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <ScrollList label="Account list" className="[--scroll-list-surface:var(--background)]">
+              {/* The frame of a field's focus ring needs the room. */}
+              <ul aria-label="Your Discord accounts" className="space-y-2 p-0.5 legacy:p-0">
+                {draft.map((account, index) => (
+                  <li key={index} className="flex min-w-0 flex-wrap items-end gap-2">
+                    <label className="flex-[2_1_12rem] space-y-1 text-xs font-medium">
+                      <span className={cn('block legacy:inline', index > 0 && 'sm:sr-only legacy:not-sr-only')}>
+                        User ID
+                      </span>
+                      <input
+                        value={account.id}
+                        inputMode="numeric"
+                        {...noAutofill}
+                        placeholder="e.g. 400000000000000001"
+                        onChange={event =>
+                          setDraft(current =>
+                            current.map((item, at) => (at === index ? { ...item, id: event.target.value } : item)),
+                          )
+                        }
+                        className={`${inputClass} font-mono`}
+                      />
+                    </label>
+                    <label className="min-w-0 flex-[1_1_8rem] space-y-1 text-xs font-medium">
+                      <span className={cn('block legacy:inline', index > 0 && 'sm:sr-only legacy:not-sr-only')}>
+                        Name
+                      </span>
+                      <input
+                        value={account.name}
+                        maxLength={80}
+                        placeholder="You"
+                        onChange={event =>
+                          setDraft(current =>
+                            current.map((item, at) => (at === index ? { ...item, name: event.target.value } : item)),
+                          )
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Remove account ${account.name || account.id}`}
+                      className="min-h-11 sm:min-h-9"
+                      onClick={() => setDraft(current => current.filter((_, at) => at !== index))}
+                    >
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </ScrollList>
             <p className="text-xs leading-relaxed text-muted-foreground">
               To copy your user ID in Discord: User Settings → Advanced → turn on Developer Mode. Then right-click your
               name (on a phone, open your profile) and choose Copy User ID.
