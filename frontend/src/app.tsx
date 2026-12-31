@@ -87,7 +87,7 @@ import {
 
 // Tabs the operator opens less often load on demand, keeping the first download small.
 // They are fetched quietly once the dashboard is idle, so the first visit does not wait on the network.
-const NO_TODOS: never[] = []; // Legacy has them under the header.
+const NO_TODOS: never[] = []; // None yet, or Legacy, which has them under the header.
 const loadSettings = () => import('@/components/settings');
 const loadKnowledge = () => import('@/components/knowledge-browser');
 const loadComputers = () => import('@/components/computers-panel');
@@ -1457,7 +1457,7 @@ export function App() {
                         <ComposerStrips
                           key={`${agent.id}:strips`}
                           agentId={agent.id}
-                          todos={legacy ? NO_TODOS : agent.real.todos}
+                          todos={(!legacy && agent.real.todos) || NO_TODOS}
                           activity={activity[agent.id]}
                           working={Boolean(busy[agent.channelId])}
                         />
