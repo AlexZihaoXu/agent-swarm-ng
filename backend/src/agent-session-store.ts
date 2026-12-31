@@ -8,6 +8,7 @@ import {
 import type { PlatformStore } from './platform-store';
 import type { Prisma } from './generated/prisma/client';
 import { messageText } from './message-text';
+import { offeredChoices, parseChoices } from './message-choices';
 import { IMPORTED_DM_STATUSES } from './swarm-store';
 import { join } from 'node:path';
 import { ScreenshotPool } from './computer-use/image-pool';
@@ -121,7 +122,7 @@ export class AgentSessionStore {
     const recovered = [
       ...privateMessages.slice(0, RECENT_PUBLICATIONS).map(message => ({
         timestamp: message.createdAt.getTime(),
-        text: `[Previously published to private channel ${message.channelId}; message: ${message.id}] ${excerpt(message.text)}`,
+        text: `[Previously published to private channel ${message.channelId}; message: ${message.id}] ${excerpt(message.text)}${offeredChoices(parseChoices(message.choices))}`,
       })),
       ...dms.slice(0, RECENT_PUBLICATIONS).map(message => ({
         timestamp: message.createdAt.getTime(),

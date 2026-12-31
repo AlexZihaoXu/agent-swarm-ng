@@ -16,7 +16,7 @@ Delivery needs HTTPS the device trusts (a public domain, or a certificate the de
 
 | Event | Who | Title | Text | Tap opens |
 | --- | --- | --- | --- | --- |
-| An agent publishes in its private chat | the owner of the agent's organization | agent name | the message as plain text (Markdown removed, ~160 characters) | `/chat/agents/:id` |
+| An agent publishes in its private chat | the owner of the agent's organization | agent name | the message as plain text (Markdown removed, ~160 characters); of a [question with buttons](message-replies.md#questions-with-buttons), the question | `/chat/agents/:id` |
 | An agent writes in a group chat | the owner of the group's organization | group name | "Agent: text" | `/chat/groups/:id` |
 | An agent run started by your message in its private chat ends on an error before it published anything | the owner of the agent's organization | "Aether couldn't finish" | the reason in plain words | `/chat/agents/:id` |
 | An agent drops off its #1 model to a fallback ([Agent models](agent-models.md)); not again while it stays lower | the owner of the agent's organization | "Aether switched to model #2" | why #1 failed (a category, or the platform's own words; never the provider's text) | `/agents/:id` |

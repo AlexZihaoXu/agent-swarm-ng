@@ -172,6 +172,7 @@ export function App() {
     deleteAgent,
     editAvatar,
     send,
+    choose,
     stop,
     setDraft,
     eventsConnected,
@@ -234,6 +235,7 @@ export function App() {
       historyLoading,
       setDraft,
       send: (target, text, fileIds) => send(target, text, undefined, fileIds),
+      choose,
       stop,
       historyCursor,
       historyFailed,
@@ -1366,6 +1368,16 @@ export function App() {
                                   notice.timestamp <= (history.visible.at(-1)?.timestamp ?? Infinity)),
                             )}
                             onViewDm={notice => chooseConversation(notice.senderId)}
+                            conversation={messages}
+                            onChoose={
+                              agent.real?.paused
+                                ? undefined
+                                : (question, choice) => {
+                                    history.toLatest();
+                                    smoothFollow();
+                                    return choose(agent, question, choice);
+                                  }
+                            }
                             onReply={message => {
                               setReplyTargets(current => ({ ...current, [agent.channelId]: message }));
                               requestAnimationFrame(() => inputRef.current?.focus());

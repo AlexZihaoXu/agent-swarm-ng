@@ -36,6 +36,7 @@ import { registerActivityRoutes } from './activity-routes';
 import { AroundParam } from './search/schema';
 import { Connections } from './users/connections';
 import { parseTodos, TODO_STATUSES } from './todos';
+import { ChoiceError, parseChoices } from './message-choices';
 import { TIME_NOTE_CHOICES } from './time-notes';
 import { checkMemoryCap } from './users/store';
 import { ADMIN_ID, Reach, connectionOwner, viewerOf } from './users/reach';
@@ -72,6 +73,8 @@ const Message = Type.Object({
     Type.Null(),
   ]),
   files: Type.Optional(Type.Array(FileSchema)),
+  /** The answers an agent offers as buttons (docs/message-replies.md#questions-with-buttons). */
+  choices: Type.Optional(Type.Array(Type.String())),
   /** Who wrote a human message (docs/users.md#in-chats); absent on older messages, written by the owner. */
   author: Type.Optional(Type.Object({ userId: Type.String(), name: Type.String() })),
 });
@@ -173,6 +176,12 @@ const ChatBody = Type.Object(
     replyToMessageId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
     /** Files uploaded to this chat beforehand (POST /api/files), sent with the message. */
     fileIds: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 64 }), { maxItems: 10 })),
+    choice: Type.Optional(
+      Type.Boolean({
+        description:
+          'A tapped answer: message is one of the choices of the question replyToMessageId. Refused (409) once that question is closed.',
+      }),
+    ),
   },
   { additionalProperties: false },
 );
@@ -184,6 +193,7 @@ const messageView = (message: Awaited<ReturnType<PlatformStore['appendMessage']>
   text: message.text,
   timestamp: message.createdAt.getTime(),
   replyTo: channelReply(message),
+  choices: parseChoices(message.choices),
   ...(files?.length ? { files } : {}),
   ...(message.authorUserId && message.authorName
     ? { author: { userId: message.authorUserId, name: message.authorName } }
@@ -782,7 +792,7 @@ export function registerChat(
     },
     async (request, reply) => {
       reply.header('Cache-Control', 'no-store');
-      const { agentId, clientMessageId, message, replyToMessageId, fileIds = [] } = request.body;
+      const { agentId, clientMessageId, message, replyToMessageId, fileIds = [], choice } = request.body;
       const stopVersion = runs.stopVersion(agentId);
       if (!message.trim() && !fileIds.length) return reply.code(400).send({ message: 'Message is empty.' });
       if (closing) return reply.code(503).send({ message: 'The backend is shutting down.' });
@@ -823,6 +833,7 @@ export function registerChat(
           clientMessageId,
           replyToMessageId,
           { userId: viewer.userId, name: viewer.name },
+          { tap: choice },
         );
         const owner = await connections.ownerOfAgent(agentId);
         const attached = await channelFiles.attach(fileIds, {
@@ -897,7 +908,8 @@ export function registerChat(
         return reply;
       } catch (error) {
         if (error instanceof ConnectionError) return reply.code(error.status).send({ message: error.message });
-        if (error instanceof FileError) return reply.code(error.status).send({ message: error.message });
+        if (error instanceof FileError || error instanceof ChoiceError)
+          return reply.code(error.status).send({ message: error.message });
         if (error instanceof Error && error.message.startsWith('Reply target not found'))
           return reply.code(400).send({ message: error.message });
         if (controller.signal.aborted)

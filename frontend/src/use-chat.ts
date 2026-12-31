@@ -57,6 +57,7 @@ const asMessage = (message: SavedMessage): ChatMessage => ({
   time: clock(message.timestamp),
   replyTo: message.replyTo,
   ...(message.files?.length ? { files: message.files } : {}),
+  ...(message.choices ? { choices: message.choices } : {}),
   ...(message.author ? { writer: message.author.name } : {}),
 });
 export const asAgent = (real: RealAgent): ChatAgent => ({
@@ -130,6 +131,7 @@ export function useChat() {
     const pending = pendingMessages.current.get(channel);
     if (pending?.id !== id) return;
     pendingMessages.current.delete(channel);
+    if (pending.tapped) return;
     setDrafts(current => (current[channel] === pending.text ? { ...current, [channel]: '' } : current));
   }
 
@@ -618,6 +620,7 @@ export function useChat() {
         time: clock(event.timestamp),
         replyTo,
         ...(chatFiles(event.files)?.length ? { files: chatFiles(event.files) } : {}),
+        ...(Array.isArray(event.choices) ? { choices: event.choices.map(String) } : {}),
       };
       setConversations(current => {
         const messages = current[channel] ?? [];
@@ -640,6 +643,7 @@ export function useChat() {
   }
   const eventsConnected = useRunEvents(applyEvent);
 
+  /** Resolves to why the backend refused it, or that the outcome is unknown (no status). */
   async function receive(agent: ChatAgent, message: ChatMessage, controller: AbortController) {
     const channel = agent.channelId;
     let accepted = false,
@@ -653,13 +657,15 @@ export function useChat() {
           message: message.text,
           replyToMessageId: message.replyTo?.id,
           ...(message.fileIds?.length ? { fileIds: message.fileIds } : {}),
+          ...(message.tapped ? { choice: true } : {}),
         },
         parseAs: 'stream',
         signal: controller.signal,
       });
       if (error || !data) {
-        recordError(agent, error?.message ?? 'Could not start the channel response.');
-        return;
+        const reason = error?.message ?? 'Could not start the channel response.';
+        recordError(agent, reason);
+        return { status: response.status, reason };
       }
       if (response.status === 202) {
         const result = await new Response(data).json();
@@ -685,14 +691,15 @@ export function useChat() {
       });
       if (!completed && !controller.signal.aborted) throw new Error('Observer disconnected');
     } catch {
-      if (!controller.signal.aborted)
-        recordError(
-          agent,
-          'Connection interrupted. Accepted work continues on the backend; reconnecting will restore published history.',
-        );
+      if (controller.signal.aborted) return;
+      recordError(
+        agent,
+        'Connection interrupted. Accepted work continues on the backend; reconnecting will restore published history.',
+      );
+      if (!accepted) return { reason: 'The connection was interrupted. Try again.' };
     } finally {
       const stillPending = pendingMessages.current.get(channel)?.id === message.id;
-      if (!accepted && stillPending && !removedAgents.current.has(agent.id))
+      if (!accepted && stillPending && !message.tapped && !removedAgents.current.has(agent.id))
         setDrafts(current => (current[channel] ? current : { ...current, [channel]: message.text }));
       if (requests.current.get(channel) === controller) {
         requests.current.delete(channel);
@@ -703,7 +710,13 @@ export function useChat() {
       }
     }
   }
-  function send(agent: ChatAgent, text: string, replyTo?: ChatMessage['replyTo'], fileIds: string[] = []) {
+  function start(
+    agent: ChatAgent,
+    text: string,
+    replyTo?: ChatMessage['replyTo'],
+    fileIds: string[] = [],
+    tapped = false,
+  ) {
     text = text.trim();
     if (
       !agent.real ||
@@ -717,18 +730,33 @@ export function useChat() {
     const message: ChatMessage =
       pending?.text === text &&
       (pending.replyTo?.id ?? null) === (replyTo?.id ?? null) &&
-      (pending.fileIds ?? []).join() === fileIds.join()
+      (pending.fileIds ?? []).join() === fileIds.join() &&
+      Boolean(pending.tapped) === tapped
         ? pending
-        : { id: randomUuid(), author: 'user', text, time: clock(), replyTo, fileIds };
+        : { id: randomUuid(), author: 'user', text, time: clock(), replyTo, fileIds, tapped };
     pendingMessages.current.set(agent.channelId, message);
-    setDrafts(current => ({ ...current, [agent.channelId]: '' }));
+    if (!tapped) setDrafts(current => ({ ...current, [agent.channelId]: '' }));
     setErrors(current => ({ ...current, [agent.channelId]: '' }));
     setTyping(current => ({ ...current, [agent.channelId]: false }));
     const controller = new AbortController();
     requests.current.set(agent.channelId, controller);
     setBusy(current => ({ ...current, [agent.channelId]: true }));
-    void receive(agent, message, controller);
-    return message.id;
+    return { id: message.id, finished: receive(agent, message, controller) };
+  }
+  function send(...message: [ChatAgent, string, ChatMessage['replyTo']?, string[]?]) {
+    return start(...message)?.id;
+  }
+  /** Sends a tapped answer as a reply to its question; resolves to what to tell the person when it was refused. */
+  async function choose(agent: ChatAgent, question: ChatMessage, choice: string) {
+    const sent = start(agent, choice, { id: question.id, role: 'assistant', text: question.text }, [], true);
+    if (!sent) return 'Something is still being sent or loaded. Try again in a moment.';
+    const refusal = await sent.finished;
+    if (!refusal) return;
+    // Without a status it may have arrived: tapping again sends the same message id.
+    if (refusal.status) pendingMessages.current.delete(agent.channelId);
+    // This page is behind (answered in another tab, or a newer question): show how things stand.
+    if (refusal.status === 409) await loadHistory(agent, false, true);
+    return refusal.reason;
   }
   async function editAvatar(agent: ChatAgent, avatar: AvatarAppearance, allowedDmAgentIds: string[]) {
     const { data, error } = await api.PATCH('/api/agents/{id}/settings', {
@@ -796,6 +824,7 @@ export function useChat() {
     deleteAgent,
     editAvatar,
     send,
+    choose,
     stop,
     eventsConnected,
     agentsLoading,

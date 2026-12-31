@@ -27349,6 +27349,12 @@
                                       }
                                     }
                                   },
+                                  "choices": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "author": {
                                     "type": "object",
                                     "required": [
@@ -28683,6 +28689,12 @@
                                 }
                               }
                             },
+                            "choices": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "author": {
                               "type": "object",
                               "required": [
@@ -29333,6 +29345,12 @@
                                   }
                                 }
                               }
+                            }
+                          },
+                          "choices": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
                             }
                           },
                           "author": {
@@ -30568,6 +30586,12 @@
                                 }
                               }
                             },
+                            "choices": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "author": {
                               "type": "object",
                               "required": [
@@ -31789,6 +31813,12 @@
                                 }
                               }
                             },
+                            "choices": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "author": {
                               "type": "object",
                               "required": [
@@ -32070,6 +32100,10 @@
                       "maxLength": 64,
                       "type": "string"
                     }
+                  },
+                  "choice": {
+                    "description": "A tapped answer: message is one of the choices of the question replyToMessageId. Refused (409) once that question is closed.",
+                    "type": "boolean"
                   }
                 }
               }
@@ -32470,6 +32504,12 @@
                                 }
                               }
                             }
+                          }
+                        },
+                        "choices": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
                           }
                         },
                         "author": {
@@ -46448,6 +46488,12 @@
                                         }
                                       }
                                     }
+                                  }
+                                },
+                                "choices": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
                                   }
                                 },
                                 "author": {

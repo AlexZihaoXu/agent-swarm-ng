@@ -644,6 +644,8 @@ model Message {
   authorUserId String?
   authorName   String?
   text         String
+  /// The answers an agent offered as buttons (JSON array of 2 to 4 labels; docs/message-replies.md).
+  choices      String?
   replyToId    String?
   replyTo      Message?          @relation("ChannelReplies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies      Message[]         @relation("ChannelReplies")

@@ -69,7 +69,9 @@ it('carries everything inside an agent to a new, paused agent, with its ids rewr
       data: { instructions: 'Be brief.', heartbeatEnabled: true },
     });
     const message = await database.appendMessage(channel, 'user', 'Hello Aether');
-    await database.appendMessage(channel, 'assistant', 'Hi!', undefined, message.id);
+    await database.appendMessage(channel, 'assistant', 'Hi!', undefined, message.id, undefined, {
+      choices: ['Tea', 'Coffee'],
+    });
     const stored = await blobs.put(Buffer.from('file bytes'), 1000);
     await client.fileBlob.create({ data: { id: stored.id, size: stored.size } });
     await client.channelFile.create({
@@ -138,6 +140,7 @@ it('carries everything inside an agent to a new, paused agent, with its ids rewr
     const messages = await client.message.findMany({ where: { channelId: copyChannel }, orderBy: { sequence: 'asc' } });
     expect(messages.map(row => row.text)).toEqual(['Hello Aether', 'Hi!']);
     expect(messages[1]!.replyToId).toBe(messages[0]!.id);
+    expect(messages.map(row => row.choices)).toEqual([null, '["Tea","Coffee"]']);
     expect(messages[0]!.id).not.toBe(message.id);
     const files = await client.channelFile.findMany({ where: { channelKey: `chat:${copyChannel}` } });
     expect(files).toMatchObject([{ name: 'notes.txt', messageId: messages[0]!.id, blobId: stored.id }]);
