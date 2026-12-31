@@ -124,7 +124,7 @@ export function ConversationMoreMenu({
             event.preventDefault();
             action(trigger.current);
           }}
-          className="z-50 w-52 rounded-2xl border border-border bg-popover p-1.5 text-sm ao-top legacy:rounded-lg legacy:p-1 shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="z-50 w-52 rounded-2xl border border-border bg-popover p-1.5 text-sm ao-top legacy:rounded-lg legacy:p-1 shadow-lg menu-motion"
         >
           <DropdownMenu.Item className={item} onSelect={() => (chosen.current = onSearch)}>
             <SearchIcon className="size-4 text-muted-foreground" />
@@ -438,13 +438,11 @@ export function MessageSearchPanel({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!wide}>
       <Dialog.Portal>
-        {!wide && (
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 motion-safe:data-[state=open]:animate-[fade-in_200ms_ease-out] motion-safe:data-[state=closed]:animate-[fade-out_160ms_ease-in]" />
-        )}
+        {!wide && <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 overlay-motion" />}
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
-            'fixed bottom-0 right-0 top-0 flex w-full min-w-0 flex-col border-l border-border bg-background outline-none legacy:bg-sidebar legacy:shadow-xl sm:top-14 md:top-0 legacy:md:top-14 sm:max-w-sm motion-safe:data-[state=open]:animate-[activity-in_180ms_ease-out] motion-safe:data-[state=closed]:animate-[activity-out_140ms_ease-in]',
+            'fixed bottom-0 right-0 top-0 flex w-full min-w-0 flex-col border-l border-border bg-background outline-none legacy:bg-sidebar legacy:shadow-xl sm:top-14 md:top-0 legacy:md:top-14 sm:max-w-sm panel-motion',
             // Docked beside the page on wide screens it is part of the page: floating windows (z-30 up) go over it.
             wide ? 'z-20' : 'z-50',
           )}
@@ -547,7 +545,7 @@ export function MessageSearchPanel({
                 <div
                   // Choosing with the mouse must not blur the field (which would close this list first).
                   onMouseDown={event => event.preventDefault()}
-                  className="context-menu-content absolute inset-x-0 top-full z-10 mt-1 rounded-2xl legacy:rounded-lg border border-border bg-popover ao-top shadow-lg"
+                  className="menu-motion absolute inset-x-0 top-full z-10 mt-1 rounded-2xl legacy:rounded-lg border border-border bg-popover ao-top shadow-lg"
                   data-state="open"
                 >
                   {suggestionList}

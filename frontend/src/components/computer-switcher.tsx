@@ -60,7 +60,7 @@ export function ComputerSwitcher({
         </div>
       </AboveWindows>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 motion-safe:data-[state=open]:animate-[fade-in_200ms_ease-out] motion-safe:data-[state=closed]:animate-[fade-out_160ms_ease-in]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 overlay-motion" />
         <Dialog.Content className="sheet-bottom fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[70dvh] w-full max-w-5xl flex-col rounded-t-2xl border border-b-0 border-border bg-dialog pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none">
           <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-foreground/20" />
           <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3 md:px-6">
@@ -90,7 +90,7 @@ export function ComputerSwitcher({
                   <li
                     key={computer.id}
                     className="card-enter"
-                    style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+                    style={{ animationDelay: `${Math.min(index, 8) * 25}ms` }}
                   >
                     <button
                       type="button"

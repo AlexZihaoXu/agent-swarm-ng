@@ -132,7 +132,7 @@ export function ChatComposer({
                         className="mt-1 block h-0.5 overflow-hidden rounded-full bg-foreground/10"
                       >
                         <span
-                          className="block h-full bg-primary transition-[width] duration-150"
+                          className="block h-full bg-primary transition-[width] duration-150 motion-reduce:transition-none"
                           style={{ width: `${file.progress * 100}%` }}
                         />
                       </span>

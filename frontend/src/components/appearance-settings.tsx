@@ -15,8 +15,8 @@ const MODES: { id: Mode; label: string }[] = [
   { id: 'dark', label: 'Dark' },
 ];
 const ABOUT: Record<PresetId, string> = {
-  default: 'Warm and quiet',
-  neutral: 'Plain grays, blue accent',
+  default: 'Warm grays, blue accent',
+  neutral: 'Plain grays',
   black: 'True black in the dark',
   legacy: 'The look before the redesign',
 };

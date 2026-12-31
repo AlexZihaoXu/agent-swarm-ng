@@ -39,7 +39,7 @@ export function AccountMenu({ compact, onSettings }: { compact: boolean; onSetti
           align="start"
           sideOffset={6}
           collisionPadding={8}
-          className="z-50 min-w-52 rounded-2xl border border-border bg-popover p-1.5 shadow-lg motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)]"
+          className="z-50 min-w-52 rounded-2xl border border-border bg-popover p-1.5 shadow-lg menu-motion"
         >
           <DropdownMenu.RadioGroup
             aria-label="Color mode"

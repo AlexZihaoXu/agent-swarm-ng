@@ -571,7 +571,7 @@ export function TerminalEmulator({
 
 // The terminal is dark in every theme, so these colours are its own.
 const keyClass = (on: boolean) =>
-  `flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border px-2 font-mono text-xs outline-none transition-[background-color,border-color,transform] duration-100 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:opacity-40 motion-reduce:active:scale-100 sm:min-h-7 ${
+  `flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-md border px-2 font-mono text-xs outline-none transition-[background-color,border-color,scale] duration-100 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:opacity-40 motion-reduce:active:scale-100 sm:min-h-7 ${
     on
       ? 'border-teal-300/60 bg-teal-300/15 text-teal-300'
       : 'border-[#363636] bg-[#242424] text-[#ededed] hover:bg-[#303030]'

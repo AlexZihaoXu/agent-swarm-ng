@@ -68,7 +68,7 @@ export function AlertBanner({
             key={alert.id}
             role="alert"
             className={cn(
-              'flex flex-row items-start gap-3 border-b px-4 py-2.5 text-sm motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]',
+              'flex flex-row items-start gap-3 border-b px-4 py-2.5 text-sm view-enter',
               warning
                 ? 'border-warning/25 bg-warning/10 text-warning legacy:border-warning/40'
                 : 'border-destructive/25 bg-destructive/10 text-destructive legacy:border-destructive/40 legacy:text-red-300',

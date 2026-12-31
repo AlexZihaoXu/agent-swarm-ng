@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5173',
     browserName: 'chromium',
+    // The app follows the device: a dark one, unless a test says otherwise.
+    colorScheme: 'dark',
     storageState: fileURLToPath(new URL('../.scratch/e2e-signed-in.json', import.meta.url)),
   },
   webServer: [

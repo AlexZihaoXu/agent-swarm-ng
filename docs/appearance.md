@@ -2,10 +2,10 @@
 
 **Settings → Appearance** chooses how the dashboard looks. The choice is kept in this browser (`localStorage`, key `appearance`), so a phone and a computer can differ, and applies at once in every open tab.
 
-- **Theme:** **Default** (warm), **Neutral** (plain grays), **Black** (true black in the dark), or **Legacy**, the look before the redesign.
-- **Color mode:** **Dark** (the default), Light, or System (follows the device). Also in the account menu at the foot of the sidebar.
+- **Theme:** **Default** (warm grays with blue), **Neutral** (plain grays), **Black** (true black in the dark), or **Legacy**, the look before the redesign.
+- **Color mode:** System (the default: follows the device), Light or Dark. Also in the account menu at the foot of the sidebar.
 - **Accent:** the theme's own, a ready-made colour, or any other. It colours the main buttons, links, switches, your own chat bubbles and focus rings; text on it and links in it are adjusted until they are readable.
-- **Reset appearance** goes back to Dark and Default.
+- **Reset appearance** goes back to System and Default.
 
 Legacy is always dark, has its own colours, and keeps the header across the top.
 
@@ -27,6 +27,8 @@ On wide screens a sidebar holds the organization switcher, the main tabs, the ch
 - Use the tokens (`bg-card`, `bg-popover`, `text-muted-foreground`, `text-destructive`, `bg-bubble-own`, …), never a fixed colour, except on surfaces that are dark in every theme: terminals, desktops, media viewers.
 - Surfaces are flat with hairline borders; shadows only under what floats. The `ao-*` lighting paints in Legacy only.
 - `legacy:` styles something for Legacy alone, `dark:` for dark themes. Both looks share one DOM, so changing theme never reloads a page.
+- Motion is short and plain: opacity and a few pixels of movement (120–240 ms), never blur or a scaled page. One thing moves at a time: a tab's page fades in as one piece (`lib/tab-entrance.ts` quiets what mounts with it). Entrances end at no transform (`backwards`, not `both`). Menus use `.menu-motion`, dialogs `.dialog-motion`, backdrops `.overlay-motion`, side panels `.panel-motion` with `.panel-room` on the page beside them (`styles.css`). To animate `scale-*` or `translate-*`, list `scale` or `translate` in the transition, not `transform`. Everything stops with reduced motion.
+- Colours of actions: red deletes for good, amber (`warning`) stops something that can be started again (Power off, Update), the accent is everything else.
 - Adding a theme: one entry in `PRESETS`.
 
 ## Settings page

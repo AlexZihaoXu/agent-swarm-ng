@@ -90,7 +90,8 @@ test('the sidebar has one selection highlight, and it follows the selected conve
 test('buttons give press feedback, and dialogs open over the shared backdrop', async ({ page }) => {
   await page.goto('/chat/agents/avery');
   const create = page.getByRole('button', { name: 'Create group chat' });
-  await expect(create).toHaveCSS('transition-property', /transform/);
+  // `active:scale-*` sets the `scale` property: that is what has to be animated, not `transform`.
+  await expect(create).toHaveCSS('transition-property', /\bscale\b/);
   await create.click();
   await expect(page.getByRole('dialog', { name: 'Create group chat' })).toBeVisible();
   // Dimmed only; the Legacy theme blurs the page behind it as well.
@@ -99,6 +100,58 @@ test('buttons give press feedback, and dialogs open over the shared backdrop', a
   await expect(backdrop).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.evaluate(() => (document.documentElement.dataset.look = 'legacy'));
   await expect(backdrop).toHaveCSS('backdrop-filter', 'blur(2px)');
+});
+
+test('a tab comes in as one piece: a short fade, nothing inside it moving on its own, nothing left behind', async ({
+  page,
+}) => {
+  await page.goto('/computers');
+  const tabs = page.getByRole('tablist', { name: 'Main navigation' });
+  await tabs.getByRole('tab', { name: 'Chat', exact: true }).click();
+  const running = await page.evaluate(() => {
+    const panel = document.querySelector('.tab-enter')!;
+    return panel
+      .getAnimations({ subtree: true })
+      .filter(animation => animation instanceof CSSAnimation)
+      .map(animation => ({
+        name: (animation as CSSAnimation).animationName,
+        own: (animation.effect as KeyframeEffect).target === panel,
+        time: Number(animation.effect!.getComputedTiming().duration),
+        loops: animation.effect!.getComputedTiming().iterations === Infinity,
+        frames: (animation.effect as KeyframeEffect).getKeyframes().map(frame => `${frame.transform} ${frame.filter}`),
+      }))
+      .filter(animation => !animation.loops && animation.name !== 'fade-in');
+  });
+  for (const animation of running.filter(item => !item.own)) expect(animation.time).toBeLessThanOrEqual(1);
+  const own = running.filter(item => item.own);
+  for (const animation of own) {
+    expect(animation.name).toBe('tab-in');
+    expect(animation.time).toBeLessThanOrEqual(200);
+    // Beside a sidebar there is no side to come from.
+    expect(animation.frames.join()).not.toMatch(/blur|scale|translateX\((?!0px)/);
+  }
+  const panel = page.getByRole('tabpanel', { name: 'Chat' });
+  await expect(panel).toHaveCSS('transform', 'none');
+  await expect(page.locator('[data-tab-entering]')).toHaveCount(0);
+});
+
+test('folding the sidebar takes the tab indicator along at every moment', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/chat/agents/avery');
+  const indicator = page.getByTestId('tab-indicator');
+  await expect(indicator).toBeVisible();
+  const worst = await page.evaluate(async () => {
+    const list = document.querySelector('[data-testid="tab-indicator"]')!.parentElement!;
+    const pill = list.querySelector('[data-testid="tab-indicator"]')!;
+    document.querySelector<HTMLElement>('[aria-label="Close sidebar"]')!.click();
+    let worst = 0;
+    for (const start = performance.now(); performance.now() - start < 500;) {
+      await new Promise(requestAnimationFrame);
+      worst = Math.max(worst, Math.abs(list.clientWidth - 16 - pill.getBoundingClientRect().width));
+    }
+    return worst;
+  });
+  expect(worst).toBeLessThan(2);
 });
 
 const sectionNames = [

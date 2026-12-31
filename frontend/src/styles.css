@@ -28,13 +28,13 @@
   --scrollbar: #464644;
   --disabled: #7d7c77;
   --disabled-foreground: #242424;
-  --primary: #cc7d5e;
-  --primary-foreground: #1a1a1a;
+  --primary: #2b70e4;
+  --primary-foreground: #ffffff;
   --primary-icon: #ffffff;
   --primary-edge: transparent;
-  --primary-knob: #cc7d5e;
-  --ring: #cc7d5e;
-  --link: #cc7d5e;
+  --primary-knob: #2b70e4;
+  --ring: #2b70e4;
+  --link: #498afa;
 }
 
 /* What the theme does not choose: status colours, charts, shapes. Text colours read on every surface of their mode. */
@@ -222,43 +222,31 @@
   }
 }
 
-/* Bubbles swing in from their own side: --enter-x is negative for the agent (left), positive for you (right). */
+/* Motion: opacity and a little movement, never blur or a scaled page (text must stay sharp). Entrances only hold their
+   start (`backwards`): a transform left behind would capture fixed and stacked children. */
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Bubbles come in from their own side: --enter-x is negative for the agent (left), positive for you (right). */
 @keyframes message-in {
   from {
-    opacity: 0.15;
-    filter: blur(3px);
-    transform: translate(calc(var(--enter-x, 0px) * 0.6), 10px) scale(0.9);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateY(0) scale(1);
+    opacity: 0;
+    transform: translate(calc(var(--enter-x, 0px) * 0.6), 8px) scale(0.96);
   }
 }
 
 @keyframes phone-detail-in {
   from {
     opacity: 0;
-    filter: blur(4px);
-    transform: translateX(16px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateX(0);
+    transform: translateX(20px);
   }
 }
 
 @keyframes phone-list-in {
   from {
     opacity: 0;
-    filter: blur(4px);
-    transform: translateX(-16px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateX(0);
+    transform: translateX(-20px);
   }
 }
 
@@ -268,7 +256,7 @@
   }
 }
 .badge-dots-in {
-  animation: badge-dots-in 120ms ease-out 110ms both;
+  animation: badge-dots-in 120ms ease-out 110ms backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .badge-dots-in {
@@ -348,17 +336,17 @@
 
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .phone-detail-enter {
-    animation: phone-detail-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: phone-detail-in 220ms var(--ease) backwards;
   }
   .phone-list-enter {
-    animation: phone-list-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: phone-list-in 220ms var(--ease) backwards;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .compaction-ring {
     animation:
-      fade-in 240ms ease-out both,
+      fade-in 240ms ease-out backwards,
       compaction-orbit 1.4s linear infinite;
   }
   .avatar-zzz > span {
@@ -378,9 +366,9 @@
     animation: typing-dot 1s ease-in-out infinite;
   }
 
-  /* A bubble rises from its sender's side, growing out of a soft blur. */
+  /* A bubble rises from its sender's side. */
   .message-enter {
-    animation: message-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: message-in 240ms var(--ease) backwards;
   }
 }
 
@@ -405,39 +393,21 @@
 @keyframes dialog-in {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(6px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateY(0) scale(1);
+    transform: translateY(var(--enter-y, 6px)) scale(0.97);
   }
 }
 
 @keyframes dialog-out {
-  from {
-    opacity: 1;
-    filter: none;
-    transform: translateY(0) scale(1);
-  }
   to {
     opacity: 0;
-    filter: blur(3px);
-    transform: translateY(3px) scale(0.97);
+    transform: scale(0.98);
   }
 }
 
 @keyframes tab-in {
   from {
     opacity: 0;
-    filter: blur(3px);
-    transform: translateX(var(--tab-shift, 0px)) scale(0.995);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateX(0);
+    transform: translateX(var(--tab-shift, 0px));
   }
 }
 @keyframes sheet-in-right {
@@ -475,59 +445,83 @@
 @keyframes view-in {
   from {
     opacity: 0;
-    filter: blur(5px);
-    transform: translateY(8px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateY(0);
+    transform: translateY(4px);
   }
 }
 @keyframes control-swap-in {
   from {
     opacity: 0;
-    transform: scale(0.6) rotate(-45deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0);
+    transform: scale(0.7);
   }
 }
 @keyframes card-in {
   from {
     opacity: 0;
-    filter: blur(4px);
-    transform: translateY(10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateY(0) scale(1);
+    transform: translateY(6px);
   }
 }
 @keyframes computer-view-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(6px);
   }
 }
 @keyframes computer-desktop-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(0.99);
   }
 }
-.context-menu-content {
-  transform-origin: var(--radix-context-menu-content-transform-origin);
+/* Pages stack their own parts, whether or not they are moving. */
+.tab-enter,
+.chat-fade {
+  isolation: isolate;
+}
+/* One entrance at a time: what mounts together with a tab comes in with the tab's page (lib/tab-entrance.ts). Shortened
+   rather than removed, so nothing replays once the mark is gone. */
+[data-tab-entering] .tab-enter :is([class*='-enter'], [class*='animate-[view-in'], [class*='animate-[fade-in']) {
+  animation-duration: 1ms;
+  animation-delay: 0s !important;
+}
+
+/* Menus and popovers grow out of what opened them; centered dialogs rise a little. Leaving is quicker. */
+.menu-motion {
+  --enter-y: 0px;
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(
+      --radix-popover-content-transform-origin,
+      var(--radix-context-menu-content-transform-origin, var(--radix-select-content-transform-origin, center))
+    )
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.menu-motion, .dialog-motion)[data-state='open'] {
+    animation: dialog-in 180ms var(--ease) backwards;
+  }
+  :is(.menu-motion, .dialog-motion)[data-state='closed'] {
+    animation: dialog-out 120ms ease-in forwards;
+  }
+  .overlay-motion[data-state='open'] {
+    animation: fade-in 180ms ease-out backwards;
+  }
+  .overlay-motion[data-state='closed'] {
+    animation: fade-out 120ms ease-in forwards;
+  }
+  /* A side panel and the page making room for it move as one: same time, same curve, both ways. */
+  .panel-motion[data-state='open'] {
+    animation: activity-in 220ms var(--ease) backwards;
+  }
+  .panel-motion[data-state='closed'] {
+    animation: activity-out 220ms var(--ease) forwards;
+  }
+  .panel-room {
+    transition: margin 220ms var(--ease);
+  }
+  /* Dragging the panel's edge: the page follows the pointer. */
+  :root:has([role='separator']:active) .panel-room {
+    transition: none;
+  }
 }
 
 /* A search result's Jump: the message's row lights up and fades back (a still tint for reduced motion). */
@@ -557,80 +551,46 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .context-menu-content[data-state='open'] {
-    animation: dialog-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .context-menu-content[data-state='closed'] {
-    animation: dialog-out 130ms ease-in both;
-  }
-  /* Every top-level tab enters from the side it sits on in the tab bar, so the content moves with the indicator. */
+  /* A tab's page fades in; under a horizontal tab bar (phones, Legacy) also from the side its tab sits on. */
   .tab-enter {
-    animation: tab-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: tab-in 160ms ease-out backwards;
   }
   /* A detail pane swapping to another item: a quick fade with a hint of rise, no sideways travel. */
   .view-enter {
-    animation: view-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: view-in 180ms ease-out backwards;
   }
-  /* A settings page arriving (another agent): its sections rise in turn, 35ms apart, at most eight steps. */
-  .settings-stagger > section {
-    animation: view-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .settings-stagger > section:nth-child(2) {
-    animation-delay: 35ms;
-  }
-  .settings-stagger > section:nth-child(3) {
-    animation-delay: 70ms;
-  }
-  .settings-stagger > section:nth-child(4) {
-    animation-delay: 105ms;
-  }
-  .settings-stagger > section:nth-child(5) {
-    animation-delay: 140ms;
-  }
-  .settings-stagger > section:nth-child(6) {
-    animation-delay: 175ms;
-  }
-  .settings-stagger > section:nth-child(7) {
-    animation-delay: 210ms;
-  }
-  .settings-stagger > section:nth-child(n + 8) {
-    animation-delay: 245ms;
+  /* A settings page arriving (another agent): its sections together, no cascade. */
+  .settings-enter > section {
+    animation: view-in 180ms ease-out backwards;
   }
   /* The one-line status above the composer eases in instead of popping. */
   .status-enter {
-    animation: view-in 200ms ease-out both;
+    animation: view-in 180ms ease-out backwards;
   }
-  /* The floating terminal slides in from the desktop's right edge, where its handle lives. */
   /* Side drawers slide in from the right edge, where their handle lives. */
   .sheet-right[data-state='open'] {
-    animation: sheet-in-right 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: sheet-in-right 220ms var(--ease) backwards;
   }
   .sheet-right[data-state='closed'] {
-    animation: sheet-out-right 180ms ease-in both;
+    animation: sheet-out-right 160ms ease-in forwards;
   }
   /* Bottom drawers slide up from the edge they belong to and drop back down. */
   .sheet-bottom[data-state='open'] {
-    animation: sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: sheet-up 220ms var(--ease) backwards;
   }
   .sheet-bottom[data-state='closed'] {
-    animation: sheet-down 180ms ease-in both;
+    animation: sheet-down 160ms ease-in forwards;
   }
   /* Send and Stop trade places with a small pop, so the change of mode is noticed without a jump. */
   .control-swap {
-    animation: control-swap-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: control-swap-in 160ms var(--ease) backwards;
   }
   /* Grids arrive as a quick cascade; the delay is set per item and capped. */
   .card-enter {
-    animation: card-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: card-in 220ms var(--ease) backwards;
   }
   .computer-viewer-enter {
-    animation: computer-desktop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .computer-dialog[data-state='open'] {
-    animation: dialog-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .computer-dialog[data-state='closed'] {
-    animation: dialog-out 140ms ease-in both;
+    animation: computer-desktop-in 180ms ease-out backwards;
   }
   .message-context-target {
     transition: box-shadow 150ms ease-out;
@@ -831,25 +791,13 @@ body {
 @keyframes portal-in {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(-8px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: translateY(0) scale(1);
+    transform: translateY(-6px) scale(0.97);
   }
 }
 @keyframes portal-out {
-  from {
-    opacity: 1;
-    filter: none;
-    transform: translateY(0) scale(1);
-  }
   to {
     opacity: 0;
-    filter: blur(3px);
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-4px) scale(0.98);
   }
 }
 
@@ -941,7 +889,7 @@ input[data-masked='true'] {
   }
   .restart-step,
   .restart-note {
-    animation: computer-view-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: computer-view-in 220ms var(--ease) backwards;
   }
   .restart-segment[data-state='active'] {
     animation: restart-breathe 1.6s ease-in-out infinite;

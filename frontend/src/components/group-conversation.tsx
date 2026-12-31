@@ -193,7 +193,7 @@ export function GroupConversation({
       aria-label={`Group conversation: ${name}`}
       {...fileDrop.handlers}
       className={cn(
-        'phone-detail-enter relative min-h-0 min-w-0 flex-1 flex-col transition-[margin] duration-200 motion-reduce:transition-none md:flex',
+        'phone-detail-enter relative min-h-0 min-w-0 flex-1 flex-col panel-room md:flex',
         searchOpen && 'lg:mr-96',
         mobile ? 'flex' : 'hidden',
       )}
@@ -289,7 +289,7 @@ export function GroupConversation({
         viewportRef={viewport}
         label="Group chat history"
         overlay={<JumpToLatest viewport={viewport} newest={messages.at(-1)?.id} onJump={window_.toLatest} />}
-        className="chat-fade view-enter min-h-0 flex-1"
+        className="chat-fade min-h-0 flex-1"
         onScroll={() => {
           const element = viewport.current;
           if (element) nearBottom.current = element.scrollHeight - element.clientHeight - element.scrollTop < 80;

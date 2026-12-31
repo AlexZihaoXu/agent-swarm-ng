@@ -111,7 +111,7 @@ export function TicketSettings({ card, organization }: { card: string; organizat
         </div>
         {settings.enabled && (
           <>
-            <div className={cn(settingsRows, 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]')}>
+            <div className={cn(settingsRows, 'view-enter')}>
               {OPTIONS.map(option => (
                 <div key={option.key} className={settingsRow}>
                   <div className="flex min-w-0 flex-col gap-0.5">

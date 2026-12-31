@@ -273,7 +273,7 @@ function StateRow({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        'flex flex-wrap items-center gap-x-2 gap-y-1 bg-background px-1.5 py-1.5 first:rounded-t-xl last:rounded-b-xl legacy:first:rounded-t-lg legacy:last:rounded-b-lg motion-safe:animate-[view-in_200ms_ease-out] sm:flex-nowrap',
+        'flex flex-wrap items-center gap-x-2 gap-y-1 bg-background px-1.5 py-1.5 first:rounded-t-xl last:rounded-b-xl legacy:first:rounded-t-lg legacy:last:rounded-b-lg view-enter sm:flex-nowrap',
         isDragging && 'relative z-10 ao-raised',
       )}
     >
@@ -308,7 +308,7 @@ function StateRow({
             sideOffset={4}
             collisionPadding={16}
             aria-label={`Colour of ${state.name}`}
-            className="z-50 w-64 origin-[var(--radix-popover-content-transform-origin)] rounded-2xl legacy:rounded-lg border border-border bg-popover p-3 ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+            className="z-50 w-64 rounded-2xl legacy:rounded-lg border border-border bg-popover p-3 ao-top shadow-lg menu-motion"
           >
             <ColorSwatches
               label={`Colour of ${state.name}`}
@@ -373,7 +373,7 @@ function AddState({
   const [name, setName] = useState('');
   return (
     <form
-      className="flex flex-wrap items-center gap-2 motion-safe:animate-[view-in_200ms_ease-out]"
+      className="flex flex-wrap items-center gap-2 view-enter"
       onSubmit={event => {
         event.preventDefault();
         if (name.trim()) void onAdd(name.trim());

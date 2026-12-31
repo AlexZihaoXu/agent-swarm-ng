@@ -19,7 +19,7 @@ export interface Appearance {
   accent: string | null;
 }
 
-export const DEFAULTS: Appearance = { mode: 'dark', preset: 'default', accent: null };
+export const DEFAULTS: Appearance = { mode: 'system', preset: 'default', accent: null };
 
 /** Where the choice is kept, per browser for now. */
 export const STORAGE_KEY = 'appearance';
@@ -78,8 +78,6 @@ export type Tokens = Shades & AccentShades;
 
 interface PresetMode {
   accent: string;
-  /** Today's look, kept as it is: with the preset's own accent, white text on it and focus rings in it. */
-  asIs?: true;
   shades: Shades;
 }
 
@@ -91,6 +89,9 @@ export interface Preset {
   /** The dashboard as it was: always dark, its own white accent, the lit surfaces and the header across the top (`legacy:` in styles.css). */
   legacy?: true;
 }
+
+/** This app's own accent (home-inference-cluster-v1 has clay). White text reads on it (4.6:1). */
+const BLUE = '#2b70e4';
 
 const LEGACY: PresetMode = {
   accent: '#ededed',
@@ -123,10 +124,9 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'default',
     name: 'Default',
-    // From the reference (INF-1, screenshot 08); index.css has the same values as a fallback.
+    // The reference's warm grays with this app's own blue; styles.css has the dark values as a fallback.
     light: {
-      accent: '#cc7d5e',
-      asIs: true, // a little under the targets: white text 3.15:1, rings 2.77 to 3.15:1
+      accent: BLUE,
       shades: {
         background: '#f9f9f7',
         foreground: '#2d2d2b',
@@ -153,7 +153,7 @@ export const PRESETS: readonly Preset[] = [
     },
     // The user's example: Claude's #191919 page and #1f1f1f panel.
     dark: {
-      accent: '#cc7d5e',
+      accent: BLUE,
       shades: {
         background: '#191919',
         foreground: '#ebebe8',
@@ -183,7 +183,7 @@ export const PRESETS: readonly Preset[] = [
     id: 'neutral',
     name: 'Neutral',
     light: {
-      accent: '#2b70e4',
+      accent: BLUE,
       shades: {
         background: '#ffffff',
         foreground: '#0d0d0d',
@@ -209,7 +209,7 @@ export const PRESETS: readonly Preset[] = [
       },
     },
     dark: {
-      accent: '#2b70e4',
+      accent: BLUE,
       shades: {
         background: '#212121',
         foreground: '#ececec',
@@ -297,7 +297,7 @@ export const PRESETS: readonly Preset[] = [
 
 /** Ready-made accents: white text reads on each (4.5:1), and each is 3:1 on the composer in every preset and mode. */
 export const SWATCHES: readonly { name: string; color: string }[] = [
-  { name: 'Blue', color: '#2b70e4' },
+  { name: 'Blue', color: BLUE },
   { name: 'Purple', color: '#8657eb' },
   { name: 'Pink', color: '#ce3e82' },
   { name: 'Orange', color: '#c45117' },
@@ -315,7 +315,7 @@ function textOn(fill: string): string {
 
 /** Every color of a preset in one mode, with the accent (null: the preset's own). */
 export function tokens(preset: Preset, dark: boolean, accent: string | null): Tokens {
-  const { shades: s, accent: own, asIs } = dark ? preset.dark : preset.light;
+  const { shades: s, accent: own } = dark ? preset.dark : preset.light;
   if (preset.legacy)
     return {
       ...s,
@@ -329,16 +329,14 @@ export function tokens(preset: Preset, dark: boolean, accent: string | null): To
     };
   const primary = accent ?? own;
   const surfaces = [s.background, s.card, s.popover, s.dialog, s.sidebar];
-  const keep = !!asIs && primary === own;
-  const ring = keep ? primary : readable(primary, surfaces, 3);
   return {
     ...s,
     primary,
-    'primary-foreground': keep ? '#ffffff' : textOn(primary),
+    'primary-foreground': textOn(primary),
     'primary-icon': contrast('#ffffff', primary) >= 3 ? '#ffffff' : '#1a1a1a',
     'primary-edge': contrast(primary, s.card) >= 3 ? 'transparent' : readable(primary, surfaces, 3),
     'primary-knob': readable(primary, ['#ffffff'], 3),
-    ring,
+    ring: readable(primary, surfaces, 3),
     link: readable(primary, [s.background, s.card, s.popover, s.dialog], 4.5),
   };
 }

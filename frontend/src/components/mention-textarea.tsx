@@ -101,7 +101,7 @@ export function MentionTextarea({
           id={listId}
           role="listbox"
           aria-label="Mention an agent"
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-lg legacy:rounded-lg legacy:p-1 legacy:shadow-xl motion-safe:animate-[view-in_140ms_ease-out]"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-lg legacy:rounded-lg legacy:p-1 legacy:shadow-xl view-enter"
         >
           {matches.map((agent, index) => (
             <li

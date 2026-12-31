@@ -62,7 +62,7 @@ export function AgentReviewBanner({ agent, onResumed }: { agent: RealAgent; onRe
   return (
     <section
       aria-label="Needs attention"
-      className="rounded-card border border-destructive/50 bg-destructive/5 p-4 legacy:rounded-lg motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]"
+      className="rounded-card border border-destructive/50 bg-destructive/5 p-4 legacy:rounded-lg view-enter"
     >
       <h3 className="text-[15px] font-semibold legacy:text-base">
         {data.paused ? `${agent.name} is paused` : 'Needs attention'}

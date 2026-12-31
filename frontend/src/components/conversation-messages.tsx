@@ -42,9 +42,12 @@ export function ConversationMessages({
     messages.filter(message => message.sequence !== undefined).map(message => message.id),
   );
   const entranceCount = useRef(messages.length);
-  // Long restored histories must not delay the visible latest messages: at most 8 steps of 30ms, so the
-  // newest bubble (where the reader looks) lands within about half a second.
+  // Long restored histories must not delay the visible latest messages: at most 8 steps of 20ms, so the
+  // newest bubble (where the reader looks) lands within 400 ms.
   const entranceStart = Math.max(0, entranceCount.current - 8);
+
+  const entranceDelay = (index: number) =>
+    `${index >= entranceStart && index < entranceCount.current ? (index - entranceStart + 1) * 20 : 0}ms`;
 
   const timeline = conversationTimeline(messages, notices);
   // A time label opens the conversation and every stretch that starts more than five minutes after the one before;
@@ -61,6 +64,8 @@ export function ConversationMessages({
       <p
         data-slot="message-time"
         className="message-enter mb-3 mt-3 origin-bottom text-center text-xs text-muted-foreground first:mt-0"
+        // With the message it stands above.
+        style={{ animationDelay: entranceDelay(index) }}
       >
         {labels[index]}
       </p>
@@ -125,7 +130,7 @@ export function ConversationMessages({
                 : 'max-w-[85%] md:max-w-[75%]',
             ),
             style: {
-              animationDelay: `${index >= entranceStart && index < entranceCount.current ? (index - entranceStart + 1) * 30 : 0}ms`,
+              animationDelay: entranceDelay(index),
               '--enter-x': user ? '14px' : '-14px',
             } as React.CSSProperties,
           };

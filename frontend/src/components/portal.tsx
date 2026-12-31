@@ -391,7 +391,7 @@ export function Portal({
     <>
       <Dialog.Root open={open} onOpenChange={onOpenChange}>
         <Dialog.Portal>
-          <Dialog.Overlay className="portal-scrim fixed inset-0 z-50 motion-safe:data-[state=open]:animate-[fade-in_160ms_ease-out] motion-safe:data-[state=closed]:animate-[fade-out_120ms_ease-in]" />
+          <Dialog.Overlay className="portal-scrim fixed inset-0 z-50 overlay-motion" />
           <Dialog.Content
             aria-describedby={undefined}
             onKeyDown={keys}

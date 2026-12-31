@@ -96,6 +96,7 @@ const KnowledgeBrowser = lazy(() => loadKnowledge().then(module => ({ default: m
 const Dashboard = lazy(() => import('@/components/dashboard').then(module => ({ default: module.Dashboard })));
 import { AlertBanner } from '@/components/alert-banner';
 import { AgentTodos } from '@/components/agent-todos';
+import { useTabEntrance } from '@/lib/tab-entrance';
 const AccessLog = lazy(() => import('@/components/access-log').then(module => ({ default: module.AccessLog })));
 const AuditLog = lazy(() => import('@/components/audit-log').then(module => ({ default: module.AuditLog })));
 const ComputersPanel = lazy(() => loadComputers().then(module => ({ default: module.ComputersPanel })));
@@ -204,24 +205,17 @@ export function App() {
     if (shownOrganization.current === organization) return;
     shownOrganization.current = organization;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    tabsRoot.current?.querySelectorAll<HTMLElement>(':scope > [role="tabpanel"]').forEach(panel =>
-      panel.animate(
-        [
-          { opacity: 0.35, transform: 'translateY(4px)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        {
-          duration: 180,
-          easing: 'ease-out',
-        },
-      ),
-    );
+    // The chats are in the sidebar, outside the pages (Legacy and phones: in the Chat page).
+    tabsRoot.current
+      ?.querySelectorAll<HTMLElement>('.tab-enter, [data-slot="sidebar-chats"]')
+      .forEach(part => part.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }));
   }, [organization]);
   const agents = useMemo(() => allAgents.filter(item => inScope(item.real?.organizationId)), [allAgents, inScope]);
   const location = useLocation();
   const navigate = useNavigate();
   const route = parseDashboardPath(location.pathname);
   const activeTab = route.tab;
+  useTabEntrance(tabsRoot, activeTab);
   const selectedGroup = route.groupId ?? '';
   const selectedId = route.agentId ?? agents[0]?.id ?? '';
   const mobileConversation = Boolean(route.agentId || route.groupId);
@@ -275,7 +269,7 @@ export function App() {
   const previousTab = useRef(activeTab);
   const tabShift = useRef(0);
   if (previousTab.current !== activeTab) {
-    tabShift.current = Math.sign(tabOrder.indexOf(activeTab) - tabOrder.indexOf(previousTab.current)) * 16;
+    tabShift.current = Math.sign(tabOrder.indexOf(activeTab) - tabOrder.indexOf(previousTab.current)) * 10;
     previousTab.current = activeTab;
   }
   const pendingTabPath = useRef('');
@@ -597,7 +591,21 @@ export function App() {
   const [sidebarSlot, setSidebarSlot] = useState<HTMLElement | null>(null);
   const beside = !legacy && !isPhone;
   const tabList = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState({ left: 0, top: 0, width: 0, height: 0, shown: true });
+  // What the folded sidebar has no room for fades while the sidebar changes its width.
+  const foldingAway = cn(
+    'transition-[opacity,visibility] duration-150 motion-reduce:transition-none',
+    sidebar.collapsed && 'invisible opacity-0',
+  );
+  // Its foot changes from a row to a column: the new arrangement fades in.
+  const sidebarFoot = useRef<HTMLDivElement>(null);
+  const folded = useRef(sidebar.collapsed);
+  useLayoutEffect(() => {
+    if (folded.current === sidebar.collapsed) return;
+    folded.current = sidebar.collapsed;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    sidebarFoot.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  }, [sidebar.collapsed]);
+  const [indicator, setIndicator] = useState({ left: 0, top: 0, width: 0, height: 0, shown: true, back: false });
   useLayoutEffect(() => {
     const list = tabList.current;
     if (!list) return;
@@ -612,8 +620,10 @@ export function App() {
               width: active.offsetWidth,
               height: active.offsetHeight,
               shown: true,
+              // Coming back from Settings it fades in where it belongs, instead of travelling there half visible.
+              back: !current.shown,
             }
-          : { ...current, shown: false },
+          : { ...current, shown: false, back: false },
       );
     };
     measure();
@@ -860,7 +870,7 @@ export function App() {
         value={activeTab}
         onValueChange={changeTab}
         className="flex min-h-0 flex-1 flex-col md:flex-row legacy:md:flex-col"
-        style={{ '--tab-shift': `${tabShift.current}px` } as React.CSSProperties}
+        style={{ '--tab-shift': `${beside ? 0 : tabShift.current}px` } as React.CSSProperties}
       >
         {/* First in the page in every look: the sidebar, Legacy's header row, or on phones a floating capsule over the
             page (content scrolls beneath it), icons only. */}
@@ -890,7 +900,9 @@ export function App() {
                   <SidebarIcon className="size-[18px]" />
                 </button>
               )}
-              <OrganizationSwitcher sidebar={beside} className={cn(beside && sidebar.collapsed && 'hidden')} />
+              <div className={beside ? cn('flex min-w-0 flex-1', foldingAway) : 'contents'}>
+                <OrganizationSwitcher sidebar={beside} />
+              </div>
             </div>
             {/* Basic Tabs composition: Kibo tabs/standard/tabs-standard-1 (on phones a bottom navigation bar). */}
             <Tabs.List
@@ -908,13 +920,19 @@ export function App() {
                 aria-hidden="true"
                 data-testid="tab-indicator"
                 className={cn(
-                  'pointer-events-none absolute left-0 top-0 ao-raised rounded-full bg-accent transition-[transform,width,height,opacity] duration-200 ease-out motion-reduce:transition-none legacy:bg-muted',
+                  'pointer-events-none absolute left-0 top-0 ao-raised rounded-full bg-accent duration-200 ease-out motion-reduce:transition-none legacy:bg-muted',
+                  // In the sidebar it is as wide as the sidebar allows at every moment, so folding needs no catching up.
+                  indicator.back
+                    ? 'transition-opacity'
+                    : beside
+                      ? 'transition-[transform,opacity]'
+                      : 'transition-[transform,width,height,opacity]',
                   beside ? 'md:rounded-lg md:bg-sidebar-active' : 'md:rounded-md legacy:md:bg-background',
                 )}
                 // Measured from the active tab, so tabs can be as wide as their labels (even gaps between them).
                 style={{
                   transform: `translate(${indicator.left}px, ${indicator.top}px)`,
-                  width: indicator.width,
+                  width: beside ? 'calc(100% - 1rem)' : indicator.width,
                   height: indicator.height,
                   opacity: indicator.shown ? 1 : 0,
                 }}
@@ -941,7 +959,7 @@ export function App() {
                   className={cn(
                     'relative z-10 min-h-11 min-w-0 rounded-full px-0.5 py-1 text-[11px] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:text-foreground md:text-sm',
                     beside
-                      ? 'md:h-9 md:min-h-0 md:rounded-lg md:px-2.5 md:font-normal md:text-foreground md:transition-colors md:hover:bg-sidebar-hover'
+                      ? 'md:h-9 md:min-h-0 md:overflow-hidden md:rounded-lg md:px-2.5 md:font-normal md:text-foreground md:transition-colors md:hover:bg-sidebar-hover'
                       : 'md:min-h-0 md:rounded-md md:px-3.5',
                   )}
                 >
@@ -952,9 +970,14 @@ export function App() {
                       beside ? 'md:gap-2.5' : 'md:gap-1.5',
                     )}
                   >
-                    <TabIcon className="size-6 md:size-4" />
+                    <TabIcon className="size-6 shrink-0 md:size-4" />
                     <span
-                      className={cn('max-w-full truncate max-md:sr-only', beside && sidebar.collapsed && 'sr-only')}
+                      className={cn(
+                        'max-w-full truncate max-md:sr-only',
+                        beside && 'transition-opacity duration-150 motion-reduce:transition-none',
+                        // Only out of sight: it stays the tab's name.
+                        beside && sidebar.collapsed && 'opacity-0',
+                      )}
                     >
                       {label}
                     </span>
@@ -965,14 +988,19 @@ export function App() {
             {beside && (
               <>
                 {/* The chats, under the navigation. */}
-                <p className={cn('px-4 pb-1 pt-2 text-xs text-muted-foreground', sidebar.collapsed && 'invisible')}>
+                <p className={cn('whitespace-nowrap px-4 pb-1 pt-2 text-xs text-muted-foreground', foldingAway)}>
                   Chats
                 </p>
+                {/* As wide as the open sidebar while it folds, so the rows are covered instead of squeezed. */}
+                <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', foldingAway)}>
+                  <div
+                    ref={setSidebarSlot}
+                    data-slot="sidebar-chats"
+                    className="flex min-h-0 w-[calc(min(var(--panel-width),40vw)-1px)] flex-1 flex-col"
+                  />
+                </div>
                 <div
-                  ref={setSidebarSlot}
-                  className={cn('flex min-h-0 flex-1 flex-col', sidebar.collapsed && 'invisible')}
-                />
-                <div
+                  ref={sidebarFoot}
                   className={cn(
                     'flex shrink-0 items-center gap-1 px-2 pb-2 pt-1',
                     sidebar.collapsed && 'flex-col-reverse',
@@ -1038,7 +1066,7 @@ export function App() {
                 aria-label={`Conversation with ${agent.name}`}
                 {...fileDrop.handlers}
                 className={cn(
-                  'phone-detail-enter relative min-h-0 min-w-0 flex-1 flex-col transition-[margin] duration-200 motion-reduce:transition-none md:flex',
+                  'phone-detail-enter relative min-h-0 min-w-0 flex-1 flex-col panel-room md:flex',
                   // Room for the activity panel at its (resizable) width, or the search panel.
                   activityOpen
                     ? 'lg:mr-[min(var(--activity-width,24rem),calc(100vw-24rem))]'
@@ -1275,7 +1303,7 @@ export function App() {
                     )
                   }
                   // Keyed per conversation: switching settles the new one in.
-                  className="chat-fade view-enter min-h-0 flex-1"
+                  className="chat-fade min-h-0 flex-1"
                 >
                   {conversationPeer === 'you' ? (
                     <>

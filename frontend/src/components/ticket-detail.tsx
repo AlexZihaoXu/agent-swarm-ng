@@ -36,7 +36,7 @@ import {
 import type { ChatAgent } from '@/use-chat';
 import { cn } from '@/lib/utils';
 
-const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
+const entering = 'view-enter';
 const field =
   'ao-inset w-full resize-y rounded-lg legacy:rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm';
 const card = 'space-y-2 rounded-card border border-border bg-card ao-card p-4';
@@ -172,7 +172,7 @@ export function TicketDetailView({
                 )}
               </div>
               {ticket.archived && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-[view-in_200ms_ease-out]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground view-enter">
                   <span className="min-w-0 flex-1 basis-56">
                     Archived {when(ticket.archived.at)} by {ticket.archived.by}: hidden from the board and from agents’
                     lists. Changes keep it archived; Restore brings it back.

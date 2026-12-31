@@ -44,7 +44,7 @@ export function AgentTodos({ todos }: { todos: Todo[] }) {
     .join(', ');
   return (
     // A card on the messages' column (Legacy: a strip across the conversation).
-    <div className="mx-auto w-[calc(100%-2rem)] max-w-[53.5rem] shrink-0 rounded-xl border border-border bg-card px-3.5 legacy:w-full legacy:max-w-none legacy:rounded-none legacy:border-0 legacy:border-b legacy:px-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]">
+    <div className="mx-auto w-[calc(100%-2rem)] max-w-[53.5rem] shrink-0 rounded-xl border border-border bg-card px-3.5 legacy:w-full legacy:max-w-none legacy:rounded-none legacy:border-0 legacy:border-b legacy:px-4 view-enter">
       <button
         type="button"
         aria-expanded={open}
@@ -94,7 +94,7 @@ export function AgentTodos({ todos }: { todos: Todo[] }) {
               <StatusIcon status={todo.status} className="mt-0.5" />
               <span
                 className={cn(
-                  'min-w-0 break-words transition-all',
+                  'min-w-0 break-words transition-colors',
                   todo.status === 'completed' && 'text-muted-foreground line-through',
                   todo.status === 'in_progress' && 'font-medium',
                 )}

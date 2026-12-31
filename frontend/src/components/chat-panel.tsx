@@ -315,7 +315,7 @@ export function ChatPanel({
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Content
-            className="context-menu-content phone-menu-targets z-50 min-w-48 rounded-2xl border border-border bg-popover p-1.5 ao-top legacy:rounded-lg legacy:p-1 shadow-lg"
+            className="menu-motion phone-menu-targets z-50 min-w-48 rounded-2xl border border-border bg-popover p-1.5 ao-top legacy:rounded-lg legacy:p-1 shadow-lg"
             onCloseAutoFocus={event => {
               if (fromContext.current || renaming) event.preventDefault();
             }}

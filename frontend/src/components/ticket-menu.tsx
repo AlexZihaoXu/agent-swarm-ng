@@ -173,7 +173,7 @@ export function useTicketCommands({
 export type TicketCommands = ReturnType<typeof useTicketCommands>['commands'];
 
 const menuContent =
-  'context-menu-content phone-menu-targets z-50 min-w-52 rounded-2xl border border-border bg-popover p-1.5 legacy:rounded-lg legacy:p-1 text-sm ao-top shadow-lg';
+  'menu-motion phone-menu-targets z-50 min-w-52 rounded-2xl border border-border bg-popover p-1.5 legacy:rounded-lg legacy:p-1 text-sm ao-top shadow-lg';
 const menuItem =
   'flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 outline-none data-[highlighted]:bg-accent legacy:rounded-md data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 md:min-h-0';
 const Shortcut = ({ children }: { children: string }) => (
@@ -344,7 +344,7 @@ export function TicketMoreMenu({ ticket, commands }: { ticket: MenuTicket; comma
           sideOffset={5}
           collisionPadding={12}
           aria-label={`More for ${ticket.key}`}
-          className="z-50 min-w-52 rounded-2xl border border-border bg-popover p-1.5 legacy:rounded-lg legacy:p-1 text-sm ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="z-50 min-w-52 rounded-2xl border border-border bg-popover p-1.5 legacy:rounded-lg legacy:p-1 text-sm ao-top shadow-lg menu-motion"
         >
           <DropdownMenu.Item className={menuItem} onSelect={() => void commands.copyLink(ticket)}>
             <LinkIcon className="text-muted-foreground" />

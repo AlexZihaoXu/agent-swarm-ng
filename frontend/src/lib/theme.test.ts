@@ -28,9 +28,6 @@ const NASTY = [
 ];
 const accents: (string | null)[] = [null, ...SWATCHES.map(s => s.color), ...NASTY];
 
-/** What's below its target in today's light Default look, which stays as it is. */
-const AS_IS = new Set(['primary-foreground on primary', 'ring on background', 'ring on dialog', 'ring on sidebar']);
-
 type Pair = [name: string, front: string, back: string, target: number];
 function pairs(t: Tokens): Pair[] {
   const on = (fronts: (keyof Tokens)[], backs: (keyof Tokens)[], target: number): Pair[] =>
@@ -86,11 +83,9 @@ describe('contrast', () => {
       test(`${preset.name}, ${dark ? 'dark' : 'light'}: every accent`, () => {
         const low: string[] = [];
         for (const accent of accents) {
-          const asIs = preset.id === 'default' && !dark && accent === null;
           for (const [name, front, back, target] of pairs(tokens(preset, dark, accent))) {
             const c = contrast(front, back);
-            if (c < target && !(asIs && AS_IS.has(name)))
-              low.push(`accent ${accent ?? 'own'}: ${name} ${front}/${back} = ${c.toFixed(2)}`);
+            if (c < target) low.push(`accent ${accent ?? 'own'}: ${name} ${front}/${back} = ${c.toFixed(2)}`);
           }
         }
         expect(low).toEqual([]);
@@ -146,14 +141,14 @@ const SAVED: (string | null)[] = [
 ];
 
 describe('what was saved', () => {
-  test('nothing saved: dark, Default', () => {
-    expect(parseAppearance(null)).toEqual({ mode: 'dark', preset: 'default', accent: null });
+  test('nothing saved: as the device is, Default', () => {
+    expect(parseAppearance(null)).toEqual({ mode: 'system', preset: 'default', accent: null });
   });
   test('bad data falls back, field by field', () => {
     for (const raw of ['', 'not json', 'null', '[]', '42', '{"mode":"dark"'])
       expect(parseAppearance(raw)).toEqual(DEFAULTS);
     expect(parseAppearance('{"mode":"pink","preset":"black","accent":"red"}')).toEqual({
-      mode: 'dark',
+      mode: 'system',
       preset: 'black',
       accent: null,
     });
@@ -209,6 +204,6 @@ test("the script in the page's head applies exactly what the app does", async ()
       },
       () => ({ matches: systemDark }),
     );
-    expect(blocked.seen.dark).toBe(true);
+    expect(blocked.seen.dark).toBe(systemDark);
   }
 });

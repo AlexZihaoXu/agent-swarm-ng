@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { api } from '@/api/client';
 import { consumeEvents } from '@/api/events';
@@ -9,6 +9,7 @@ import { ChoiceChips } from '@/components/ui/choice-chips';
 import { PageHeader } from '@/components/page-header';
 import { UsageDial } from '@/components/usage-dial';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   type ChartConfig,
   ChartContainer,
@@ -340,7 +341,7 @@ export function Dashboard() {
         }
       />
       <ScrollArea label="Dashboard" className="min-h-0 flex-1">
-        <div className="mx-auto w-full max-w-6xl space-y-4 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)] md:px-6 md:pb-8">
+        <div className="mx-auto w-full max-w-6xl space-y-4 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 view-enter md:px-6 md:pb-8">
           {/* Phones: the period gets its own row instead of squeezing the title. */}
           <ChoiceChips
             label="Period"
@@ -356,9 +357,10 @@ export function Dashboard() {
           )}
           {!data ? (
             !query.isError && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Loading…
-              </p>
+              <div role="status" aria-label="Loading…" className="space-y-4">
+                <Skeleton className="h-24 rounded-card" />
+                <CardSkeletons />
+              </div>
             )
           ) : (
             // While another period or organization loads, the previous numbers stay, dimmed.
@@ -380,6 +382,7 @@ export function Dashboard() {
 
 type Live = operations['getDashboardLive']['responses'][200]['content']['application/json'];
 type LivePoint = Live['points'][number];
+const LIVE_KEY = ['dashboard', 'live'];
 
 /** The live charts' scope is in their section's heading (Legacy: on each card too). */
 const covered = 'hidden legacy:inline';
@@ -394,7 +397,18 @@ const storageColor = (i: number) => STORAGE_COLORS[i % STORAGE_COLORS.length]!;
  * snapshot fills what was missed. The clock offset is the smallest recent delay between a reading and its arrival.
  */
 function useLiveReadings() {
-  const [live, setLive] = useState<Live | null>(null);
+  // The last readings are kept, so coming back to the page shows them at once instead of starting from nothing. Older
+  // than the charts' minute they say nothing any more.
+  const queryClient = useQueryClient();
+  const [live, setLive] = useState<Live | null>(() => {
+    const last = queryClient.getQueryData<Live>(LIVE_KEY);
+    return last && (last.points.at(-1)?.t ?? 0) > Date.now() - 60_000 ? last : null;
+  });
+  const latest = useRef(live);
+  useEffect(() => {
+    latest.current = live;
+  }, [live]);
+  useEffect(() => () => void (latest.current && queryClient.setQueryData(LIVE_KEY, latest.current)), [queryClient]);
   const [failed, setFailed] = useState(false);
   const clock = useRef<LiveClock>({ offset: 0, delay: 750 });
   useEffect(() => {
@@ -475,6 +489,17 @@ function recent(points: LivePoint[], pick: (point: LivePoint) => number | null |
  * greens, yellow when fairly high and red when nearly full), network now, then the last minute of readings (four a
  * second: CPU, memory, network, each physical disk's I/O) on charts that slide smoothly while the page is visible.
  */
+/** Three charts on their way, as tall as they will be. */
+function CardSkeletons() {
+  return (
+    <div className="live-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {[0, 1, 2].map(index => (
+        <Skeleton key={index} className="h-48 rounded-card" style={{ animationDelay: `${index * 90}ms` }} />
+      ))}
+    </div>
+  );
+}
+
 function LiveMinute({ disks }: { disks: Data['disks'] }) {
   const { live, failed, clock } = useLiveReadings();
   const points = live?.points ?? [];
@@ -544,14 +569,20 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
               <div className="text-xs tabular-nums text-muted-foreground">↑ {throughput(netTx ?? 0)}</div>
             </>
           ) : (
-            <div className="text-xs text-muted-foreground">Waiting for the host-net helper</div>
+            <div className="text-xs text-muted-foreground">{live ? 'Waiting for the host-net helper' : '—'}</div>
           )}
         </div>
       </div>
       {points.length < 2 ? (
-        <div className={settingsCard}>
-          <Empty>{failed ? 'Could not load live readings.' : 'Collecting the first readings…'}</Empty>
-        </div>
+        failed ? (
+          <div className={settingsCard}>
+            <Empty>Could not load live readings.</Empty>
+          </div>
+        ) : (
+          <div role="status" aria-label="Collecting the first readings…">
+            <CardSkeletons />
+          </div>
+        )
       ) : (
         <div className="live-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Panel title="CPU · last minute" scope="system" scopeClassName={covered}>

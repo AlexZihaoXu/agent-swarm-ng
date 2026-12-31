@@ -156,7 +156,7 @@ export function ChatFilesDialog({
             event.preventDefault();
             target.focus();
           }}
-          className="fixed left-1/2 top-1/2 z-50 flex h-[min(85dvh,44rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-dialog ao-card legacy:rounded-xl shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]"
+          className="fixed left-1/2 top-1/2 z-50 flex h-[min(85dvh,44rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-dialog ao-card legacy:rounded-xl shadow-xl dialog-motion sm:w-[calc(100%-2rem)]"
         >
           <header className="shrink-0 border-border px-3 pb-1 pt-3 sm:px-5 legacy:border-b legacy:pb-3">
             <div className="flex min-w-0 items-center justify-between gap-3">

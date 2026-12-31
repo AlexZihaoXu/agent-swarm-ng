@@ -73,7 +73,7 @@ export function EdgeHandle({
       {...props}
       ref={setRef as Ref<HTMLButtonElement>}
       className={cn(
-        'group pointer-events-auto flex h-7 min-w-7 items-center justify-center rounded-full border text-xs font-medium outline-none transition-[opacity,background-color,border-color,color,padding,box-shadow] duration-200 hover:px-3 focus-visible:px-3 focus-visible:ring-2 focus-visible:ring-ring',
+        'group pointer-events-auto flex h-7 min-w-7 items-center justify-center rounded-full border text-xs font-medium outline-none transition-[opacity,background-color,border-color,color,padding,box-shadow] duration-200 motion-reduce:transition-none hover:px-3 focus-visible:px-3 focus-visible:ring-2 focus-visible:ring-ring',
         level === 'far' && 'border-transparent bg-transparent text-white/70 opacity-0 focus-visible:opacity-100',
         level === 'near' && 'border-transparent bg-transparent text-white/80 drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]',
         (level === 'close' || level === 'touch') &&
@@ -86,7 +86,7 @@ export function EdgeHandle({
       {/* The label unfolds on hover or focus; touch screens show it all the time. */}
       <span
         className={cn(
-          'overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200',
+          'overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 motion-reduce:transition-none',
           level === 'touch'
             ? 'ml-1 max-w-40'
             : 'max-w-0 opacity-0 group-hover:ml-1 group-hover:max-w-40 group-hover:opacity-100 group-focus-visible:ml-1 group-focus-visible:max-w-40 group-focus-visible:opacity-100',

@@ -416,7 +416,10 @@ function DiscordSetupGuide({ open, agentName }: { open: boolean; agentName: stri
       className="group rounded-card border border-border bg-card px-4 py-3 text-xs legacy:rounded-lg legacy:bg-background legacy:p-3 leading-relaxed"
     >
       <summary className="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="mr-1 inline-block transition-transform group-open:rotate-90">
+        <span
+          aria-hidden="true"
+          className="mr-1 inline-block transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
+        >
           ›
         </span>
         How to create a Discord bot for {agentName}

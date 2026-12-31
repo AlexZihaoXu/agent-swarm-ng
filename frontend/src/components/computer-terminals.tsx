@@ -255,7 +255,7 @@ export function TerminalWorkspace({
                     </ContextMenu.Trigger>
                     <ContextMenu.Portal>
                       <ContextMenu.Content
-                        className={`context-menu-content phone-menu-targets z-[60] min-w-52 ${menuSurface}`}
+                        className={`menu-motion phone-menu-targets z-[60] min-w-52 ${menuSurface}`}
                         aria-label={`Settings for ${item.name}`}
                         onCloseAutoFocus={event => {
                           if (!focusRename.current) return;
@@ -284,7 +284,7 @@ export function TerminalWorkspace({
                           </ContextMenu.SubTrigger>
                           <ContextMenu.Portal>
                             <ContextMenu.SubContent
-                              className={`context-menu-content z-[60] min-w-44 ${menuSurface}`}
+                              className={`menu-motion z-[60] min-w-44 ${menuSurface}`}
                               sideOffset={4}
                             >
                               <ContextMenu.RadioGroup
@@ -453,7 +453,7 @@ export function ComputerTerminals({
               )
               ?.focus();
           }}
-          className={`fixed left-1/2 top-1/2 z-50 flex h-[min(90dvh,52rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-6xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden ${dialogSurface} motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]`}
+          className={`fixed left-1/2 top-1/2 z-50 flex h-[min(90dvh,52rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-6xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden ${dialogSurface} dialog-motion sm:w-[calc(100%-2rem)]`}
         >
           <header className="shrink-0 border-b border-border px-3 py-3 sm:px-5">
             <div className="flex min-w-0 items-center justify-between gap-3">

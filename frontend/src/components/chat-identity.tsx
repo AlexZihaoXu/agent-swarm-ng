@@ -61,7 +61,7 @@ export function AgentAvatar({
         <span
           key={snapshot.current.key}
           data-avatar="current"
-          className={`absolute inset-0 ${snapshot.previous ? 'animate-[fade-in_180ms_ease-out_both] motion-reduce:animate-none' : ''}`}
+          className={`absolute inset-0 ${snapshot.previous ? 'animate-[fade-in_180ms_ease-out_backwards] motion-reduce:animate-none' : ''}`}
         >
           {face(snapshot.current, true)}
         </span>

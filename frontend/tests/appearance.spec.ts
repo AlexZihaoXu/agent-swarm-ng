@@ -9,9 +9,11 @@ test('a theme, mode and accent apply at once, survive a reload without a flash, 
   await page.goto('/settings');
   const appearance = page.getByRole('region', { name: 'Appearance' });
   await expect(root(page)).toHaveAttribute('data-look', 'modern');
-  // Dark until the reader chooses; System follows the device (light here).
+  // As the device is, until the reader chooses; and in the app's own blue.
+  await expect(appearance.getByRole('radio', { name: 'System', exact: true })).toBeChecked();
   await expect(root(page)).toHaveClass(/dark/);
-  await appearance.getByRole('radio', { name: 'System', exact: true }).click();
+  expect(await variable(page, '--primary')).toBe('#2b70e4');
+  await page.emulateMedia({ colorScheme: 'light' });
   await expect(root(page)).not.toHaveClass(/dark/);
   await appearance.getByRole('radio', { name: 'Neutral', exact: true }).click();
   await expect.poll(() => variable(page, '--background')).toBe('#ffffff');
@@ -36,7 +38,8 @@ test('a theme, mode and accent apply at once, survive a reload without a flash, 
     await expect(appearance.getByRole('radio', { name, exact: true })).toBeChecked();
 
   await appearance.getByRole('button', { name: 'Reset appearance' }).click();
-  for (const name of ['Default', 'Dark', 'Theme’s own'])
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const name of ['Default', 'System', 'Theme’s own'])
     await expect(appearance.getByRole('radio', { name, exact: true })).toBeChecked();
   await expect(root(page)).toHaveClass(/dark/);
   await expect.poll(() => variable(page, '--background')).toBe('#191919');

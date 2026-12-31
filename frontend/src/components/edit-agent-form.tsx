@@ -221,7 +221,7 @@ export function EditAgentForm({
           {/* Phones: the settings scroll on under the floating navigation (glass), the last one clearing it. */}
           <div
             ref={sectionList}
-            className="agent-sections settings-stagger mx-auto w-full max-w-[50.5rem] space-y-8 px-4 legacy:max-w-5xl pb-[calc(2rem+env(safe-area-inset-bottom))] pt-6 md:px-6 md:pb-8"
+            className="agent-sections settings-enter mx-auto w-full max-w-[50.5rem] space-y-8 px-4 legacy:max-w-5xl pb-[calc(2rem+env(safe-area-inset-bottom))] pt-6 md:px-6 md:pb-8"
           >
             {agent.real && <AgentReviewBanner agent={agent.real} onResumed={onModelSaved} />}
             <section aria-label="Channels" className="space-y-4">

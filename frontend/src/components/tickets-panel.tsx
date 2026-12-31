@@ -38,7 +38,7 @@ const VIEWS = [
   { value: 'board', label: 'Board' },
   { value: 'list', label: 'List' },
 ] as const;
-const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
+const entering = 'view-enter';
 /** The board's address with its filters, so going back from a ticket keeps them. */
 let lastBoard = { path: '/tickets', search: '' };
 /** Keys typed into a field or a computer (a desktop's frame, a terminal) are never the tab's shortcuts. */

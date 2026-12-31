@@ -505,7 +505,7 @@ export function Board({
       {error && (
         <p
           role="alert"
-          className="mx-4 mt-3 flex items-start gap-3 rounded-xl legacy:rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive motion-safe:animate-[view-in_200ms_ease-out] md:mx-6"
+          className="mx-4 mt-3 flex items-start gap-3 rounded-xl legacy:rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive view-enter md:mx-6"
         >
           <span className="flex-1">{error}</span>
           <button type="button" className="cursor-pointer text-xs underline" onClick={() => setError('')}>
@@ -536,7 +536,7 @@ export function Board({
         <div
           className={cn(
             // Three flat layers: the page, columns, cards (Legacy, darkest first: the header's near-black, the page's grey, cards).
-            'flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 legacy:bg-sidebar pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 legacy:pt-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)] md:snap-none md:px-6 md:pb-6',
+            'flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 legacy:bg-sidebar pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 legacy:pt-4 view-enter md:snap-none md:px-6 md:pb-6',
             // Snapping would fight the auto-scroll near the edges while a card is held.
             drag && 'snap-none',
           )}

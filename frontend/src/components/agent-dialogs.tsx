@@ -43,7 +43,7 @@ export function AgentSettingsDialog({
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-dialog outline-none md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(52rem,88dvh)] md:w-[min(68rem,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:border-border md:ao-card md:shadow-2xl md:legacy:rounded-xl md:legacy:shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-dialog outline-none md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(52rem,88dvh)] md:w-[min(68rem,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:border-border md:ao-card md:shadow-2xl md:legacy:rounded-xl md:legacy:shadow-xl dialog-motion"
         >
           {shown && (
             <>
@@ -121,7 +121,7 @@ export function AgentFormDialogs({
           // Where focus goes next is the chat list's (back to the row it was opened from, or the list).
           onCloseAutoFocus={event => event.preventDefault()}
           className={cn(
-            'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-border bg-dialog ao-card p-2 shadow-2xl legacy:rounded-xl legacy:shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]',
+            'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-border bg-dialog ao-card p-2 shadow-2xl legacy:rounded-xl legacy:shadow-xl dialog-motion',
             // Creating is wider where there is room (the avatar beside the fields); deleting stays a small dialog.
             shownDelete ? 'max-w-md' : 'max-w-md md:max-w-4xl',
           )}

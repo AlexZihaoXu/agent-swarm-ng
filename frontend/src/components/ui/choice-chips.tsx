@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import * as RadioGroup from '@radix-ui/react-radio-group';
+import { m } from 'motion/react';
+import { glide } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 /**
@@ -21,6 +23,7 @@ export function ChoiceChips<T extends string>({
   disabled?: boolean;
   className?: string;
 }) {
+  const id = useId();
   return (
     <RadioGroup.Root
       aria-label={label}
@@ -38,8 +41,18 @@ export function ChoiceChips<T extends string>({
           key={option.value}
           value={option.value}
           aria-label={option.label}
-          className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border border-transparent px-3 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground legacy:border-border legacy:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-card data-[state=checked]:text-foreground dark:data-[state=checked]:bg-background legacy:data-[state=checked]:border-ring legacy:data-[state=checked]:bg-muted sm:min-h-7"
+          className="relative isolate flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border border-transparent px-3 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground legacy:border-border legacy:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:text-foreground legacy:data-[state=checked]:border-ring legacy:data-[state=checked]:bg-muted sm:min-h-7"
         >
+          {option.value === value && (
+            <m.span
+              aria-hidden="true"
+              layoutId={`${id}-choice`}
+              // Only a new choice moves it, not the page around it.
+              layoutDependency={value}
+              transition={glide}
+              className="absolute -inset-px -z-10 rounded-control bg-card dark:bg-background legacy:hidden"
+            />
+          )}
           {option.icon}
           {option.label}
         </RadioGroup.Item>

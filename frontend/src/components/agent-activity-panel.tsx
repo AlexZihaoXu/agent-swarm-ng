@@ -91,7 +91,7 @@ function Disclosure({
           stroke="currentColor"
           strokeWidth="2"
           className={cn(
-            'size-3.5 shrink-0 text-muted-foreground transition-transform duration-200',
+            'size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
             open && 'rotate-180',
           )}
         >
@@ -539,13 +539,11 @@ export function AgentActivityPanel({
         </Dialog.Trigger>
         {/* Kibo sheet/standard/sheet-standard-2; docked on desktop, modal on narrow screens. */}
         <Dialog.Portal>
-          {!wide && (
-            <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 motion-safe:data-[state=open]:animate-[fade-in_200ms_ease-out] motion-safe:data-[state=closed]:animate-[fade-out_160ms_ease-in]" />
-          )}
+          {!wide && <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 overlay-motion" />}
           <Dialog.Content
             style={activityWidth.style}
             className={cn(
-              'fixed bottom-0 right-0 top-[calc(4rem+env(safe-area-inset-top))] flex w-full min-w-0 max-w-sm sm:top-14 md:top-0 legacy:md:top-14 md:w-[min(var(--panel-width),calc(100vw-24rem))] md:max-w-none flex-col border-l border-border bg-background outline-none legacy:bg-sidebar legacy:shadow-xl motion-safe:data-[state=open]:animate-[activity-in_180ms_ease-out] motion-safe:data-[state=closed]:animate-[activity-out_140ms_ease-in]',
+              'fixed bottom-0 right-0 top-[calc(4rem+env(safe-area-inset-top))] flex w-full min-w-0 max-w-sm sm:top-14 md:top-0 legacy:md:top-14 md:w-[min(var(--panel-width),calc(100vw-24rem))] md:max-w-none flex-col border-l border-border bg-background outline-none legacy:bg-sidebar legacy:shadow-xl panel-motion',
               // Docked beside the page on wide screens it is part of the page: floating windows (z-30 up) go over it.
               wide ? 'z-20' : 'z-50 shadow-xl',
             )}
@@ -581,7 +579,7 @@ export function AgentActivityPanel({
                       side="bottom"
                       align="start"
                       sideOffset={6}
-                      className="context-menu-content z-[60] max-w-72 rounded-2xl border border-border bg-popover p-3.5 legacy:rounded-lg legacy:p-3 text-xs leading-relaxed text-muted-foreground ao-top shadow-lg"
+                      className="menu-motion z-[60] max-w-72 rounded-2xl border border-border bg-popover p-3.5 legacy:rounded-lg legacy:p-3 text-xs leading-relaxed text-muted-foreground ao-top shadow-lg"
                     >
                       Saved runtime history for operators; none of it is sent to chat. Reasoning appears only when the
                       model provides it, and credentials and hidden provider data are never stored here.
@@ -614,7 +612,7 @@ export function AgentActivityPanel({
                 <div className="mt-1 h-1 overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
                   <div
                     className={cn(
-                      'h-full rounded-full transition-[width] duration-500',
+                      'h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none',
                       percent > 85
                         ? 'bg-[var(--usage-full)] legacy:bg-red-400'
                         : percent > 60
