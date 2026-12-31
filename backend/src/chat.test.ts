@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { PlatformStore } from './platform-store';
 import { prepareDatabase } from './test-database';
 import { buildApp } from './app';
+import { detectedLimits } from './endpoint-detection';
 import { Scratchpad } from './scratchpad';
 import { SwarmSettingsStore } from './swarm-settings';
 import { EndpointStore } from './endpoint-store';
@@ -1151,6 +1152,10 @@ describe('Pi chat and platform channel boundary', () => {
     async mode => {
       behavior = mode;
       captured = [];
+      // The server lists its models, and this agent's is not among them any more: the error says so.
+      detectedLimits.clear();
+      const fetcher = detectedLimits.fetcher;
+      detectedLimits.fetcher = (async () => Response.json({ data: [{ id: 'renamed' }] })) as unknown as typeof fetch;
       const app = await testApp();
       try {
         const agent = (await app.inject({ method: 'POST', url: '/api/agents', payload: configuration })).json();
@@ -1171,7 +1176,10 @@ describe('Pi chat and platform channel boundary', () => {
         expect(saved).toContain(
           mode === 'http-error' ? 'Nothing was published: the people waiting received no reply.' : 'Run failed',
         );
+        expect(response.body).toContain('it may have been renamed or removed');
       } finally {
+        detectedLimits.clear();
+        detectedLimits.fetcher = fetcher;
         await app.close();
       }
     },

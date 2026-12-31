@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { EndpointStore } from './endpoint-store';
 import { detectContextWindow, detectedLimits, RECHECK_MS } from './endpoint-detection';
-import { endpointCapabilities, endpointModelLimits, resolveChatModel } from './chat-runtime';
+import { endpointCapabilities, endpointModelLimits, resolveChatModel, unlistedModelProblem } from './chat-runtime';
 import { buildApp } from './app';
+import { fixedPromptProblem } from './context-usage';
 
 const directories: string[] = [];
 const realFetcher = detectedLimits.fetcher;
@@ -242,5 +243,55 @@ describe('a turn after a restart asks the endpoint itself', () => {
     now += RECHECK_MS;
     expect((await resolveChatModel(config)).model.contextWindow).toBe(131072);
     expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps a renamed model at the size saved before the restart, and prefers what its server reports now', async () => {
+    const path = join(dirname(await storePath()), 'model-limits.json');
+    await detectedLimits.attach(path);
+    detectedLimits.remember(config.baseUrl, [{ id: 'qwen', max_model_len: 393216 }]);
+    await detectedLimits.saved();
+    expect(await readFile(path, 'utf8')).not.toContain('test-secret');
+
+    // Restarted, and the server lists the model under a new name only.
+    detectedLimits.clear();
+    await detectedLimits.attach(path);
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ data: [{ id: 'qwen-renamed', max_model_len: 458752 }] }));
+    detectedLimits.fetcher = fetcher as unknown as typeof fetch;
+    const { model } = await resolveChatModel(config);
+    expect(model.contextWindow).toBe(393216);
+    expect((await resolveChatModel({ ...config, model: 'qwen-renamed' })).model.contextWindow).toBe(458752);
+    expect(await unlistedModelProblem(model, config)).toContain('does not have "qwen"');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    // Restarted again: a size the server reports replaces the saved one.
+    await detectedLimits.saved();
+    detectedLimits.clear();
+    await detectedLimits.attach(path);
+    detectedLimits.fetcher = vi
+      .fn()
+      .mockResolvedValue(Response.json({ data: [{ id: 'qwen', max_model_len: 65536 }] })) as unknown as typeof fetch;
+    expect((await resolveChatModel(config)).model.contextWindow).toBe(65536);
+    expect(await unlistedModelProblem(model, config)).toBeUndefined();
+  });
+
+  it('ignores a damaged file, and does not call a model unlisted when the list cannot be read', async () => {
+    const path = join(dirname(await storePath()), 'model-limits.json');
+    await writeFile(path, '[{"baseUrl":1},null,{"baseUrl":"http://a","model":"m","contextWindow":3}]');
+    await detectedLimits.attach(path);
+    expect(detectedLimits.contextWindow('http://a', 'm')).toBeUndefined();
+    await writeFile(path, 'nope');
+    await detectedLimits.attach(path);
+    const { model } = await resolveChatModel(config);
+    expect(model.contextWindow).toBe(32768);
+    expect(await unlistedModelProblem(model, config)).toBeUndefined();
+  });
+});
+
+describe('a prompt that fills the context by itself', () => {
+  it('is reported only when no room is left for the conversation', () => {
+    const tools = [{ name: 'big', description: 'x'.repeat(95_000) }];
+    expect(fixedPromptProblem(32768, 'y'.repeat(20_000), tools)).toMatch(/1 tools take about 32,\d+ of the 32,768/);
+    expect(fixedPromptProblem(393216, 'y'.repeat(20_000), tools)).toBeUndefined();
+    expect(fixedPromptProblem(32768, 'y'.repeat(20_000), [])).toBeUndefined();
   });
 });

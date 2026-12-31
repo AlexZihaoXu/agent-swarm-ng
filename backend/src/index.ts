@@ -7,6 +7,7 @@ import { ActivityStore, DEFAULT_ACTIVITY_RETENTION_DAYS } from './activity-store
 import { backupDatabase, DEFAULT_DATABASE_BACKUPS } from './database-backup';
 import { join } from 'node:path';
 import { backfillUsageHistory, startUsageRecording } from './usage/backfill';
+import { detectedLimits } from './endpoint-detection';
 import { usageRecorder } from './usage/recorder';
 import { MetricsSampler } from './metrics/sampler';
 import { detectOutage } from './security/outage';
@@ -31,6 +32,8 @@ let stopPowerWatch = () => {};
 let stopSampler = () => {};
 const database = new PlatformStore();
 await database.initialize();
+// Before any turn: the context sizes endpoints reported to earlier runs (docs/development.md#model-limits).
+await detectedLimits.attach(join(database.dataDirectory, 'model-limits.json'));
 const app = await buildApp({ database });
 // The Swarm's own push notifications: started, stopping, updated (docs/notifications.md).
 const swarmEvents = new SwarmEvents({

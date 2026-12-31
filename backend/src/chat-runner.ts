@@ -14,12 +14,18 @@ import { timeNoteFor } from './time-notes';
 /** Continuations in a row a turn's todo checks may start (docs/agent-todos.md). */
 export const TODO_CONTINUATIONS = 3;
 import { branchName, HEARTBEAT_NOTE_QUESTION, heartbeatPromotion, promotes, type HeartbeatBranch } from './heartbeat';
-import { channelInput, createChatSession, type ChatConfiguration, type ChannelMessage } from './chat-runtime';
+import {
+  channelInput,
+  createChatSession,
+  unlistedModelProblem,
+  type ChatConfiguration,
+  type ChannelMessage,
+} from './chat-runtime';
 import { createWebTools } from './web-tools';
 import type { RunContext } from './agent-runs';
 import { evaluateInterruption } from './interruption-triage';
 import { triageGate } from './triage-gate';
-import { formatContextUsage } from './context-usage';
+import { fixedPromptProblem, formatContextUsage } from './context-usage';
 import { createPublicationTyping } from './publication-typing';
 import type { BackgroundCompactor } from './background-compaction';
 import { AgentSessionStore } from './agent-session-store';
@@ -670,6 +676,17 @@ export async function runChat(
       );
       clearTyping();
       reportContext();
+      // A model that failed or was cut off: say why when the platform can tell (its context is full before the
+      // conversation starts, or its server no longer lists it).
+      let problem = '';
+      if (!interrupted && !signal.aborted && ['error', 'aborted', 'length'].includes(stopReason() ?? '') && main.model)
+        problem = [
+          stopReason() === 'length' &&
+            fixedPromptProblem(main.model.contextWindow, main.systemPrompt, main.agent.state.tools),
+          await unlistedModelProblem(main.model, config),
+        ]
+          .filter(Boolean)
+          .join(' ');
       if (
         !interrupted &&
         (signal.aborted ||
@@ -678,8 +695,9 @@ export async function runChat(
       )
         emit({
           type: 'error',
-          message:
-            'The agent could not finish its response. It may have been stopped, timed out, or encountered a model error.',
+          message: problem
+            ? `The agent could not finish its response. ${problem}`
+            : 'The agent could not finish its response. It may have been stopped, timed out, or encountered a model error.',
         });
       await hooks.complete?.(batch.messages, signal.aborted || ['error', 'aborted'].includes(stopReason() ?? ''));
       const missingFinal =
@@ -705,9 +723,11 @@ export async function runChat(
                   ? 'Turn incomplete'
                   : 'Turn ended',
         providerFailed || missingFinal || incomplete
-          ? published
-            ? `${published} channel message(s) published before it stopped.`
-            : 'Nothing was published: the people waiting received no reply.'
+          ? `${
+              published
+                ? `${published} channel message(s) published before it stopped.`
+                : 'Nothing was published: the people waiting received no reply.'
+            }${problem ? ` ${problem}` : ''}`
           : peerOnly
             ? 'Inputs from other agents or apps processed.'
             : published
