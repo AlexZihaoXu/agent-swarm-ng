@@ -872,6 +872,53 @@ it('keeps computers’ files where Settings → Storage says when they are made,
   }
 });
 
+it('never shows a computer as off when its restart ends while its state is being read', async () => {
+  const { app, database, controller, observed } = await fixture();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/computers',
+      payload: { name: 'Quick', requestKey: crypto.randomUUID() },
+    });
+    const id = created.json().id;
+    let release = () => {};
+    const gate = new Promise<void>(resolve => (release = resolve));
+    controller.replaceStopped = async () => {
+      if (observed.get(id)?.status === 'running') throw new ControllerError(409, 'Power off this computer first.');
+      await gate;
+    };
+    await app.inject({
+      method: 'POST',
+      url: `/api/computers/${id}/settings/replacement`,
+      payload: {
+        cpuCores: 4,
+        memoryGiB: 4,
+        timezone: 'America/Toronto',
+        confirmReplacement: true,
+        restart: true,
+        image: 'current',
+      },
+    });
+    const list = async () => (await app.inject('/api/computers')).json().computers[0];
+    await vi.waitFor(async () => expect((await list()).restart.step).toBe('rebuilding'));
+    // Docker answers with what it saw at first: the computer still off. By then it is back.
+    const observe = controller.observe;
+    controller.observe = async () => {
+      const seen = new Map([...observed].map(([key, value]) => [key, { ...value }]));
+      release();
+      await vi.waitFor(() => expect(observed.get(id)?.status).toBe('running'));
+      await new Promise(resolve => setTimeout(resolve, 50));
+      return seen;
+    };
+    expect((await list()).state).toBe('restarting');
+    controller.observe = observe;
+    expect(await list()).toMatchObject({ state: 'running', restart: null });
+  } finally {
+    await app.close();
+    await database.close();
+  }
+});
+
 it('restarts a running computer in the background to rebuild it, and starts it again as it was when that fails', async () => {
   const { app, database, calls, controller, observed } = await fixture();
   try {

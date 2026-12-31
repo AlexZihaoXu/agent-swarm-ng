@@ -174,6 +174,11 @@ export function registerComputerRoutes(
       try {
         const reachable = await app.reach.organizations(viewerOf(request));
         const records = (await store.list()).filter(record => !reachable || reachable.includes(record.organizationId));
+        // Observing takes a second or more. A restart that ends meanwhile was seen with its computer still off, so this
+        // answer goes on showing the restart; the next one (the page asks every second during it) shows it running.
+        const during = new Map(
+          records.filter(record => restarts.active(record.id)).map(record => [record.id, restarts.view(record.id)]),
+        );
         const observed = controller ? await controller.observe().catch(() => null) : null;
         const reconciled = await Promise.all(
           records.map(async record => {
@@ -195,7 +200,9 @@ export function registerComputerRoutes(
           }),
         );
         return {
-          computers: reconciled.map(record => view(record, observed?.get(record.id), restarts.view(record.id))),
+          computers: reconciled.map(record =>
+            view(record, observed?.get(record.id), restarts.view(record.id) ?? during.get(record.id)),
+          ),
           controllerConnected: observed !== null,
         };
       } catch (error) {
