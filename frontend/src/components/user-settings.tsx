@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { noAutofill, secretField } from '@/lib/no-autofill';
-import { settingsCard, settingsInput } from '@/lib/styles';
+import { settingsAbout, settingsFlat, settingsInput, tableFrame } from '@/lib/styles';
+import { cn } from '@/lib/utils';
 
 type User = operations['listUsers']['responses'][200]['content']['application/json']['users'][number];
 const PASSWORD_MIN = 8;
@@ -82,19 +83,19 @@ export function UserSettings() {
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-4">
+    <section id="users" aria-labelledby={`${id}-title`} className="space-y-4">
       <div>
         <h3 id={`${id}-title`} className="text-lg font-semibold">
           Users
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={settingsAbout}>
           People who sign in here. Each sees only their own organizations; you see all of them. Cap the RAM their
           computers may have in total.
         </p>
       </div>
-      <div className={`${settingsCard} space-y-4`}>
+      <div className={cn(settingsFlat, 'space-y-4 border-t-0 pt-0')}>
         {users && (
-          <div className="relative w-full overflow-x-auto rounded-md border border-border bg-background">
+          <div className={tableFrame}>
             <table className="w-full min-w-[36rem] text-sm">
               <thead>
                 <tr className="h-8 border-b border-border text-left text-xs text-muted-foreground">
@@ -215,7 +216,7 @@ export function UserSettings() {
             }}
           >
             <div className="min-w-56 flex-1 space-y-1.5">
-              <label htmlFor={`${id}-reset`} className="text-sm text-muted-foreground">
+              <label htmlFor={`${id}-reset`} className="block text-sm text-muted-foreground legacy:inline">
                 New password for {resetting.name}
               </label>
               <input
@@ -242,7 +243,7 @@ export function UserSettings() {
         )}
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
           <div className="space-y-1.5">
-            <label htmlFor={`${id}-name`} className="text-sm text-muted-foreground">
+            <label htmlFor={`${id}-name`} className="block text-sm text-muted-foreground legacy:inline">
               New user’s name
             </label>
             <input
@@ -255,7 +256,7 @@ export function UserSettings() {
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor={`${id}-password`} className="text-sm text-muted-foreground">
+            <label htmlFor={`${id}-password`} className="block text-sm text-muted-foreground legacy:inline">
               Password
             </label>
             <input
@@ -267,7 +268,7 @@ export function UserSettings() {
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor={`${id}-cap`} className="text-sm text-muted-foreground">
+            <label htmlFor={`${id}-cap`} className="block text-sm text-muted-foreground legacy:inline">
               RAM cap (GiB)
             </label>
             <input

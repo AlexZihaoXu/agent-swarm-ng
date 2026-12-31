@@ -6,7 +6,8 @@ import { SecuritySettings } from '@/components/security-settings';
 import { SwarmSettings } from '@/components/swarm-settings';
 import { OrganizationSettings } from '@/components/organization-settings';
 import { ComputerStorageSettings } from '@/components/computer-storage-settings';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { AnimatePresence, m } from 'motion/react';
 import { surface } from '@/lib/motion';
 import { CodexConnection } from '@/components/codex-connection';
@@ -15,10 +16,13 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { randomUuid } from '@/lib/random-uuid';
+import { BookIcon, ChannelsIcon, ModelIcon, OrganizationIcon } from '@/components/ui/icons';
 import { PageHeader } from '@/components/page-header';
+import { SectionNav } from '@/components/section-nav';
+import { useAppearance } from '@/lib/appearance';
 import { UserSettings } from '@/components/user-settings';
 import { useSignedIn } from '@/lib/auth';
-import { settingsCard, settingsInput } from '@/lib/styles';
+import { settingsAbout, settingsCard, settingsFlat, settingsHead, settingsHeadText, settingsInput } from '@/lib/styles';
 import { CONTEXT_RANGE, parseTokens, REPLY_RANGE, TokenField, tokens } from '@/components/token-field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { endpointPath, type DashboardRoute } from '@/lib/dashboard-location';
@@ -229,7 +233,7 @@ function EndpointCard({
             else void onRemove();
           }}
           aria-label="Remove endpoint"
-          className="flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-auto sm:p-2"
+          className="flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-auto sm:p-2"
         >
           <svg
             aria-hidden="true"
@@ -526,6 +530,61 @@ function SwitchRow({
   );
 }
 
+/** The sections by id, as the list beside the page groups them. */
+const GROUPS = [
+  { title: 'You', ids: ['account', 'appearance'] },
+  { title: 'Connections', ids: ['codex', 'endpoints', 'discord'] },
+  {
+    title: 'Swarm',
+    ids: ['organizations', 'users', 'security', 'knowledge', 'audit', 'swarm', 'computer-storage'],
+  },
+];
+const ORDER = GROUPS.flatMap(group => group.ids);
+/** The page as it was. */
+const LEGACY_ORDER = [
+  ...['account', 'appearance', 'users', 'security', 'codex', 'organizations'],
+  ...['knowledge', 'audit', 'endpoints', 'discord', 'swarm', 'computer-storage'],
+];
+
+/** A line icon (Lucide geometry, ISC) that only the section list uses. */
+const glyph = (path: string) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-4"
+  >
+    <path d={path} />
+  </svg>
+);
+const icons: Record<string, ReactNode> = {
+  account: glyph('M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0'),
+  appearance: glyph(
+    'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8zM13.5 6.5h.01M17.5 10.5h.01M6.5 12.5h.01M8.5 7.5h.01',
+  ),
+  codex: <ModelIcon />,
+  endpoints: glyph('M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z'),
+  discord: <ChannelsIcon />,
+  organizations: <OrganizationIcon />,
+  users: glyph(
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  ),
+  security: glyph(
+    'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
+  ),
+  knowledge: <BookIcon />,
+  audit: glyph('M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13'),
+  swarm: glyph('M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4'),
+  'computer-storage': glyph(
+    'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01',
+  ),
+};
+/** A section that is only a way to another page: one row, its button at the right. */
+const linkSection = 'flex flex-wrap items-center justify-between gap-x-6 gap-y-3 legacy:block legacy:space-y-4';
+
 export function Settings({ route, onNavigate }: { route: DashboardRoute; onNavigate: (path: string) => void }) {
   const { admin } = useSignedIn();
   const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
@@ -587,8 +646,169 @@ export function Settings({ route, onNavigate }: { route: DashboardRoute; onNavig
     if (route.endpointId === endpoint.id || (route.kind === 'endpoint-new' && !endpoint.saved)) onNavigate('/settings');
   }
 
+  const { legacy } = useAppearance();
+  const column = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  // A link to a section (/settings#security); Organizations brings itself into view, ready to type.
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (id !== 'organizations' && ORDER.includes(id)) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, [location.hash, location.key]);
+
+  // Global settings (the gear); one organization's own are in the Organization tab. Users see their own account,
+  // connections, organizations and Knowledge; the rest is admin's (docs/users.md).
+  const sections: Record<string, ReactNode> = {
+    account: <AccountSettings />,
+    appearance: <AppearanceSettings />,
+    codex: <CodexConnection />,
+    endpoints: (
+      <section id="endpoints" aria-labelledby="endpoints-title" className="space-y-4">
+        <div className={settingsHead}>
+          <div className={settingsHeadText}>
+            <h3 id="endpoints-title" className="text-lg font-semibold">
+              API endpoints
+            </h3>
+            <p className={settingsAbout}>
+              Connect Anthropic, OpenRouter, another OpenAI-compatible provider, or a local server.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11 sm:min-h-0"
+              disabled={loading}
+              onClick={() => addEndpoint('Anthropic', ANTHROPIC_URL, 'anthropic')}
+            >
+              Add Anthropic
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11 sm:min-h-0"
+              disabled={loading}
+              onClick={() => addEndpoint('OpenRouter', OPENROUTER_URL)}
+            >
+              Add OpenRouter
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11 sm:min-h-0"
+              disabled={loading}
+              onClick={() => addEndpoint()}
+            >
+              <span aria-hidden="true" className="mr-2 text-lg leading-none">
+                +
+              </span>
+              Add endpoint
+            </Button>
+          </div>
+        </div>
+        <div className="space-y-4">
+          {error && (
+            <p role="alert" className="text-sm">
+              {error}
+            </p>
+          )}
+          {loading && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Loading endpoints…
+            </p>
+          )}
+          {!loading && endpoints.length === 0 && (
+            <div className="rounded-card border border-dashed border-border px-6 py-12 text-center">
+              <p className="text-sm font-medium">No endpoints yet</p>
+              <p className="mt-2 text-xs text-muted-foreground">Add a connection to check its available models.</p>
+            </div>
+          )}
+          {route.kind === 'endpoint' && !loading && !error && !endpoints.some(item => item.id === route.endpointId) && (
+            <p role="alert" className="text-sm">
+              Endpoint not found.{' '}
+              <button type="button" className="cursor-pointer underline" onClick={() => onNavigate('/settings')}>
+                Return to settings
+              </button>
+            </p>
+          )}
+          {endpoints.map(endpoint => (
+            <div key={endpoint.id} id={`endpoint-${endpoint.id}`}>
+              <EndpointCard
+                endpoint={endpoint}
+                focused={route.endpointId === endpoint.id}
+                onSaved={saved => {
+                  setEndpoints(current => current.map(item => (item.id === endpoint.id ? saved : item)));
+                  onNavigate(endpointPath(saved.id));
+                }}
+                onRemove={() => removeEndpoint(endpoint)}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Save endpoints to keep them after restart. Keys are stored on the backend, never in browser storage. Changing
+          a saved URL clears its key unless you enter a replacement. Use HTTPS for remote providers.
+        </p>
+      </section>
+    ),
+    discord: <DiscordOwnerSettings card={settingsFlat} />,
+    organizations: <OrganizationSettings card={settingsCard} />,
+    knowledge: (
+      <section id="knowledge" aria-labelledby="knowledge-title" className={linkSection}>
+        <div className="min-w-56 flex-1">
+          <h3 id="knowledge-title" className="text-lg font-semibold">
+            Swarm Knowledge
+          </h3>
+          <p className={settingsAbout}>
+            Review the operator-curated, read-only topic hierarchy. Anyone with dashboard access can read these entries.
+          </p>
+        </div>
+        <div className="ao-card legacy:rounded-card legacy:border legacy:border-border legacy:bg-card legacy:p-4">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 sm:min-h-0"
+            onClick={() => onNavigate('/settings/knowledge')}
+          >
+            Browse Swarm Knowledge
+          </Button>
+        </div>
+      </section>
+    ),
+    ...(admin && {
+      users: <UserSettings />,
+      security: <SecuritySettings onNavigate={onNavigate} />,
+      audit: (
+        <section id="audit" aria-labelledby="audit-title" className={linkSection}>
+          <div className="min-w-56 flex-1">
+            <h3 id="audit-title" className="text-lg font-semibold">
+              Audit log
+            </h3>
+            <p className={settingsAbout}>
+              Sign-in attempts (name, address, time to the millisecond), agents, computers and organizations created,
+              edited or deleted, and the platform starting and stopping.
+            </p>
+          </div>
+          <div className="ao-card legacy:rounded-card legacy:border legacy:border-border legacy:bg-card legacy:p-4">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 sm:min-h-0"
+              onClick={() => onNavigate('/settings/audit')}
+            >
+              Open the audit log
+            </Button>
+          </div>
+        </section>
+      ),
+      swarm: <SwarmSettings card={settingsFlat} />,
+      'computer-storage': <ComputerStorageSettings card={settingsFlat} />,
+    }),
+  };
+
   return (
-    <div>
+    <div className="@container">
       <PageHeader
         title="Settings"
         description={
@@ -599,154 +819,23 @@ export function Settings({ route, onNavigate }: { route: DashboardRoute; onNavig
         width="max-w-3xl"
         sticky
       />
-      {/* Global settings (the gear at the top right); one organization's own are in the Organization tab. Users see
-          their own account, connections, organizations and Knowledge; the rest is admin's (docs/users.md). */}
-      <div className="mx-auto w-full max-w-3xl space-y-8 px-4 pb-8 pt-6 md:px-6 md:pb-10">
-        <AccountSettings />
-        <AppearanceSettings />
-        {admin && <UserSettings />}
-        {admin && <SecuritySettings onNavigate={onNavigate} />}
-        <CodexConnection />
-        <OrganizationSettings card={settingsCard} />
-        <section aria-labelledby="knowledge-title" className="space-y-4">
-          <div>
-            <h3 id="knowledge-title" className="text-lg font-semibold">
-              Swarm Knowledge
-            </h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Review the operator-curated, read-only topic hierarchy. Anyone with dashboard access can read these
-              entries.
-            </p>
-          </div>
-          <div className={settingsCard}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 sm:min-h-0"
-              onClick={() => onNavigate('/settings/knowledge')}
-            >
-              Browse Swarm Knowledge
-            </Button>
-          </div>
-        </section>
-        {admin && (
-          <section aria-labelledby="audit-title" className="space-y-4">
-            <div>
-              <h3 id="audit-title" className="text-lg font-semibold">
-                Audit log
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Sign-in attempts (name, address, time to the millisecond), agents, computers and organizations created,
-                edited or deleted, and the platform starting and stopping.
-              </p>
+      <div className="flex">
+        {/* Where the page is wide enough, its sections are listed beside it (Legacy: one centred column). */}
+        {!legacy && (
+          <div className="hidden w-[220px] shrink-0 border-r border-border bg-sidebar @min-[52rem]:block">
+            <div className="sticky top-12 max-h-[calc(100dvh-3rem)] overflow-y-auto px-2.5 pb-4 pt-3 [scrollbar-width:none]">
+              <SectionNav container={column} groups={GROUPS} icons={icons} />
             </div>
-            <div className={settingsCard}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11 sm:min-h-0"
-                onClick={() => onNavigate('/settings/audit')}
-              >
-                Open the audit log
-              </Button>
-            </div>
-          </section>
+          </div>
         )}
-        <section aria-labelledby="endpoints-title" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h3 id="endpoints-title" className="text-lg font-semibold">
-                API endpoints
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Connect Anthropic, OpenRouter, another OpenAI-compatible provider, or a local server.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-11 sm:min-h-0"
-                disabled={loading}
-                onClick={() => addEndpoint('Anthropic', ANTHROPIC_URL, 'anthropic')}
-              >
-                Add Anthropic
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-11 sm:min-h-0"
-                disabled={loading}
-                onClick={() => addEndpoint('OpenRouter', OPENROUTER_URL)}
-              >
-                Add OpenRouter
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-11 sm:min-h-0"
-                disabled={loading}
-                onClick={() => addEndpoint()}
-              >
-                <span aria-hidden="true" className="mr-2 text-lg leading-none">
-                  +
-                </span>
-                Add endpoint
-              </Button>
-            </div>
-          </div>
-          <div className="space-y-4">
-            {error && (
-              <p role="alert" className="text-sm">
-                {error}
-              </p>
-            )}
-            {loading && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Loading endpoints…
-              </p>
-            )}
-            {!loading && endpoints.length === 0 && (
-              <div className="rounded-lg border border-dashed border-border px-6 py-12 text-center">
-                <p className="text-sm font-medium">No endpoints yet</p>
-                <p className="mt-2 text-xs text-muted-foreground">Add a connection to check its available models.</p>
-              </div>
-            )}
-            {route.kind === 'endpoint' &&
-              !loading &&
-              !error &&
-              !endpoints.some(item => item.id === route.endpointId) && (
-                <p role="alert" className="text-sm">
-                  Endpoint not found.{' '}
-                  <button type="button" className="cursor-pointer underline" onClick={() => onNavigate('/settings')}>
-                    Return to settings
-                  </button>
-                </p>
-              )}
-            {endpoints.map(endpoint => (
-              <div key={endpoint.id} id={`endpoint-${endpoint.id}`}>
-                <EndpointCard
-                  endpoint={endpoint}
-                  focused={route.endpointId === endpoint.id}
-                  onSaved={saved => {
-                    setEndpoints(current => current.map(item => (item.id === endpoint.id ? saved : item)));
-                    onNavigate(endpointPath(saved.id));
-                  }}
-                  onRemove={() => removeEndpoint(endpoint)}
-                />
-              </div>
-            ))}
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Save endpoints to keep them after restart. Keys are stored on the backend, never in browser storage.
-            Changing a saved URL clears its key unless you enter a replacement. Use HTTPS for remote providers.
-          </p>
-        </section>
-        <DiscordOwnerSettings card={settingsCard} />
-        {admin && <SwarmSettings card={settingsCard} />}
-        {admin && <ComputerStorageSettings card={settingsCard} />}
+        <div
+          ref={column}
+          className="mx-auto w-full min-w-0 max-w-[50.5rem] space-y-12 px-4 pb-8 pt-6 md:px-6 md:pb-10 legacy:max-w-3xl legacy:space-y-8 [&>section]:scroll-mt-16"
+        >
+          {(legacy ? LEGACY_ORDER : ORDER).map(id => (
+            <Fragment key={id}>{sections[id]}</Fragment>
+          ))}
+        </div>
       </div>
     </div>
   );

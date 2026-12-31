@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useSignedIn } from '@/lib/auth';
 import { Select } from '@/components/ui/select';
 import { NotificationSettings } from '@/components/notification-settings';
-import { settingsCard, settingsInput } from '@/lib/styles';
+import { settingsAbout, settingsFlat, settingsHead, settingsHeadText, settingsHint, settingsInput } from '@/lib/styles';
 
 const PASSWORD_MIN = 8;
 
@@ -42,13 +42,13 @@ export function AccountSettings() {
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <section id="account" aria-labelledby={`${id}-title`} className="space-y-4">
+      <div className={settingsHead}>
+        <div className={settingsHeadText}>
           <h3 id={`${id}-title`} className="text-lg font-semibold">
             Account
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className={settingsAbout}>
             Signed in as <b className="text-foreground">{name}</b>.
           </p>
         </div>
@@ -64,7 +64,7 @@ export function AccountSettings() {
       </div>
       <TimeZoneCard />
       <NotificationSettings />
-      <form className={`${settingsCard} space-y-3`} onSubmit={change} aria-labelledby={`${id}-change`}>
+      <form className={`${settingsFlat} space-y-3`} onSubmit={change} aria-labelledby={`${id}-change`}>
         <h4 id={`${id}-change`} className="text-sm font-semibold">
           Change password
         </h4>
@@ -79,7 +79,7 @@ export function AccountSettings() {
             ] as const
           ).map(([key, label, value, set, autoComplete]) => (
             <div key={key} className="space-y-1.5">
-              <label htmlFor={`${id}-${key}`} className="text-sm text-muted-foreground">
+              <label htmlFor={`${id}-${key}`} className="block text-sm text-muted-foreground legacy:inline">
                 {label}
               </label>
               <input
@@ -124,17 +124,19 @@ function TimeZoneCard() {
   const [message, setMessage] = useState('');
   const browser = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
-    <div className={`${settingsCard} space-y-3`}>
-      <div>
+    <div
+      className={`${settingsFlat} flex flex-wrap items-center justify-between gap-x-6 gap-y-3 legacy:block legacy:space-y-3`}
+    >
+      <div className="min-w-56 flex-1">
         <label htmlFor={`${id}-zone`} className="text-sm font-semibold">
           Time zone
         </label>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className={`mt-0.5 ${settingsHint} legacy:mt-1`}>
           Your agents give you times in it; their time notes and current_time use it.
           {browser && browser !== timeZone ? ` This browser is in ${browser}.` : ''}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex w-full flex-wrap items-center gap-3 sm:w-64 legacy:w-auto">
         <div className="w-full max-w-72">
           <Select
             id={`${id}-zone`}

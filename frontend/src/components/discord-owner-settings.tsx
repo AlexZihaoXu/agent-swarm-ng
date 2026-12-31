@@ -2,10 +2,11 @@ import { useEffect, useId, useState } from 'react';
 import { noAutofill } from '@/lib/no-autofill';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
+import { settingsAbout } from '@/lib/styles';
 
 type Account = { id: string; name: string };
 const inputClass =
-  'h-11 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9';
+  'h-11 w-full min-w-0 rounded-lg border border-input bg-field px-3 legacy:rounded-md legacy:border-border legacy:bg-background text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9';
 
 /**
  * Settings → Discord: which Discord accounts are you. Only messages from these carry your authority when your agents
@@ -48,12 +49,12 @@ export function DiscordOwnerSettings({ card }: { card: string }) {
     setStatus('ready');
   }
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-4">
+    <section id="discord" aria-labelledby={`${id}-title`} className="space-y-4">
       <div>
         <h3 id={`${id}-title`} className="text-lg font-semibold">
           Discord
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={settingsAbout}>
           Your Discord accounts. On Discord, only these speak with your authority to your agents. Connect each agent’s
           own bot in its settings (Channels → Discord).
         </p>

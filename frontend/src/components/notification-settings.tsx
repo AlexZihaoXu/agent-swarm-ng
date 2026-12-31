@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { useSignedIn } from '@/lib/auth';
 import { listTime } from '@/lib/format-time';
 import { currentDevice, disablePush, enablePush, pushSupport, type Device } from '@/lib/push';
-import { settingsCard } from '@/lib/styles';
+import { settingsFlat, settingsHint, settingsRow, settingsRows, tableFrame } from '@/lib/styles';
 
 type Preferences = operations['getPushPreferences']['responses'][200]['content']['application/json'];
 const entering = 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]';
@@ -123,47 +123,49 @@ export function NotificationSettings() {
 
   const on = Boolean(thisDevice);
   return (
-    <div className={`${settingsCard} space-y-4`} aria-labelledby={`${id}-title`} role="group">
-      <div>
-        <h4 id={`${id}-title`} className="text-sm font-semibold">
-          Notifications
-        </h4>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Your agents’ messages and problems on your phone or computer, even when the dashboard is closed. Nothing is
-          sent while you have it open in front of you.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        {support === 'supported' && !on && (
-          <Button
-            type="button"
-            size="sm"
-            className="min-h-11 sm:min-h-0"
-            disabled={busy || permission === 'denied'}
-            onClick={() => void turnOn()}
-          >
-            Turn on notifications on this device
-          </Button>
-        )}
-        {support === 'supported' && on && (
-          <p className={`text-sm ${entering}`}>
-            <span className="mr-1.5 inline-block size-2 rounded-full bg-emerald-400 align-middle" aria-hidden="true" />
-            On for this device.
+    <div className={`${settingsFlat} space-y-4`} aria-labelledby={`${id}-title`} role="group">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 legacy:block legacy:space-y-4">
+        <div className="min-w-56 flex-1">
+          <h4 id={`${id}-title`} className="text-sm font-semibold">
+            Notifications
+          </h4>
+          <p className={`mt-0.5 ${settingsHint} legacy:mt-1`}>
+            Your agents’ messages and problems on your phone or computer, even when the dashboard is closed. Nothing is
+            sent while you have it open in front of you.
           </p>
-        )}
-        {(devices?.length ?? 0) > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-11 sm:min-h-0"
-            disabled={busy}
-            onClick={() => void test()}
-          >
-            Send test notification
-          </Button>
-        )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {support === 'supported' && !on && (
+            <Button
+              type="button"
+              size="sm"
+              className="min-h-11 sm:min-h-0"
+              disabled={busy || permission === 'denied'}
+              onClick={() => void turnOn()}
+            >
+              Turn on notifications on this device
+            </Button>
+          )}
+          {support === 'supported' && on && (
+            <p className={`text-sm ${entering}`}>
+              <span className="mr-1.5 inline-block size-2 rounded-full bg-success align-middle" aria-hidden="true" />
+              On for this device.
+            </p>
+          )}
+          {(devices?.length ?? 0) > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 sm:min-h-0"
+              disabled={busy}
+              onClick={() => void test()}
+            >
+              Send test notification
+            </Button>
+          )}
+        </div>
       </div>
       {support === 'supported' && permission === 'denied' && !on && (
         <p className="text-xs text-muted-foreground">
@@ -183,7 +185,7 @@ export function NotificationSettings() {
       )}
 
       {devices && devices.length > 0 && (
-        <ul aria-label="Devices" className="divide-y divide-border rounded-lg border border-border bg-background">
+        <ul aria-label="Devices" className={`divide-y divide-border ${tableFrame} legacy:rounded-lg`}>
           {devices.map(device => (
             <li key={device.id} className={`flex items-center justify-between gap-3 p-3 ${entering}`}>
               <div className="min-w-0">
@@ -220,14 +222,14 @@ export function NotificationSettings() {
       )}
 
       {preferences && (
-        <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-background">
+        <div className={settingsRows}>
           {TYPES.filter(type => admin || !type.admin).map(type => (
-            <div key={type.key} className="flex items-center justify-between gap-4 p-3">
+            <div key={type.key} className={settingsRow}>
               <div className="flex min-w-0 flex-col gap-0.5">
                 <label htmlFor={`${id}-${type.key}`} className="cursor-pointer text-sm font-medium">
                   {type.title}
                 </label>
-                <p className="text-xs text-muted-foreground">{type.description}</p>
+                <p className={settingsHint}>{type.description}</p>
               </div>
               <Switch
                 id={`${id}-${type.key}`}

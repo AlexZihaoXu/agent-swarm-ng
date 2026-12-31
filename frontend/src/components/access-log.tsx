@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ChoiceChips } from '@/components/ui/choice-chips';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TimeChart } from '@/components/dashboard';
-import { settingsCard } from '@/lib/styles';
+import { settingsCard, subpage, subpageHeader, subpageTitle } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 
 type Access = operations['getAccessLog']['responses'][200]['content']['application/json'];
@@ -83,11 +83,11 @@ export function AccessLog({ onNavigate }: { onNavigate: (path: string) => void }
   return (
     <section
       aria-label="Access log"
-      className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)] md:px-6"
+      className={cn(subpage, 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]')}
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-0">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Access log</h2>
+      <header className={subpageHeader}>
+        <div className={subpageTitle}>
+          <h2 className="text-base font-semibold legacy:text-lg">Access log</h2>
           <p className="text-xs text-muted-foreground">
             Every request: address, country, person if signed in, status, time
           </p>
@@ -102,7 +102,7 @@ export function AccessLog({ onNavigate }: { onNavigate: (path: string) => void }
           Back to settings
         </Button>
       </header>
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-3 md:px-0">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 pt-4 md:px-6 legacy:border-b legacy:border-border legacy:py-3 legacy:md:px-0">
         <ChoiceChips label="Period" value={range} options={RANGES} onChange={setRange} />
         {ip && (
           <Button type="button" size="sm" variant="outline" className="min-h-11 sm:min-h-0" onClick={() => setIp(null)}>
@@ -113,7 +113,7 @@ export function AccessLog({ onNavigate }: { onNavigate: (path: string) => void }
       <ScrollArea label="Access log" className="min-h-0 flex-1">
         <div
           className={cn(
-            'space-y-4 px-4 py-4 pb-[calc(5rem+env(safe-area-inset-bottom))] transition-opacity md:px-0 md:pb-6',
+            'space-y-4 px-4 py-4 pb-[calc(5rem+env(safe-area-inset-bottom))] transition-opacity md:px-6 md:pb-6 legacy:md:px-0',
             query.isPlaceholderData && 'opacity-50',
           )}
         >
@@ -141,7 +141,9 @@ export function AccessLog({ onNavigate }: { onNavigate: (path: string) => void }
                 ).map(([label, value]) => (
                   <div key={label} className={settingsCard}>
                     <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="mt-1 font-mono text-lg tabular-nums">{number(value)}</p>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums legacy:font-mono legacy:text-lg legacy:font-normal">
+                      {number(value)}
+                    </p>
                   </div>
                 ))}
               </div>

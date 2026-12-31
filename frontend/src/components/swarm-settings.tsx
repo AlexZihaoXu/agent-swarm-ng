@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { operations } from '@/api/schema';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
+import { settingsAbout, settingsHint } from '@/lib/styles';
 import { NumberField } from '@/components/computer-resource-fields';
 
 type Response = operations['getSwarmSettings']['responses'][200]['content']['application/json'];
@@ -91,12 +92,12 @@ export function SwarmSettings({ card }: { card: string }) {
   }
 
   return (
-    <section aria-labelledby="swarm-settings-title" className="space-y-4">
+    <section id="swarm" aria-labelledby="swarm-settings-title" className="space-y-4">
       <div>
         <h3 id="swarm-settings-title" className="text-lg font-semibold">
           Swarm
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">Limits for the whole swarm.</p>
+        <p className={settingsAbout}>Limits for the whole swarm.</p>
       </div>
       <div className={card}>
         {status === 'loading' && !saved && (
@@ -115,7 +116,7 @@ export function SwarmSettings({ card }: { card: string }) {
           </div>
         )}
         {saved && (
-          <div className="space-y-6">
+          <div className="space-y-8 legacy:space-y-6">
             {/* A setting the backend does not know (an older backend) is left out rather than breaking the page. */}
             {groups
               .map(group => ({ ...group, keys: group.keys.filter(key => saved.bounds[key]) }))
@@ -123,7 +124,7 @@ export function SwarmSettings({ card }: { card: string }) {
               .map(group => (
                 <fieldset key={group.title} className="space-y-4">
                   <legend className="text-sm font-semibold">{group.title}</legend>
-                  <p className="-mt-2 text-xs text-muted-foreground">{group.description}</p>
+                  <p className={`-mt-3 ${settingsHint} legacy:-mt-2`}>{group.description}</p>
                   <div className="grid gap-5 sm:grid-cols-2">
                     {group.keys.map(key => {
                       const bound = saved.bounds[key];

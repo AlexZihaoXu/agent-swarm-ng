@@ -3,7 +3,7 @@ import * as RadioGroup from '@radix-ui/react-radio-group';
 import { Button } from '@/components/ui/button';
 import { resetAppearance, setAppearance, useAppearance } from '@/lib/appearance';
 import { parseHex } from '@/lib/color';
-import { settingsCard } from '@/lib/styles';
+import { settingsAbout, settingsFlat, settingsHead, settingsHeadText } from '@/lib/styles';
 import { presetById, PRESETS, SWATCHES, tokens, type Mode, type Preset, type PresetId } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -150,21 +150,21 @@ export function AppearanceSettings() {
   const own = (dark ? preset.dark : preset.light).accent;
   const custom = accent !== null && !SWATCHES.some(swatch => swatch.color === accent);
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <section id="appearance" aria-labelledby={`${id}-title`} className="space-y-4">
+      <div className={settingsHead}>
+        <div className={settingsHeadText}>
           <h3 id={`${id}-title`} className="text-lg font-semibold">
             Appearance
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">How the dashboard looks. Saved in this browser.</p>
+          <p className={settingsAbout}>How the dashboard looks. Saved in this browser.</p>
         </div>
         <Button variant="outline" size="sm" className="min-h-11 sm:min-h-0" onClick={resetAppearance}>
           Reset appearance
         </Button>
       </div>
-      <div className={cn(settingsCard, 'space-y-6')}>
+      <div className={cn(settingsFlat, 'space-y-6')}>
         <div className="space-y-3">
-          <p id={`${id}-theme`} className="text-sm font-medium">
+          <p data-setting id={`${id}-theme`} className="text-sm font-medium">
             Theme
           </p>
           <RadioGroup.Root
@@ -185,7 +185,7 @@ export function AppearanceSettings() {
         ) : (
           <>
             <div className="space-y-3">
-              <p id={`${id}-mode`} className="text-sm font-medium">
+              <p data-setting id={`${id}-mode`} className="text-sm font-medium">
                 Color mode
               </p>
               <RadioGroup.Root
@@ -208,7 +208,7 @@ export function AppearanceSettings() {
             </div>
             <div className="space-y-3">
               <div>
-                <p id={`${id}-accent`} className="text-sm font-medium">
+                <p data-setting id={`${id}-accent`} className="text-sm font-medium">
                   Accent
                 </p>
                 <p className="text-xs text-muted-foreground">Buttons, links, your messages and selected things.</p>

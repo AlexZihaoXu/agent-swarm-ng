@@ -41,11 +41,11 @@ export function SliderField({
         className="relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-50"
       >
         <Slider.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-muted">
-          <Slider.Range className="absolute h-full bg-foreground/60" />
+          <Slider.Range className="absolute h-full bg-primary legacy:bg-foreground/60" />
         </Slider.Track>
         <Slider.Thumb
           aria-label={label}
-          className="block size-4 cursor-grab rounded-full border border-foreground/40 bg-foreground shadow outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none"
+          className="block size-4 cursor-grab rounded-full border border-black/15 bg-white shadow legacy:border-foreground/40 legacy:bg-foreground outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none"
         />
       </Slider.Root>
     </div>

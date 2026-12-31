@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
+import { settingsAbout } from '@/lib/styles';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useSignedIn } from '@/lib/auth';
 import { useOrganizations, type Organization } from '@/lib/organizations';
@@ -122,7 +123,7 @@ export function OrganizationSettings({ card }: { card: string }) {
         <h3 id={`${id}-title`} className="text-lg font-semibold">
           Organizations
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={settingsAbout}>
           Folders for agents, computers and group chats. Different organizations are kept apart: computers are assigned,
           DMs allowed and groups formed only within one. Move things from their own settings; the switcher at the top
           left chooses which one the dashboard shows, and the Organization tab sets that one up (its tickets too).

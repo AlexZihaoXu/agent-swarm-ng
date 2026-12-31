@@ -120,9 +120,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <div
           key="error"
           role="alert"
-          className="grid min-h-dvh place-items-center bg-background p-4 text-sm text-muted-foreground"
+          className="grid min-h-dvh place-items-center bg-background p-4 text-center text-sm text-muted-foreground"
         >
-          Could not reach the dashboard. Reload to try again.
+          <p className="rounded-2xl border border-border bg-card px-6 py-5 legacy:border-0 legacy:bg-transparent">
+            Could not reach the dashboard. Reload to try again.
+          </p>
         </div>
       ) : null}
     </AnimatePresence>
