@@ -233,7 +233,7 @@ export const waitingPractice = {
 
 Which wake-up:
 - A known amount of time ("check back in 10 minutes", "at 9:00"): set_timer (concepts/time).
-- Something to do repeatedly on a clock ("every 15 minutes, three times"): set_reminder.
+- Something to do repeatedly ("every 15 minutes, three times", "weekdays at 8:30"): set_reminder; with quiet:true when it only matters if something changed.
 - A condition on the computer you hold, whose timing you cannot predict ("when the build finishes", "when Claude Code is done and waiting for input", "when the download completes", "when the dialog appears"): watch_terminal or watch_desktop (concepts/computers/watches).
 - A signal a command can detect exactly (a line in a log, a file appearing, a port opening, a process exiting): monitor. It costs no model calls and reacts at once; prefer it over a watch whenever no judgement is needed.
 - A terminal that should simply end (a command terminal): while you hold the computer its exit already wakes you with a terminal event; no watch needed unless you care about something before it exits. After you release the computer, no terminal events arrive.
@@ -264,17 +264,27 @@ Housekeeping: list_timers shows your timers, reminders and watches; cancel_timer
 
 export const schedulingPractice = {
   id: 'practices/scheduling',
-  cues: ['remind me', 'every morning', 'every day at', 'every week', 'tomorrow at', 'schedule'],
+  cues: [
+    'remind me',
+    'only tell me if',
+    'let me know if',
+    'every morning',
+    'every weekday',
+    'every day at',
+    'every week',
+    'tomorrow at',
+    'schedule',
+  ],
   parentId: 'practices',
   title: 'Scheduling with timers',
-  summary: 'Clock times, recurring schedules and outages without cron: compute delays and chain timers.',
+  summary: 'Clock times, recurring schedules, quiet checks and outages: which timer or reminder to set.',
   source: 'docs/agent-time.md',
   related: ['concepts/time', 'practices/waiting'],
-  content: `There is no cron yet: compute delays yourself from current_time.
+  content: `One clock time ("at 9:00 tomorrow in Toronto"): call current_time({timezone:"America/Toronto"}), work out the seconds until then, and set_timer with a note that says exactly what to do ("send the human the morning build summary"). Your note is all you will have when it fires.
 
-A clock time ("at 9:00 tomorrow in Toronto"): call current_time({timezone:"America/Toronto"}), work out the seconds until then, and set_timer with a note that says exactly what to do ("send the human the morning build summary"). Your note is all you will have when it fires.
+Recurring on a calendar ("every weekday at 9:00"): set_reminder({at:"09:00", days:["mon","tue","wed","thu","fri"], note:"..."}), in your owner's time zone; do not compute delays for it. If the tool says your owner has not allowed it, tell them where they can (Agent settings → Timers → "Clock times and quiet checks"), or, if they prefer, set a timer for the next occurrence and set the following one each time it fires.
 
-Recurring on a calendar ("every weekday at 9:00"): set a timer for the next occurrence; when it fires, do the task, then compute and set the next one (skipping weekends). Say in the note that it is recurring and how to compute the next.
+"Only tell me if something changed": add quiet:true (needs the same permission; works with every_seconds of 300 or more too). Each firing is a private check: look with r tools, compare with the note your last check left, and send a message only when there is something new. End without changing anything otherwise, and leave a note of what you saw (the newest item, a count) so the next check can compare. Every check reads your whole context, so choose times that fit how often the thing changes.
 
 Recurring on an interval ("every 15 minutes, three times"): set_reminder({every_seconds:900, times:3, note:"..."}). Leave times out only for work that truly repeats until cancelled, and cancel it when its purpose is done.
 
