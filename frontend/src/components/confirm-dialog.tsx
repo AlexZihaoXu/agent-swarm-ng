@@ -23,8 +23,8 @@ export function ConfirmDialog({
   confirmLabel: string;
   busyLabel: string;
   onConfirm: () => Promise<void>;
-  /** 'caution': it costs something but deletes nothing; 'info': the owner is told what happens next. */
-  tone?: 'danger' | 'caution' | 'info';
+  /** 'warning': it stops what is running but deletes nothing; 'caution': it costs something; 'info': the owner is told what happens next. */
+  tone?: 'danger' | 'warning' | 'caution' | 'info';
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -79,13 +79,13 @@ export function ConfirmDialog({
               </Dialog.Close>
               <Button
                 type="submit"
-                variant={tone === 'danger' ? 'destructive' : 'default'}
+                variant={tone === 'danger' ? 'destructive' : tone === 'warning' ? 'warning' : 'default'}
                 size="sm"
                 className={cn(
                   'min-h-11 sm:min-h-0',
-                  tone === 'info'
-                    ? 'legacy:border legacy:border-border legacy:bg-background legacy:text-foreground legacy:hover:bg-muted'
-                    : destructiveButton,
+                  tone === 'info' &&
+                    'legacy:border legacy:border-border legacy:bg-background legacy:text-foreground legacy:hover:bg-muted',
+                  (tone === 'danger' || tone === 'caution') && destructiveButton,
                 )}
                 disabled={busy}
               >

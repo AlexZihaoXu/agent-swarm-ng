@@ -922,6 +922,30 @@ it('uses the enforced container quota, not the cgroup limit stats reports', asyn
   );
 });
 
+it('tells when the image of an outdated computer and the current one were built', async () => {
+  const { manager, docker, resources } = fixture();
+  const inspect = vi.mocked(docker.json).getMockImplementation()!;
+  let made = 'sha256:old';
+  vi.mocked(docker.json).mockImplementation(async (method, path, ...rest) => {
+    if (String(path).startsWith('/containers/json'))
+      return [{ Id: 'desktop', State: 'exited', Labels: manager.names.labels(id, 'desktop', name) }];
+    if (String(path) === '/containers/desktop/json') return { Id: 'desktop', Image: made, HostConfig: {} };
+    return inspect(method, path, ...rest);
+  });
+  const current = { Id: 'sha256:new', Created: '2026-12-26T08:00:51Z', Config: { Labels: {} } };
+  const image = (manager as unknown as { image: string }).image;
+  resources.set(`/images/${encodeURIComponent(image)}/json`, current);
+  resources.set(`/images/${encodeURIComponent('sha256:old')}/json`, { Created: '2026-10-24T09:51:02Z' });
+  const row = async () => (await manager.observe()).find(item => item.id === id);
+  expect(await row()).toMatchObject({
+    outdated: true,
+    update: { from: '2026-10-24T09:51:02Z', to: '2026-12-26T08:00:51Z' },
+  });
+  made = 'sha256:new';
+  (manager as unknown as { quotas: Map<string, unknown> }).quotas.clear();
+  expect(await row()).toMatchObject({ outdated: false, update: null });
+});
+
 it('computer-use executes only the fixed bounded guest program against an owned immutable container ID', async () => {
   const { manager, resources, execute } = fixture();
   existingRunning(manager, resources);

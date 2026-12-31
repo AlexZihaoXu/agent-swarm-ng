@@ -17,6 +17,7 @@ type Computer = {
   cacheFolder?: string | null;
   keptPaths?: string[];
   outdated?: boolean | null;
+  update?: { from: number | null; to: number | null } | null;
   resourceViewStale?: boolean | null;
 };
 async function expectCentered(page: Page, dialog: ReturnType<Page['getByRole']>) {
@@ -574,6 +575,9 @@ test('computer card offers a shared context menu and power control', async ({ pa
   await card.click({ button: 'right' });
   await expect(page.getByRole('menu').getByRole('menuitem', { name: /Power off/ })).toBeEnabled();
 
+  // It stops the computer but deletes nothing: the warning colour, not the red of Remove.
+  const powerOff = page.getByRole('menu').getByRole('menuitem', { name: /Power off/ });
+  await expect(powerOff).toHaveClass(/text-warning/);
   // Power off from the menu stops the desktop and flips the card.
   await page
     .getByRole('menu')
@@ -717,19 +721,27 @@ test('a computer’s settings show where its files are, clear its cache, and reb
   await storage.getByLabel('Path to keep').fill('/var/lib/postgresql');
   await storage.getByRole('button', { name: 'Add' }).click();
   await storage.getByRole('button', { name: 'Stop keeping /usr/local' }).click();
-  await storage.getByRole('checkbox', { name: /Update to the latest computer image/ }).check();
-  await expect(dialog.getByRole('alert').first()).toContainText('Updating the image rebuilds the computer');
+  await expect(dialog.getByRole('alert').first()).toContainText('Changing what it keeps rebuilds the computer');
   await dialog.getByRole('checkbox', { name: /I understand this will rebuild/ }).check();
   await dialog.getByRole('button', { name: 'Rebuild stopped computer' }).click();
   await expect(dialog).toBeHidden();
-  expect(storageCalls).toContain(
-    `rebuild:${id}:${JSON.stringify({ keptPaths: ['/var/lib/postgresql'], image: 'current' })}`,
-  );
-  expect(computers[0]).toMatchObject({ keptPaths: ['/home/agent', '/var/lib/postgresql'], outdated: false });
+  expect(storageCalls).toContain(`rebuild:${id}:${JSON.stringify({ keptPaths: ['/var/lib/postgresql'] })}`);
+  expect(computers[0]).toMatchObject({ keptPaths: ['/home/agent', '/var/lib/postgresql'], outdated: true });
+  // Updating is its own action. Off, it is rebuilt and stays off; an older controller does not tell the versions.
+  await page.getByRole('button', { name: 'Actions for Kept desk' }).click();
+  await expect(page.getByRole('menuitem').first()).toHaveText('Update');
+  await page.getByRole('menuitem', { name: 'Update' }).click();
+  const update = page.getByRole('dialog', { name: 'Update computer?' });
+  await expect(update).toContainText('stays off');
+  await update.getByRole('button', { name: 'Update', exact: true }).click();
+  await expect(update).toBeHidden();
+  expect(storageCalls).toContain(`rebuild:${id}:${JSON.stringify({ image: 'current' })}`);
   await expect(page.getByText('Update available')).toHaveCount(0);
 });
 
-test('a running computer is restarted and updated only after a second warning', async ({ page }) => {
+test('a running computer is restarted and updated from its menu or its settings, only after a warning', async ({
+  page,
+}) => {
   const id = '7e6d5c4b-3a2f-4e1d-9c8b-7a6f5e4d3c2b';
   const { computers, storageCalls } = await mockComputers(page, [
     {
@@ -748,6 +760,7 @@ test('a running computer is restarted and updated only after a second warning', 
       cacheFolder: null,
       keptPaths: ['/home/agent', '/usr/local'],
       outdated: true,
+      update: { from: Date.UTC(2026, 9, 24), to: Date.UTC(2026, 11, 26) },
     },
   ]);
   await page.route('**/api/computers/control', route =>
@@ -757,11 +770,27 @@ test('a running computer is restarted and updated only after a second warning', 
   );
   await page.goto('/computers');
   await page.getByRole('button', { name: 'Actions for Live desk' }).click();
+  // The first thing in the menu, in the warning colour, from the version it has to the newest.
+  const first = page.getByRole('menuitem').first();
+  await expect(first).toContainText('Update');
+  await expect(first).toContainText('2026.10.24 → 2026.12.26');
+  await expect(first).toHaveClass(/text-warning/);
+  await first.click();
+  const confirm = page.getByRole('dialog', { name: 'Update computer?' });
+  await expect(confirm).toContainText('2026.10.24 → 2026.12.26');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toBeHidden();
+  await page.getByRole('button', { name: 'Actions for Live desk' }).click();
   await page.getByRole('menuitem', { name: 'Settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings for Live desk' });
-  await dialog.getByRole('checkbox', { name: /Update to the latest computer image/ }).check();
-  await dialog.getByRole('button', { name: 'Restart and update' }).click();
-  const confirm = page.getByRole('dialog', { name: 'Restart and update computer?' });
+  // A button of its own, which waits while other changes are unsaved.
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Stop keeping /usr/local' }).click();
+  await expect(dialog.getByRole('button', { name: 'Update…' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Actions for Live desk' }).click();
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  await dialog.getByRole('button', { name: 'Update…' }).click();
   await expect(confirm).toContainText('shuts down everything running on Live desk');
   await expect(confirm).toContainText('Atlas is using this computer right now');
   // Cancelling changes nothing and leaves the settings open.
@@ -769,7 +798,7 @@ test('a running computer is restarted and updated only after a second warning', 
   await expect(confirm).toBeHidden();
   await expect(dialog).toBeVisible();
   expect(storageCalls).toEqual([]);
-  await dialog.getByRole('button', { name: 'Restart and update' }).click();
+  await dialog.getByRole('button', { name: 'Update…' }).click();
   await confirm.getByRole('button', { name: 'Restart and update' }).click();
   // Both dialogs close at once; the card follows the restart and its actions wait.
   await expect(confirm).toBeHidden();

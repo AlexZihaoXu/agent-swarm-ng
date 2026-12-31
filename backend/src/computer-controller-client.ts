@@ -24,6 +24,8 @@ export type ComputerObservation = {
   displayServer?: 'x11' | 'wayland';
   /** Made from an older image than the current one (Update image brings it up to date). */
   outdated?: boolean;
+  /** When its image and the current one were built (null: unknown), if it is outdated. */
+  update?: { from: number | null; to: number | null } | null;
   /** Its own memory/CPU view (LXCFS) could not be restored after an lxcfs restart: restarting it fixes that. */
   resourceViewStale?: boolean;
 };
@@ -38,6 +40,12 @@ export type ComputerLimits = {
   memoryGiB: { min: number; max: number; default: number };
   timezoneDefault: string;
   maxComputers?: number;
+};
+
+/** An image's build time as Docker gives it, in milliseconds; null when unknown (or from an older controller). */
+const builtAt = (value: unknown) => {
+  const time = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? time : null;
 };
 
 export interface ComputerController {
@@ -372,6 +380,7 @@ export class HttpComputerController implements ComputerController {
         displayServer:
           item.displayServer === 'x11' || item.displayServer === 'wayland' ? item.displayServer : undefined,
         outdated: item.outdated === true,
+        update: item.outdated === true ? { from: builtAt(item.update?.from), to: builtAt(item.update?.to) } : null,
         resourceViewStale: item.resourceViewStale === true,
       });
     }

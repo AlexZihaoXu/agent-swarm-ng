@@ -18,6 +18,20 @@ export function restartLabel(restart: Pick<ComputerRestart, 'step' | 'update'>) 
   }
 }
 
+/** A computer image's version: the day it was built. */
+const version = (built: number) => new Date(built).toISOString().slice(0, 10).replaceAll('-', '.');
+
+/** "2026.10.24 → 2026.12.26" for a computer that can be updated; null when the versions are not known. */
+export function updateVersions(computer: Pick<Computer, 'update'>) {
+  const { from, to } = computer.update ?? {};
+  if (!from || !to) return null;
+  const versions = [version(from), version(to)];
+  // Two builds on one day: tell them apart by the time.
+  if (versions[0] === versions[1])
+    [from, to].forEach((built, i) => (versions[i] += ` ${new Date(built).toISOString().slice(11, 16)}`));
+  return { from: versions[0]!, to: versions[1]! };
+}
+
 /** The word for a computer's state in lists that only tell running from not. */
 export const stateWord = (state: string) =>
   state === 'running' ? 'Running' : state === 'restarting' ? 'Restarting' : 'Stopped';

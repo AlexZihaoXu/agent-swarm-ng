@@ -29,15 +29,11 @@ export function ComputerStorageFields({
   computer,
   kept,
   onKeptChange,
-  updateImage,
-  onUpdateImageChange,
   disabled,
 }: {
   computer: StoredComputer;
   kept: string[];
   onKeptChange: (paths: string[]) => void;
-  updateImage: boolean;
-  onUpdateImageChange: (value: boolean) => void;
   disabled: boolean;
 }) {
   const id = useId();
@@ -180,23 +176,6 @@ export function ComputerStorageFields({
           </p>
         )}
       </div>
-
-      {computer.outdated && (
-        <label className="flex cursor-pointer items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={updateImage}
-            onChange={event => onUpdateImageChange(event.target.checked)}
-            className="mt-1"
-          />
-          <span>
-            Update to the latest computer image
-            <span className="block text-xs text-muted-foreground">
-              Its kept files stay; what it installed with apt is reinstalled at its next start.
-            </span>
-          </span>
-        </label>
-      )}
     </fieldset>
   );
 }

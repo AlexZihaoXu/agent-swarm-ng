@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { MoveToOrganization, OrganizationField, useCreateOrganization } from '@/components/organization-fields';
 import { noAutofill } from '@/lib/no-autofill';
 import { useOrganizations } from '@/lib/organizations';
@@ -25,7 +26,12 @@ import { PageHeader } from './page-header';
 import type { ComputerAgentState } from './computer-control';
 import { computerPath } from '@/lib/dashboard-location';
 import { computersQuery } from '@/lib/computers-query';
-import { restartLabel as stepLabel, withLocalRestart, type ComputerRestart } from '@/lib/computer-restart';
+import {
+  restartLabel as stepLabel,
+  updateVersions,
+  withLocalRestart,
+  type ComputerRestart,
+} from '@/lib/computer-restart';
 import { dialogOverlay } from '@/lib/styles';
 import { RenameDialog } from './rename-dialog';
 import { dialogField, dialogSurface, menuItem, menuSurface } from './computer-styles';
@@ -51,12 +57,46 @@ function MenuIcon({ path, label }: { path: string; label: string }) {
   );
 }
 
+/** From the image it has to the newest one; nothing when the versions are not known. */
+function UpdateVersions({ computer, className }: { computer: Computer; className?: string }) {
+  const versions = updateVersions(computer);
+  return (
+    versions && (
+      <span className={cn('whitespace-nowrap tabular-nums', className)}>
+        {versions.from} <span aria-label="to">→</span> {versions.to}
+      </span>
+    )
+  );
+}
+
+/** What restarting a running computer to rebuild it costs. */
+function RestartWarning({ computer, holder }: { computer: Computer; holder?: string }) {
+  return (
+    <>
+      <p>
+        This shuts down everything running on <strong className="text-foreground">{computer.name}</strong>: open
+        programs, terminal sessions, and services such as databases, web servers and bots. Unsaved work is lost.
+      </p>
+      <p>
+        The computer is rebuilt and starts again by itself (its card shows the progress), but services you started by
+        hand do not. Its kept files stay, apt packages are reinstalled, and other system changes are reset.
+      </p>
+      {holder && (
+        <p>
+          <strong className="text-foreground">{holder}</strong> is using this computer right now and will be
+          interrupted.
+        </p>
+      )}
+    </>
+  );
+}
+
 function ComputerDialog({ children }: { children: ReactNode }) {
   return (
     <Dialog.Portal>
       <Dialog.Overlay className={dialogOverlay} />
       <Dialog.Content
-        className={`computer-dialog fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6 ${dialogSurface}`}
+        className={`dialog-motion fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6 ${dialogSurface}`}
       >
         {children}
       </Dialog.Content>
@@ -130,9 +170,8 @@ export function ComputersPanel({
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsError, setSettingsError] = useState('');
   const [replaceConfirmed, setReplaceConfirmed] = useState(false);
-  // Storage changes made in Settings that rebuild the computer: the paths it keeps, and Update image.
+  // A change made in Settings that rebuilds the computer: the paths it keeps.
   const [keptDraft, setKeptDraft] = useState<string[] | null>(null);
-  const [updateImage, setUpdateImage] = useState(false);
   // The second confirmation before a running computer is restarted to rebuild it.
   const [restartOpen, setRestartOpen] = useState(false);
   const suggestedSettings = limitsQuery.data ? defaultComputerSettings(limitsQuery.data) : null;
@@ -168,27 +207,34 @@ export function ComputersPanel({
   // While a dialog animates closed it keeps showing its computer, instead of emptying at once.
   const shownDelete = useRetained(selected, selected !== null);
   const shownSettings = useRetained(settingsComputer, settingsComputer !== null);
+  /** What a computer is set to, as its settings form starts. */
+  const draftOf = (computer: Computer, limits: NonNullable<typeof limitsQuery.data>): ComputerSettingsDraft => ({
+    cpuCores: String(computer.cpuCores ?? limits.cpuCores.default),
+    memoryGiB: String(computer.memoryGiB ?? limits.memoryGiB.default),
+    timezone: computer.timezone ?? limits.timezoneDefault,
+  });
+  const ownSettings = (computer: Computer) =>
+    limitsQuery.data ? parseComputerSettings(draftOf(computer, limitsQuery.data), limitsQuery.data) : null;
   const editSettings =
-    editDraft ??
-    (settingsComputer && limitsQuery.data
-      ? {
-          cpuCores: String(settingsComputer.cpuCores ?? limitsQuery.data.cpuCores.default),
-          memoryGiB: String(settingsComputer.memoryGiB ?? limitsQuery.data.memoryGiB.default),
-          timezone: settingsComputer.timezone ?? limitsQuery.data.timezoneDefault,
-        }
-      : null);
+    editDraft ?? (settingsComputer && limitsQuery.data ? draftOf(settingsComputer, limitsQuery.data) : null);
+  const keptChanged = Boolean(
+    settingsComputer && keptDraft && keptDraft.join('\n') !== keptOf(settingsComputer).join('\n'),
+  );
+  const settingsChanged = Boolean(
+    keptChanged ||
+    (editDraft &&
+      settingsComputer &&
+      limitsQuery.data &&
+      JSON.stringify(editDraft) !== JSON.stringify(draftOf(settingsComputer, limitsQuery.data))),
+  );
   const parsedEdit = editSettings && limitsQuery.data ? parseComputerSettings(editSettings, limitsQuery.data) : null;
   const timezoneChanged = Boolean(
     settingsComputer && editSettings && editSettings.timezone !== settingsComputer.timezone,
   );
-  const keptChanged = Boolean(
-    settingsComputer && keptDraft && keptDraft.join('\n') !== keptOf(settingsComputer).join('\n'),
-  );
   // These only apply by rebuilding the powered-off computer (its Keep and Cache folders stay).
-  const rebuild = timezoneChanged || keptChanged || updateImage;
+  const rebuild = timezoneChanged || keptChanged;
   // A running computer can be restarted to rebuild it (and stays so named while the dialogs close).
   const restartable = rebuild && (shownSettings?.state === 'running' || restartOpen);
-  const restartLabel = updateImage ? 'Restart and update' : 'Restart and apply';
   const viewing = computers.find(computer => computer.id === viewingId);
   const focusGridTab = useRef(false);
   useEffect(() => {
@@ -203,10 +249,12 @@ export function ComputersPanel({
   const [powerBusy, setPowerBusy] = useState(false);
   const [powerError, setPowerError] = useState('');
   const [powerOffTarget, setPowerOffTarget] = useState<Computer | null>(null);
+  const [updateTarget, setUpdateTarget] = useState<Computer | null>(null);
+  const shownUpdate = useRetained(updateTarget, updateTarget !== null);
   const [renameTarget, setRenameTarget] = useState<Computer | null>(null);
   const holders = useQuery({
     queryKey: ['computer-control'],
-    enabled: powerOffTarget !== null || restartOpen,
+    enabled: powerOffTarget !== null || updateTarget !== null || restartOpen,
     staleTime: 0,
     queryFn: async ({ signal }) => {
       const { data } = await api.GET('/api/computers/control', { signal });
@@ -287,21 +335,29 @@ export function ComputersPanel({
       setCreateBusy(false);
     }
   };
-  /** Restart and rebuild a running computer, confirmed: both dialogs close at once and its card shows the progress. */
+  /** From its settings, confirmed: both dialogs close at once and its card shows the progress. */
   const restartComputer = async () => {
     if (!settingsComputer || !parsedEdit || settingsBusy) return;
-    const { id } = settingsComputer;
-    const body = {
+    onBack();
+    await restartAndRebuild(settingsComputer.id, false, {
       ...parsedEdit,
+      ...(keptChanged && keptDraft ? { keptPaths: keptDraft } : {}),
+    });
+  };
+  /** Restart and rebuild a running computer. */
+  const restartAndRebuild = async (
+    id: string,
+    update: boolean,
+    settings: NonNullable<typeof parsedEdit> & { keptPaths?: string[] },
+  ) => {
+    const body = {
+      ...settings,
       confirmReplacement: true as const,
       restart: true as const,
-      ...(keptChanged && keptDraft ? { keptPaths: keptDraft } : {}),
-      ...(updateImage ? { image: 'current' as const } : {}),
+      ...(update ? { image: 'current' as const } : {}),
     };
-    setLocalRestart(id, { step: 'stopping', update: updateImage, at: Date.now(), message: null });
-    onBack();
-    const fail = (message: string) =>
-      setLocalRestart(id, { step: 'failed', update: updateImage, at: Date.now(), message });
+    setLocalRestart(id, { step: 'stopping', update, at: Date.now(), message: null });
+    const fail = (message: string) => setLocalRestart(id, { step: 'failed', update, at: Date.now(), message });
     try {
       const { data, error } = await api.POST('/api/computers/{id}/settings/replacement', {
         params: { path: { id } },
@@ -322,6 +378,22 @@ export function ComputersPanel({
     }
     refresh();
   };
+  /** From the menu, confirmed: the newest image with the settings it has. A computer that is off stays off. */
+  const updateComputer = async (computer: Computer) => {
+    const settings = ownSettings(computer);
+    if (!settings) throw new Error('Its settings could not be read. Update it from Settings.');
+    if (computer.state === 'running') return void restartAndRebuild(computer.id, true, settings);
+    const { data, error } = await api.POST('/api/computers/{id}/settings/replacement', {
+      params: { path: { id: computer.id } },
+      body: { ...settings, confirmReplacement: true, image: 'current' },
+    });
+    if (!data || error) throw new Error(error?.message ?? 'Could not update the computer.');
+    client.setQueryData<ComputerList>(['computers'], previous => ({
+      ...previous,
+      computers: (previous?.computers ?? []).map(item => (item.id === computer.id ? data : item)),
+    }));
+    refresh();
+  };
   const applySettings = async () => {
     if (!settingsComputer || !parsedEdit || settingsBusy) return;
     setSettingsBusy(true);
@@ -334,7 +406,6 @@ export function ComputersPanel({
               ...parsedEdit,
               confirmReplacement: true,
               ...(keptChanged && keptDraft ? { keptPaths: keptDraft } : {}),
-              ...(updateImage ? { image: 'current' as const } : {}),
             },
           })
         : await api.PATCH('/api/computers/{id}/settings', {
@@ -399,6 +470,9 @@ export function ComputersPanel({
       setPowerBusy(false);
     }
   };
+
+  /** The agent using a computer right now. */
+  const holderOf = (id: string | undefined) => holders.data?.find(item => item.computerId === id)?.agent.name;
 
   return (
     <section aria-label="Computers" className="flex min-h-0 w-full flex-col">
@@ -663,7 +737,7 @@ export function ComputersPanel({
             </ContextMenu.Trigger>
             <ContextMenu.Portal>
               <ContextMenu.Content
-                className={`context-menu-content phone-menu-targets z-50 min-w-56 ${menuSurface}`}
+                className={`menu-motion phone-menu-targets z-50 min-w-56 ${menuSurface}`}
                 onCloseAutoFocus={event => {
                   if (
                     createOpen ||
@@ -671,6 +745,7 @@ export function ComputersPanel({
                     settingsComputer !== null ||
                     filesOpen ||
                     terminalsOpen ||
+                    updateTarget !== null ||
                     renameTarget !== null
                   )
                     event.preventDefault();
@@ -682,6 +757,26 @@ export function ComputersPanel({
                       <p role="status" className="max-w-56 px-3 py-2 text-xs text-muted-foreground">
                         {stepLabel(menuTarget.restart)} Its actions are back when it finishes.
                       </p>
+                    )}
+                    {menuTarget.outdated && menuTarget.state !== 'restarting' && (
+                      <>
+                        <ContextMenu.Item
+                          disabled={
+                            !query.data?.controllerConnected ||
+                            (menuTarget.state !== 'running' && menuTarget.state !== 'exited') ||
+                            !ownSettings(menuTarget)
+                          }
+                          onSelect={() => setUpdateTarget(menuTarget)}
+                          className={cn(menuItem, 'text-warning')}
+                        >
+                          <MenuIcon path="M12 19V6M6 12l6-6 6 6" label="Update" />
+                          <span className="min-w-0">
+                            Update
+                            <UpdateVersions computer={menuTarget} className="block text-xs opacity-90" />
+                          </span>
+                        </ContextMenu.Item>
+                        <ContextMenu.Separator className="my-1 h-px bg-border" />
+                      </>
                     )}
                     <ContextMenu.Item
                       disabled={!menuTarget || menuTarget.state !== 'running' || !query.data?.controllerConnected}
@@ -705,7 +800,7 @@ export function ComputersPanel({
                         if (menuTarget.state === 'running') setPowerOffTarget(menuTarget);
                         else void submitPower(menuTarget, 'start');
                       }}
-                      className={menuItem}
+                      className={cn(menuItem, menuTarget?.state === 'running' && 'text-warning')}
                     >
                       <MenuIcon path="M12 3v9M6.5 6.5a8 8 0 1 0 11 0" label="Power" />
                       {menuTarget?.state === 'running' ? 'Power off' : 'Power on'}
@@ -749,7 +844,6 @@ export function ComputersPanel({
                       onSelect={() => {
                         setEditDraft(null);
                         setKeptDraft(null);
-                        setUpdateImage(false);
                         setSettingsError('');
                         setReplaceConfirmed(false);
                         if (menuTarget) onNavigate(`${computerPath(menuTarget.id)}/settings`);
@@ -814,7 +908,6 @@ export function ComputersPanel({
           if (!open && !settingsBusy) {
             setEditDraft(null);
             setKeptDraft(null);
-            setUpdateImage(false);
             onBack();
           }
         }}
@@ -832,6 +925,34 @@ export function ComputersPanel({
                 CPU and RAM changes apply without restarting the desktop. Lowering RAM below current use may kill
                 processes.
               </Dialog.Description>
+              {/* An action of its own, not a setting to save. */}
+              {shownSettings.outdated && shownSettings.state !== 'restarting' && (
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm legacy:rounded-lg">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-warning">Update available</p>
+                    <UpdateVersions computer={shownSettings} className="block text-xs text-muted-foreground" />
+                    {settingsChanged && (
+                      <p className="text-xs text-muted-foreground">Save or cancel your changes first.</p>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="warning"
+                    size="sm"
+                    className="min-h-11 shrink-0 sm:min-h-0"
+                    disabled={
+                      settingsBusy ||
+                      settingsChanged ||
+                      !query.data?.controllerConnected ||
+                      (shownSettings.state !== 'running' && shownSettings.state !== 'exited') ||
+                      !ownSettings(shownSettings)
+                    }
+                    onClick={() => setUpdateTarget(shownSettings)}
+                  >
+                    Update…
+                  </Button>
+                </div>
+              )}
               {limitsQuery.data && editSettings && (
                 <ComputerResourceFields
                   limits={limitsQuery.data}
@@ -853,15 +974,12 @@ export function ComputersPanel({
                 computer={shownSettings}
                 kept={keptDraft ?? keptOf(shownSettings)}
                 onKeptChange={setKeptDraft}
-                updateImage={updateImage}
-                onUpdateImageChange={setUpdateImage}
                 disabled={settingsBusy}
               />
               {rebuild && (
                 <div className="mt-4 rounded-xl border border-warning/40 legacy:rounded-lg bg-warning/10 p-3 text-sm text-warning">
                   <p role="alert">
-                    {updateImage ? 'Updating the image' : keptChanged ? 'Changing what it keeps' : 'Changing timezone'}{' '}
-                    rebuilds the computer.{' '}
+                    {keptChanged ? 'Changing what it keeps' : 'Changing timezone'} rebuilds the computer.{' '}
                     {restartable
                       ? 'It is running, so it has to restart: every program and service on it stops. Its Keep and Cache folders stay.'
                       : shownSettings.state === 'exited'
@@ -915,7 +1033,7 @@ export function ComputersPanel({
                     ? 'Saving…'
                     : rebuild
                       ? restartable
-                        ? `${restartLabel}…`
+                        ? 'Restart and apply…'
                         : 'Rebuild stopped computer'
                       : 'Save settings'}
                 </Button>
@@ -1018,6 +1136,7 @@ export function ComputersPanel({
           if (!open) setPowerOffTarget(null);
         }}
         title="Power off computer"
+        tone="warning"
         confirmLabel="Power off"
         busyLabel="Powering off…"
         onConfirm={async () => {
@@ -1035,47 +1154,60 @@ export function ComputersPanel({
           <>
             Shuts down <strong className="text-foreground">{powerOffTarget?.name}</strong>. Open programs and every
             terminal session end. Its kept files stay; /tmp is emptied.
-            {(() => {
-              const holder = holders.data?.find(item => item.computerId === powerOffTarget?.id);
-              return holder ? (
-                <>
-                  {' '}
-                  <strong className="text-foreground">{holder.agent.name}</strong> is using this computer right now and
-                  will lose it.
-                </>
-              ) : null;
-            })()}
+            {holderOf(powerOffTarget?.id) && (
+              <>
+                {' '}
+                <strong className="text-foreground">{holderOf(powerOffTarget?.id)}</strong> is using this computer right
+                now and will lose it.
+              </>
+            )}
           </>
+        }
+      />
+      <ConfirmDialog
+        open={updateTarget !== null}
+        onOpenChange={open => {
+          if (!open) setUpdateTarget(null);
+        }}
+        title="Update computer?"
+        tone="warning"
+        confirmLabel={shownUpdate?.state === 'running' ? 'Restart and update' : 'Update'}
+        busyLabel="Updating…"
+        // A running one restarts in the background: its card shows the progress.
+        onConfirm={async () => {
+          if (!updateTarget) return;
+          await updateComputer(updateTarget);
+          if (settingsComputer) onBack();
+        }}
+        description={
+          shownUpdate && (
+            <div className="space-y-2">
+              <UpdateVersions computer={shownUpdate} className="block font-medium text-foreground" />
+              {shownUpdate.state === 'running' ? (
+                <RestartWarning computer={shownUpdate} holder={holderOf(shownUpdate.id)} />
+              ) : (
+                <p>
+                  <strong className="text-foreground">{shownUpdate.name}</strong> is rebuilt from the newest image and
+                  stays off. Its kept files stay, apt packages are reinstalled at its next start, and other system
+                  changes are reset.
+                </p>
+              )}
+            </div>
+          )
         }
       />
       <ConfirmDialog
         open={restartOpen}
         onOpenChange={setRestartOpen}
-        title={updateImage ? 'Restart and update computer?' : 'Restart computer to apply?'}
-        confirmLabel={restartLabel}
+        title="Restart computer to apply?"
+        confirmLabel="Restart and apply"
         busyLabel="Restarting…"
+        tone="warning"
         // Not awaited: the restart goes on in the background.
         onConfirm={async () => void restartComputer()}
         description={
           <div className="space-y-2">
-            <p>
-              This shuts down everything running on <strong className="text-foreground">{shownSettings?.name}</strong>:
-              open programs, terminal sessions, and services such as databases, web servers and bots. Unsaved work is
-              lost.
-            </p>
-            <p>
-              The computer is rebuilt and starts again by itself (its card shows the progress), but services you started
-              by hand do not. Its kept files stay, apt packages are reinstalled, and other system changes are reset.
-            </p>
-            {(() => {
-              const holder = holders.data?.find(item => item.computerId === shownSettings?.id);
-              return holder ? (
-                <p>
-                  <strong className="text-foreground">{holder.agent.name}</strong> is using this computer right now and
-                  will be interrupted.
-                </p>
-              ) : null;
-            })()}
+            {shownSettings && <RestartWarning computer={shownSettings} holder={holderOf(shownSettings.id)} />}
           </div>
         }
       />

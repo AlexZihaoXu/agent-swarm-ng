@@ -175,7 +175,7 @@ export function ComputerCard({
       ref={card}
       data-computer-id={computer.id}
       aria-label={computer.name}
-      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+      style={{ animationDelay: `${Math.min(index, 8) * 25}ms` }}
       className="card-enter min-w-0 overflow-hidden rounded-xl border border-border bg-card ao-card transition-colors legacy:bg-sidebar legacy:shadow-sm duration-200 hover:border-foreground/20"
     >
       <button
@@ -306,8 +306,8 @@ export function ComputerCard({
             </h3>
             {computer.outdated && !restarting && (
               <span
-                title="A newer computer image exists: Settings → Update to the latest computer image"
-                className="shrink-0 rounded-full bg-info/15 px-1.5 py-px text-[10px] font-medium text-info"
+                title="A newer computer image exists: Update it from its … menu"
+                className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-warning"
               >
                 Update available
               </span>

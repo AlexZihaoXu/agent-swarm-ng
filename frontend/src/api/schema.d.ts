@@ -11211,6 +11211,10 @@ export interface operations {
                             cacheFolder: string | null;
                             keptPaths: string[];
                             outdated: boolean | null;
+                            update: {
+                                from: number | null;
+                                to: number | null;
+                            } | null;
                             resourceViewStale: boolean | null;
                             restart: {
                                 /** @enum {string} */
@@ -11315,6 +11319,10 @@ export interface operations {
                         cacheFolder: string | null;
                         keptPaths: string[];
                         outdated: boolean | null;
+                        update: {
+                            from: number | null;
+                            to: number | null;
+                        } | null;
                         resourceViewStale: boolean | null;
                         restart: {
                             /** @enum {string} */
@@ -11350,6 +11358,10 @@ export interface operations {
                         cacheFolder: string | null;
                         keptPaths: string[];
                         outdated: boolean | null;
+                        update: {
+                            from: number | null;
+                            to: number | null;
+                        } | null;
                         resourceViewStale: boolean | null;
                         restart: {
                             /** @enum {string} */
@@ -11676,6 +11688,10 @@ export interface operations {
                         cacheFolder: string | null;
                         keptPaths: string[];
                         outdated: boolean | null;
+                        update: {
+                            from: number | null;
+                            to: number | null;
+                        } | null;
                         resourceViewStale: boolean | null;
                         restart: {
                             /** @enum {string} */
@@ -11776,6 +11792,10 @@ export interface operations {
                         cacheFolder: string | null;
                         keptPaths: string[];
                         outdated: boolean | null;
+                        update: {
+                            from: number | null;
+                            to: number | null;
+                        } | null;
                         resourceViewStale: boolean | null;
                         restart: {
                             /** @enum {string} */
@@ -11882,6 +11902,10 @@ export interface operations {
                         cacheFolder: string | null;
                         keptPaths: string[];
                         outdated: boolean | null;
+                        update: {
+                            from: number | null;
+                            to: number | null;
+                        } | null;
                         resourceViewStale: boolean | null;
                         restart: {
                             /** @enum {string} */
@@ -11917,6 +11941,10 @@ export interface operations {
                         cacheFolder: string | null;
                         keptPaths: string[];
                         outdated: boolean | null;
+                        update: {
+                            from: number | null;
+                            to: number | null;
+                        } | null;
                         resourceViewStale: boolean | null;
                         restart: {
                             /** @enum {string} */

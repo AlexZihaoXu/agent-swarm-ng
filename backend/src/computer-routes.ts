@@ -47,6 +47,14 @@ const viewSchema = Type.Object({
   keptPaths: Type.Array(Type.String()),
   // Made from an older image than the current one (Update image); null when unknown.
   outdated: Type.Union([Type.Boolean(), Type.Null()]),
+  // When its image and the current one were built, which is all that tells their versions apart; null when up to date.
+  update: Type.Union([
+    Type.Object({
+      from: Type.Union([Type.Number(), Type.Null()]),
+      to: Type.Union([Type.Number(), Type.Null()]),
+    }),
+    Type.Null(),
+  ]),
   // Running, but its own memory/CPU view (LXCFS) is broken until it restarts; null when unknown.
   resourceViewStale: Type.Union([Type.Boolean(), Type.Null()]),
   // Restart and update, running in the background: `state` is "restarting" meanwhile. "failed" keeps the last failure.
@@ -86,6 +94,7 @@ function view(
     restart,
     ...storageOf(record),
     outdated: observed ? (observed.outdated ?? false) : null,
+    update: observed?.outdated ? (observed.update ?? { from: null, to: null }) : null,
     resourceViewStale: observed ? (observed.resourceViewStale ?? false) : null,
     id: record.id,
     name: record.name,

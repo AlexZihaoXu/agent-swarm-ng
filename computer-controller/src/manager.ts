@@ -1261,11 +1261,25 @@ export class ComputerManager {
     return quota;
   }
 
+  /** When an image was built, by its immutable id. A failed look is not remembered. */
+  private imageBuilt = new Map<string, string>();
+  private async builtAt(imageId: string | undefined) {
+    if (!imageId) return null;
+    const known = this.imageBuilt.get(imageId);
+    if (known) return known;
+    const image = await this.docker
+      .optional<{ Created?: string }>(`${this.path('images', imageId)}/json`)
+      .catch(() => null);
+    if (!image?.Created) return null;
+    this.imageBuilt.set(imageId, image.Created);
+    return image.Created;
+  }
+
   async observe() {
     const rows = await this.listIds();
     // A computer made from an older image than the current one can be updated (Update image).
     const current = await this.docker
-      .optional<{ Id?: string }>(`${this.path('images', this.image)}/json`)
+      .optional<{ Id?: string; Created?: string }>(`${this.path('images', this.image)}/json`)
       .catch(() => null);
     // Prune quotas for containers that no longer exist, so repeated recreation
     // cannot grow the cache without bound.
@@ -1304,6 +1318,7 @@ export class ComputerManager {
             /* State stays visible when live stats are temporarily unavailable. */
           }
         }
+        const outdated = Boolean(current?.Id && inspected.imageId && inspected.imageId !== current.Id);
         // Docker reports CPU as the sum across cores, so a 4-CPU computer can
         // read 250%. The count lets the dashboard draw an honest fraction.
         // A replacement prepared while powered off is Docker's `created` state;
@@ -1316,7 +1331,9 @@ export class ComputerManager {
           memoryLimitBytes,
           cpuCount,
           displayServer: inspected.displayServer ?? displayServerOf(row),
-          outdated: Boolean(current?.Id && inspected.imageId && inspected.imageId !== current.Id),
+          outdated,
+          // Images have no version of their own: when each was built says which is which.
+          update: outdated ? { from: await this.builtAt(inspected.imageId), to: current?.Created ?? null } : null,
           // Its LXCFS view could not be restored after an lxcfs restart: a restart of the computer fixes it.
           resourceViewStale: row.State === 'running' && (this.lxcfs?.isStale(row.Id) ?? false),
         };
