@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { dialogPanel, dialogTitle } from '@/lib/agent-settings-styles';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -20,7 +21,8 @@ const PARTS = [
 type Part = (typeof PARTS)[number][0] | 'discordToken';
 
 const dialogClass = cn(
-  'fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background ao-card p-6 shadow-xl outline-none',
+  'fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden p-6',
+  dialogPanel,
   dialogMotion,
 );
 
@@ -49,16 +51,16 @@ export function ExportAgentDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content className={dialogClass}>
-          <Dialog.Title className="text-lg font-semibold">Export {agent.name}</Dialog.Title>
+          <Dialog.Title className={dialogTitle}>Export {agent.name}</Dialog.Title>
           <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
             One file with everything inside this agent. Its settings, instructions, avatar, models, todos and timers
             always go in. Import it on any Agent Swarm, here or elsewhere.
           </Dialog.Description>
           <div className="-mx-1 mt-5 min-h-0 overflow-y-auto px-1">
             {/* Kibo switch-cards-3: a settings list with switches. */}
-            <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-background">
+            <div className="flex flex-col divide-y divide-border rounded-card border border-border bg-card legacy:rounded-lg legacy:bg-background">
               {PARTS.map(([part, title, description]) => (
-                <div key={part} className="flex items-center justify-between gap-4 p-3">
+                <div key={part} className="flex items-center justify-between gap-4 px-4 py-3 legacy:p-3">
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <label htmlFor={`${id}-${part}`} className="text-sm font-medium">
                       {title}
@@ -73,7 +75,7 @@ export function ExportAgentDialog({
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-warning/40 bg-warning/5 p-3">
+            <div className="mt-4 flex items-center justify-between gap-4 rounded-card border border-warning/40 bg-warning/5 px-4 py-3 legacy:rounded-lg legacy:p-3">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <label htmlFor={`${id}-discordToken`} className="text-sm font-medium">
                   Discord bot token
@@ -169,7 +171,7 @@ export function ImportAgentDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content className={dialogClass}>
-          <Dialog.Title className="text-lg font-semibold">Import agent</Dialog.Title>
+          <Dialog.Title className={dialogTitle}>Import agent</Dialog.Title>
           <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
             A new agent from an exported <span className="font-mono text-foreground/80">.swarm-agent</span> file
             {organizationName ? ` in ${organizationName}` : ''}, with everything the file carries. It starts paused:
@@ -196,7 +198,7 @@ export function ImportAgentDialog({
               const dropped = event.dataTransfer.files[0];
               if (dropped) setFile(dropped);
             }}
-            className="mt-5 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border px-4 py-6 text-center text-sm outline-none transition-colors hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-5 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-dashed border-input px-4 py-6 text-center text-sm outline-none transition-colors hover:border-foreground/40 hover:bg-accent/50 legacy:rounded-lg legacy:border-2 legacy:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring"
           >
             {file ? (
               <>

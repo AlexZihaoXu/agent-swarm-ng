@@ -967,3 +967,9 @@ input[data-masked='true'] {
     transition: none;
   }
 }
+
+/* Agent settings (edit-agent-form.tsx): a hairline between its sections (Legacy: cards). */
+html:not([data-look='legacy']) .agent-sections > section + section {
+  border-top: 1px solid var(--border);
+  padding-top: 1.75rem;
+}

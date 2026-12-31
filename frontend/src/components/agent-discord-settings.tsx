@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { field } from '@/lib/agent-settings-styles';
 import { secretField } from '@/lib/no-autofill';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
@@ -59,8 +60,7 @@ const statusText: Record<Config['status']['state'], string> = {
   online: 'Online',
   error: 'Not connected',
 };
-const inputClass =
-  'h-11 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9';
+const inputClass = `${field} legacy:rounded-md legacy:border-border legacy:bg-background legacy:focus-visible:ring-2 sm:legacy:h-9`;
 type Draft = {
   token: string;
   remove: boolean;
@@ -233,7 +233,7 @@ export function AgentDiscordSettings({
                 href={saved.inviteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-primary underline-offset-2 hover:underline"
+                className="text-xs text-link underline-offset-2 legacy:text-primary hover:underline"
               >
                 Add the bot to a server ↗
               </a>
@@ -315,7 +315,7 @@ export function AgentDiscordSettings({
             </p>
           )}
           {/* Kibo switch-cards-3: a settings list with switches. */}
-          <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-background">
+          <div className="flex flex-col divide-y divide-border border-y border-border legacy:rounded-lg legacy:border-x legacy:bg-background">
             {(
               [
                 [
@@ -325,7 +325,7 @@ export function AgentDiscordSettings({
                 ],
               ] as const
             ).map(([key, title, description]) => (
-              <div key={key} className="flex items-center justify-between gap-4 p-3">
+              <div key={key} className="flex items-center justify-between gap-4 py-3 legacy:px-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <label htmlFor={`${id}-${key}`} className="text-sm font-medium">
                     {title}
@@ -409,9 +409,12 @@ function dirtyOf(draft: Draft, saved: Config) {
  * what the platform needs: the bot token, the Message Content intent, the invite, and your own user ID.
  */
 function DiscordSetupGuide({ open, agentName }: { open: boolean; agentName: string }) {
-  const link = 'text-primary underline-offset-2 hover:underline';
+  const link = 'text-link underline-offset-2 hover:underline legacy:text-primary';
   return (
-    <details open={open} className="group rounded-lg border border-border bg-background p-3 text-xs leading-relaxed">
+    <details
+      open={open}
+      className="group rounded-card border border-border bg-card px-4 py-3 text-xs legacy:rounded-lg legacy:bg-background legacy:p-3 leading-relaxed"
+    >
       <summary className="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="mr-1 inline-block transition-transform group-open:rotate-90">
           ›

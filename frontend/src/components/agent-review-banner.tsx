@@ -62,9 +62,11 @@ export function AgentReviewBanner({ agent, onResumed }: { agent: RealAgent; onRe
   return (
     <section
       aria-label="Needs attention"
-      className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]"
+      className="rounded-card border border-destructive/50 bg-destructive/5 p-4 legacy:rounded-lg motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]"
     >
-      <h3 className="text-base font-semibold">{data.paused ? `${agent.name} is paused` : 'Needs attention'}</h3>
+      <h3 className="text-[15px] font-semibold legacy:text-base">
+        {data.paused ? `${agent.name} is paused` : 'Needs attention'}
+      </h3>
       <p className="mt-1 text-sm text-muted-foreground">
         {data.paused
           ? data.problems.length
@@ -77,7 +79,7 @@ export function AgentReviewBanner({ agent, onResumed }: { agent: RealAgent; onRe
           {data.problems.map((problem, index) => (
             <li
               key={`${problem.section}:${problem.id ?? problem.row ?? index}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-background/60 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/40 bg-background/60 px-3 py-2 legacy:rounded-md"
             >
               <span className="min-w-0 flex-1 text-sm text-destructive">
                 {problem.section === 'model' ? `Model #${(problem.row ?? 0) + 1}: ` : ''}

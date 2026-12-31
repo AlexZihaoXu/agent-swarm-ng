@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { api } from '@/api/client';
 import { Select } from '@/components/ui/select';
 import type { ChatAgent, RealAgent } from '@/use-chat';
@@ -58,29 +59,32 @@ export function AgentTimeNoteSettings({
   return (
     <section aria-label="Time notes" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Time notes</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Time notes</h3>
+        <p className={sectionText}>
           While {agent.name} works, it is told the current time once in each window (on the clock: every 15 minutes
           means :00, :15, :30, :45), just before it thinks again. It never interrupts, keeps a sense of how long it has
           been working, and shows in Activity.
         </p>
       </div>
-      <div className="space-y-2 rounded-lg border border-border bg-card ao-card p-4">
-        <label htmlFor={`${id}-minutes`} className="block text-sm font-medium">
-          Tell the time
-        </label>
-        <div className="max-w-56">
-          <Select
-            id={`${id}-minutes`}
-            value={draft}
-            onValueChange={value => {
-              setDraft(value);
-              setStatus('');
-            }}
-            options={CHOICES.map(minutes => ({ value: String(minutes), label: label(minutes) }))}
-          />
+      <div className={`space-y-2 ${sectionBody}`}>
+        {/* One row: what it is on the left, the choice on the right (stacked in Legacy). */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 legacy:block legacy:space-y-2">
+          <label htmlFor={`${id}-minutes`} className="block text-sm font-medium">
+            Tell the time
+          </label>
+          <div className="col-start-2 row-span-2 row-start-1 w-44 legacy:w-auto legacy:max-w-56 sm:w-56">
+            <Select
+              id={`${id}-minutes`}
+              value={draft}
+              onValueChange={value => {
+                setDraft(value);
+                setStatus('');
+              }}
+              options={CHOICES.map(minutes => ({ value: String(minutes), label: label(minutes) }))}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">Default every 15 minutes · 1 minute to an hour, or off</p>
         </div>
-        <p className="text-xs text-muted-foreground">Default every 15 minutes · 1 minute to an hour, or off</p>
         {status && (
           <p role="status" className="text-xs text-muted-foreground">
             {status}

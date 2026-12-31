@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
+import { destructiveButton, dialogPanel, dialogTitle } from '@/lib/agent-settings-styles';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { dialogMotion, dialogOverlay } from '@/lib/styles';
 
 /** Same shell as the computer dialogs. States what will happen, then runs the action only after an explicit click. */
@@ -21,8 +23,8 @@ export function ConfirmDialog({
   confirmLabel: string;
   busyLabel: string;
   onConfirm: () => Promise<void>;
-  /** 'info': an ordinary confirmation (the owner is told what happens next), not a destructive one. */
-  tone?: 'danger' | 'info';
+  /** 'caution': it costs something but deletes nothing; 'info': the owner is told what happens next. */
+  tone?: 'danger' | 'caution' | 'info';
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
-          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background ao-card p-6 shadow-xl ${dialogMotion}`}
+          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${dialogPanel} p-6 ${dialogMotion}`}
         >
           <form
             onSubmit={event => {
@@ -60,7 +62,7 @@ export function ConfirmDialog({
               void confirm();
             }}
           >
-            <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+            <Dialog.Title className={dialogTitle}>{title}</Dialog.Title>
             <Dialog.Description asChild>
               <div className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</div>
             </Dialog.Description>
@@ -77,13 +79,14 @@ export function ConfirmDialog({
               </Dialog.Close>
               <Button
                 type="submit"
-                variant="outline"
+                variant={tone === 'danger' ? 'destructive' : 'default'}
                 size="sm"
-                className={
-                  tone === 'danger'
-                    ? 'min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0'
-                    : 'min-h-11 sm:min-h-0'
-                }
+                className={cn(
+                  'min-h-11 sm:min-h-0',
+                  tone === 'info'
+                    ? 'legacy:border legacy:border-border legacy:bg-background legacy:text-foreground legacy:hover:bg-muted'
+                    : destructiveButton,
+                )}
                 disabled={busy}
               >
                 {busy ? busyLabel : confirmLabel}

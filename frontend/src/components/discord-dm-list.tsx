@@ -57,12 +57,12 @@ export function DiscordDmList({
       {people.length ? (
         <ul
           aria-label="People allowed to DM"
-          className="max-h-56 overflow-y-auto overscroll-contain rounded-md border border-border bg-background p-1"
+          className="max-h-56 overflow-y-auto overscroll-contain rounded-card border border-border bg-card p-1 legacy:rounded-md legacy:bg-background"
         >
           {people.map(person => (
             <li
               key={person.id}
-              className="flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-muted/50 sm:min-h-9"
+              className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg py-1 pl-3 pr-1 hover:bg-accent/60 legacy:rounded-md legacy:px-2 legacy:hover:bg-muted/50 sm:min-h-9"
             >
               <span className="min-w-0 flex-1 truncate text-sm">{person.name}</span>
               <span className="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline">{person.id}</span>
@@ -71,7 +71,7 @@ export function DiscordDmList({
                 aria-label={`Remove ${person.name}`}
                 title="Remove"
                 onClick={() => toggle(person)}
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-8"
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent legacy:rounded-md hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-8"
               >
                 ×
               </button>
@@ -79,7 +79,7 @@ export function DiscordDmList({
           ))}
         </ul>
       ) : (
-        <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
+        <p className="rounded-card border border-dashed legacy:rounded-md border-border px-3 py-4 text-center text-xs text-muted-foreground">
           Nobody else yet.
         </p>
       )}

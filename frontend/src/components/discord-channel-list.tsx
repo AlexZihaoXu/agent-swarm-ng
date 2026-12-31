@@ -91,7 +91,7 @@ export function DiscordChannelList({
       {!servers.length ? (
         <p className="text-xs text-muted-foreground">{empty}</p>
       ) : !count ? (
-        <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
+        <p className="rounded-card border border-dashed legacy:rounded-md border-border px-3 py-4 text-center text-xs text-muted-foreground">
           No channels yet. Add the ones it may read and post in; threads follow their channel.
         </p>
       ) : (
@@ -99,11 +99,11 @@ export function DiscordChannelList({
           role="region"
           aria-label="Chosen channels"
           tabIndex={0}
-          className="max-h-72 overflow-y-auto overscroll-contain rounded-md border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="max-h-72 overflow-y-auto overscroll-contain rounded-card border border-border bg-card outline-none legacy:rounded-md legacy:bg-background focus-visible:ring-2 focus-visible:ring-ring"
         >
           {chosen.map(server => (
             <section key={server.id} aria-label={server.name} className="border-b border-border last:border-b-0">
-              <h5 className="sticky top-0 z-10 bg-background/95 px-3 pb-1 pt-2 text-[11px] font-semibold text-muted-foreground backdrop-blur-sm">
+              <h5 className="sticky top-0 z-10 bg-card px-4 pb-1 pt-2 text-xs font-medium text-muted-foreground legacy:bg-background/95 legacy:px-3 legacy:text-[11px] legacy:leading-normal legacy:font-semibold legacy:backdrop-blur-sm">
                 {server.name}
               </h5>
               <ul className="px-1 pb-1">
@@ -112,7 +112,7 @@ export function DiscordChannelList({
                   return (
                     <li
                       key={channel.id}
-                      className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 hover:bg-muted/50 sm:min-h-9 sm:flex-nowrap"
+                      className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg py-1 pl-3 pr-1 hover:bg-accent/60 legacy:rounded-md legacy:px-2 legacy:hover:bg-muted/50 sm:min-h-9 sm:flex-nowrap"
                     >
                       <span className="min-w-0 flex-1 truncate text-sm" title={label(channel)}>
                         {label(channel)}
@@ -143,7 +143,7 @@ export function DiscordChannelList({
                         aria-label={`Remove ${label(channel)}`}
                         title="Remove"
                         onClick={() => set([[channel, { allowed: false }]])}
-                        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-8"
+                        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent legacy:rounded-md hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-8"
                       >
                         ×
                       </button>

@@ -122,8 +122,9 @@ export function AgentAvatarPreview({
       <div
         data-slot="avatar-preview-card"
         className={cn(
-          'space-y-3 rounded-lg bg-background p-3',
-          pinned && 'sticky top-0 z-10 ao-raised shadow-[0_8px_16px_-8px_rgb(0_0_0/0.6)]',
+          'space-y-3 rounded-card border border-border bg-card p-3 legacy:rounded-lg legacy:border-0 legacy:bg-background',
+          pinned && // Opaque a little past its rounded corners, over what scrolls under it.
+            'sticky top-0 z-10 ao-raised shadow-[0_0_0_8px_var(--dialog)] legacy:shadow-[0_8px_16px_-8px_rgb(0_0_0/0.6)]',
         )}
       >
         <div
@@ -143,7 +144,7 @@ export function AgentAvatarPreview({
               {state === 'idle' ? 'Ready to chat' : state === 'working' ? 'Agent is working…' : 'Agent is typing…'}
             </p>
             {/* How it reads where it is actually used: a sidebar row. */}
-            <div className="mt-2 flex items-center gap-2 rounded-md bg-card px-2 py-1.5">
+            <div className="mt-2 flex items-center gap-2 rounded-lg bg-sidebar px-2 py-1.5 legacy:rounded-md legacy:bg-card">
               <AvatarSample value={value} state={state} size={32} animated={animated} look={look} />
               <span className="min-w-0">
                 <span className="block truncate text-xs font-medium">{name.trim() || 'Your agent'}</span>
@@ -183,7 +184,7 @@ export function AgentAvatarPreview({
               disabled={disabled}
               aria-label={`Use variation ${index + 1}`}
               onClick={() => adopt(variant)}
-              className="card-enter flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-border bg-background outline-none transition-colors hover:border-foreground/40 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="card-enter flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-border bg-card outline-none transition-colors hover:border-foreground/40 hover:bg-accent legacy:bg-background focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               style={{ animationDelay: `${index * 25}ms` }}
             >
               <AgentAvatarArt {...variant} size={36} />
@@ -195,7 +196,7 @@ export function AgentAvatarPreview({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 rounded-xl sm:min-h-0"
+            className="min-h-11 legacy:rounded-xl sm:min-h-0"
             disabled={disabled}
             onClick={() => setRound(value => value + 1)}
           >
@@ -205,7 +206,7 @@ export function AgentAvatarPreview({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 rounded-xl sm:min-h-0"
+            className="min-h-11 legacy:rounded-xl sm:min-h-0"
             disabled={disabled}
             onClick={() => adopt(randomizeAvatar(value))}
           >
@@ -215,7 +216,7 @@ export function AgentAvatarPreview({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 rounded-xl sm:min-h-0"
+            className="min-h-11 legacy:rounded-xl sm:min-h-0"
             disabled={disabled || history.length === 0}
             onClick={() => {
               const previous = history.at(-1);
@@ -239,7 +240,7 @@ export function AgentAvatarPreview({
             aria-label={`Preview ${item.label}`}
             aria-pressed={value.shape === item.id}
             onClick={() => set({ shape: item.id })}
-            className="h-auto min-w-0 flex-col gap-1 rounded-xl px-1 py-2 text-[11px] aria-pressed:border-foreground/60 aria-pressed:bg-muted"
+            className="h-auto min-w-0 flex-col gap-1 rounded-xl px-1 py-2 text-[11px] aria-pressed:border-ring aria-pressed:bg-muted legacy:aria-pressed:border-foreground/60"
           >
             <AgentAvatarArt {...value} shape={item.id} size={32} />
             {item.label}
@@ -310,7 +311,7 @@ export function AgentAvatarPreview({
         </Field>
       )}
 
-      <div className="rounded-lg border border-border">
+      <div className="rounded-card border border-border legacy:rounded-lg">
         <button
           type="button"
           aria-expanded={fineTune}
@@ -360,7 +361,13 @@ export function AgentAvatarPreview({
   );
   if (pinned) return <div data-slot="avatar-editor">{content}</div>;
   return (
-    <section className="rounded-lg border border-border bg-card ao-card p-3">
+    <section
+      className={cn(
+        'ao-card legacy:rounded-lg legacy:border legacy:border-border legacy:bg-card legacy:p-3',
+        // Among a form's fields it folds, so it has a frame; in the settings it is a section like the others.
+        collapsible && 'rounded-card border border-border p-3',
+      )}
+    >
       {collapsible && (
         <button
           type="button"
