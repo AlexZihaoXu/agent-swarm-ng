@@ -479,7 +479,9 @@
 }
 /* One entrance at a time: what mounts together with a tab comes in with the tab's page (lib/tab-entrance.ts). Shortened
    rather than removed, so nothing replays once the mark is gone. */
-[data-tab-entering] .tab-enter :is([class*='-enter'], [class*='animate-[view-in'], [class*='animate-[fade-in']) {
+[data-tab-entering]
+  .tab-enter
+  :is([class*='-enter'], .control-swap, [class*='animate-[view-in'], [class*='animate-[fade-in']) {
   animation-duration: 1ms;
   animation-delay: 0s !important;
 }

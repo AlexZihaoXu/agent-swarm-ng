@@ -122,7 +122,7 @@ test('a tab comes in as one piece: a short fade, nothing inside it moving on its
       }))
       .filter(animation => !animation.loops && animation.name !== 'fade-in');
   });
-  for (const animation of running.filter(item => !item.own)) expect(animation.time).toBeLessThanOrEqual(1);
+  expect(running.filter(item => !item.own && item.time > 1)).toEqual([]);
   const own = running.filter(item => item.own);
   for (const animation of own) {
     expect(animation.name).toBe('tab-in');
