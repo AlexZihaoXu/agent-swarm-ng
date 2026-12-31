@@ -42,6 +42,7 @@ import { checkMemoryCap } from './users/store';
 import { ADMIN_ID, Reach, connectionOwner, viewerOf } from './users/reach';
 import { failureReason } from './model-fallback';
 import { registerTimerRoutes } from './timer-routes';
+import { registerBackgroundRoutes } from './background-routes';
 import { registerAgentTransferRoutes } from './agent-transfer-routes';
 import { usageRecorder } from './usage/recorder';
 import { ATTEMPTS, chainColumns, choicesOf, COME_BACK, MAX_CHOICES, type ModelChains } from './model-chain';
@@ -305,6 +306,7 @@ export function registerChat(
   registerTimerRoutes(app, database, broker.timers, (agentId, text) =>
     broker.deliverPlatformEvent(agentId, 'timer', text, true),
   );
+  registerBackgroundRoutes(app, database, broker);
   registerMemoryRoutes(app, database, broker.memory, broker.sleeper, broker.settings);
   if (files && discord)
     registerAgentTransferRoutes(

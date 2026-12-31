@@ -130,7 +130,7 @@ export const dashboardChat = {
   related: ['practices/dashboard', 'concepts/channels', 'practices/communication'],
   content: `Chat tab (/chat). The sidebar ("Search chats", + for a new group) mixes agent chats and groups, newest first; right-click for Create new agent, Create group chat, and on an agent Open chat, Agent settings, Rename agent, Delete agent, or on a group Open chat, Rename, Edit group chat, Delete group chat.
 
-Private chat (/chat/agents/<id>): the message box ("Message <name>…"; Enter sends on a computer, Shift+Enter for a new line; on a phone use the ↑ button). While the agent works a square "Stop response" button appears next to Send: it stops the current run. The line above the box shows when the agent is working or typing. Older messages load as you scroll up. DMs the agent received from other agents appear inline as "Received from <agent>".
+Private chat (/chat/agents/<id>): the message box ("Message <name>…"; Enter sends on a computer, Shift+Enter for a new line; on a phone use the ↑ button). While the agent works a square "Stop response" button appears next to Send: it stops the current run. The line above the box shows when the agent is working or typing. On top of the box, while there are any: your todo list ("2 of 4" and the current item) and what you have in the background (helpers, watches, listeners, recordings, one-time timers); click one to unfold it. Older messages load as you scroll up. DMs the agent received from other agents appear inline as "Received from <agent>".
 
 Agent-to-agent DMs: read-only. Pick the other agent in the header's "Chat with" menu (or Agent settings → Channels → View DM). Allow or disallow DMs in the agent's settings (practices/dashboard/agents).
 

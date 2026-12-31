@@ -844,6 +844,24 @@ async function mockAll(page: Page) {
   history.avery = averyChat;
   history.nova = novaChat;
   await page.route(/\/api\/agents(?:\?.*)?$/, route => route.fulfill({ json: { agents, nextCursor: null } }));
+  await page.route('**/api/agents/*/background', route =>
+    route.fulfill({
+      json: {
+        items: route.request().url().includes('/avery/')
+          ? [
+              {
+                id: 'watch',
+                kind: 'command',
+                text: 'bun run test:browser',
+                computer: 'Workbench',
+                startedAt: Date.now() - 4 * 60_000,
+                dueAt: null,
+              },
+            ]
+          : [],
+      },
+    }),
+  );
   await page.route('**/api/channels/*/messages*', route => {
     const channel = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[3]!);
     return route.fulfill({ json: { messages: history[channel] ?? [], nextCursor: null } });

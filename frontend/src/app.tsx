@@ -87,6 +87,7 @@ import {
 
 // Tabs the operator opens less often load on demand, keeping the first download small.
 // They are fetched quietly once the dashboard is idle, so the first visit does not wait on the network.
+const NO_TODOS: never[] = []; // Legacy has them under the header.
 const loadSettings = () => import('@/components/settings');
 const loadKnowledge = () => import('@/components/knowledge-browser');
 const loadComputers = () => import('@/components/computers-panel');
@@ -96,6 +97,7 @@ const OrganizationPage = lazy(() => loadOrganization().then(module => ({ default
 const Dashboard = lazy(() => import('@/components/dashboard').then(module => ({ default: module.Dashboard })));
 import { AlertBanner } from '@/components/alert-banner';
 import { AgentTodos } from '@/components/agent-todos';
+import { ComposerStrips } from '@/components/composer-strips';
 import { useTabEntrance } from '@/lib/tab-entrance';
 const ComputersPanel = lazy(() => loadComputers().then(module => ({ default: module.ComputersPanel })));
 const loadTickets = () => import('@/components/tickets-panel');
@@ -1302,7 +1304,7 @@ export function App() {
                     />
                   </div>
                 </header>
-                <AgentTodos key={agent.id} todos={agent.real?.todos ?? []} />
+                {legacy && <AgentTodos key={agent.id} todos={agent.real?.todos ?? []} />}
 
                 <ScrollArea
                   key={`${agent.id}:${conversationPeer}`}
@@ -1451,6 +1453,15 @@ export function App() {
                           activity={activity[agent.id]}
                         />
                       </div>
+                      {agent.real && (
+                        <ComposerStrips
+                          key={`${agent.id}:strips`}
+                          agentId={agent.id}
+                          todos={legacy ? NO_TODOS : agent.real.todos}
+                          activity={activity[agent.id]}
+                          working={Boolean(busy[agent.channelId])}
+                        />
+                      )}
                       <ChatComposer
                         key={agent.id}
                         name={agent.name}

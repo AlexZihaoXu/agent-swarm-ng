@@ -477,11 +477,48 @@
 .chat-fade {
   isolation: isolate;
 }
+/* Lines behind the top of the message box (composer-strips.tsx) unfold when something starts and fold when it is over; the
+   lower of two continues the upper one, without round corners of its own. */
+.composer-strip {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.composer-strip > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.composer-strip > div > section {
+  transition: border-radius 220ms ease-out;
+}
+.composer-strip:not([data-folds]) + .composer-strip > div > section {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.composer-strip[data-folds] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .composer-strip {
+    transition:
+      grid-template-rows 220ms var(--ease),
+      opacity 160ms ease-out;
+  }
+  .composer-strip[data-fresh] {
+    animation: strip-unfold 220ms var(--ease);
+  }
+}
+@keyframes strip-unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
 /* One entrance at a time: what mounts together with a tab comes in with the tab's page (lib/tab-entrance.ts). Shortened
    rather than removed, so nothing replays once the mark is gone. */
 [data-tab-entering]
   .tab-enter
-  :is([class*='-enter'], .control-swap, [class*='animate-[view-in'], [class*='animate-[fade-in']) {
+  :is([class*='-enter'], .control-swap, .composer-strip, [class*='animate-[view-in'], [class*='animate-[fade-in']) {
   animation-duration: 1ms;
   animation-delay: 0s !important;
 }

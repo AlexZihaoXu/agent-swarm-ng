@@ -2,9 +2,9 @@ import { useId, useState } from 'react';
 import type { RealAgent } from '@/use-chat';
 import { cn } from '@/lib/utils';
 
-type Todo = RealAgent['todos'][number];
+export type Todo = RealAgent['todos'][number];
 
-function StatusIcon({ status, className }: { status: Todo['status']; className?: string }) {
+export function StatusIcon({ status, className }: { status: Todo['status']; className?: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -32,7 +32,7 @@ function StatusIcon({ status, className }: { status: Todo['status']; className?:
   );
 }
 
-const LABELS: Record<Todo['status'], string> = {
+export const TODO_LABELS: Record<Todo['status'], string> = {
   pending: 'pending',
   in_progress: 'in progress',
   blocked: 'waiting',
@@ -40,11 +40,9 @@ const LABELS: Record<Todo['status'], string> = {
 };
 
 /**
- * The agent's todo list (docs/agent-todos.md), live, under the conversation header: shown only while it has one.
- * Collapsed, icons with counts (pending, in progress, waiting when any, done) and the item in progress, else what it
- * waits for; expanded, the items. Kibo
- * collapsible/card/collapsible-card-4 (Card with Badge) with checkbox/standard/checkbox-standard-5 (Todo Style)
- * rows, read-only: the list is the agent's.
+ * Legacy's todo list (docs/agent-todos.md), under the conversation header: shown only while the agent has one. The other
+ * looks have it above the message box (composer-strips.tsx). Collapsed, icons with counts and the item in progress, else
+ * what it waits for; expanded, the items. Read-only: the list is the agent's.
  */
 export function AgentTodos({ todos }: { todos: Todo[] }) {
   const id = useId();
@@ -57,10 +55,9 @@ export function AgentTodos({ todos }: { todos: Todo[] }) {
     // What it waits for needs the room more than zeros do.
     status => count(status) || (status !== 'blocked' && !waiting),
   );
-  const summary = shown.map(status => `${count(status)} ${LABELS[status]}`).join(', ');
+  const summary = shown.map(status => `${count(status)} ${TODO_LABELS[status]}`).join(', ');
   return (
-    // A card on the messages' column (Legacy: a strip across the conversation).
-    <div className="mx-auto w-[calc(100%-2rem)] max-w-[53.5rem] shrink-0 rounded-xl border border-border bg-card px-3.5 legacy:w-full legacy:max-w-none legacy:rounded-none legacy:border-0 legacy:border-b legacy:px-4 view-enter">
+    <div className="shrink-0 border-b border-border bg-card px-4 view-enter">
       <button
         type="button"
         aria-expanded={open}
@@ -72,7 +69,7 @@ export function AgentTodos({ todos }: { todos: Todo[] }) {
         <span className="font-medium text-foreground">Todos</span>
         <span className="flex items-center gap-2.5 tabular-nums text-muted-foreground" aria-hidden="true">
           {shown.map(status => (
-            <span key={status} className="flex items-center gap-1" title={`${count(status)} ${LABELS[status]}`}>
+            <span key={status} className="flex items-center gap-1" title={`${count(status)} ${TODO_LABELS[status]}`}>
               <StatusIcon status={status} />
               {count(status)}
             </span>
@@ -118,7 +115,7 @@ export function AgentTodos({ todos }: { todos: Todo[] }) {
                   todo.status === 'in_progress' && 'font-medium',
                 )}
               >
-                <span className="sr-only">{LABELS[todo.status]}: </span>
+                <span className="sr-only">{TODO_LABELS[todo.status]}: </span>
                 {todo.content}
                 {todo.reason && <span className="block text-xs text-warning">Waiting for: {todo.reason}</span>}
               </span>

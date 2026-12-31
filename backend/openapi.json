@@ -8445,6 +8445,137 @@
         }
       }
     },
+    "/api/agents/{id}/background": {
+      "get": {
+        "operationId": "listAgentBackground",
+        "parameters": [
+          {
+            "schema": {
+              "minLength": 1,
+              "maxLength": 64,
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "kind",
+                          "text",
+                          "computer",
+                          "startedAt",
+                          "dueAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "command"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "watch"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "listener"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "recording"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "timer"
+                                ]
+                              }
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "computer": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "startedAt": {
+                            "type": "number"
+                          },
+                          "dueAt": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agents/{id}/memory": {
       "get": {
         "operationId": "getAgentMemory",
