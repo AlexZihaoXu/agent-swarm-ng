@@ -9,7 +9,9 @@ export function FileIcon({ directory = false, className }: { directory?: boolean
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className ?? 'size-4 shrink-0 text-muted-foreground'}
+      className={
+        className ?? `size-4 shrink-0 ${directory ? 'text-link legacy:text-muted-foreground' : 'text-muted-foreground'}`
+      }
     >
       <path d={directory ? 'M3 7V5h6l2 2h10v13H3z' : 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6'} />
     </svg>

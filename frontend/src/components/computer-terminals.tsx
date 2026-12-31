@@ -13,6 +13,7 @@ import { glide } from '@/lib/motion';
 import { computerTerminal, type TerminalRequest, type TerminalResult } from '@/lib/computer-terminals';
 import type { Computer } from './computer-card';
 import { dialogMotion, dialogOverlay } from '@/lib/styles';
+import { dialogSurface, menuItem, menuSurface } from './computer-styles';
 const TerminalEmulator = lazy(() =>
   import('./terminal-emulator').then(module => ({ default: module.TerminalEmulator })),
 );
@@ -137,9 +138,11 @@ export function TerminalWorkspace({
             className={`min-h-0 w-full shrink-0 flex-col border-border md:flex md:w-56 md:border-r ${showDetail ? 'hidden' : 'flex'}`}
           >
             <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-3">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Sessions</h3>
+              <h3 className="text-xs font-medium text-muted-foreground legacy:uppercase legacy:tracking-wide">
+                Sessions
+              </h3>
               <Button
-                variant="outline"
+                variant="tool"
                 size="sm"
                 aria-label="New terminal"
                 title="New terminal"
@@ -189,19 +192,19 @@ export function TerminalWorkspace({
                             setNotice('');
                             setError('');
                           }}
-                          className={`relative isolate flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 pr-10 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 ${on ? 'text-foreground' : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'}`}
+                          className={`relative isolate flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 pr-10 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 ${on ? 'text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground legacy:hover:bg-foreground/5'}`}
                         >
                           {on && (
                             <m.span
                               aria-hidden="true"
                               layoutId={`terminal-session-${computer.id}`}
                               transition={glide}
-                              className="absolute inset-0 -z-10 rounded-lg bg-foreground/10"
+                              className="absolute inset-0 -z-10 rounded-lg bg-accent legacy:bg-foreground/10"
                             />
                           )}
                           <span
                             aria-hidden="true"
-                            className={`size-2 shrink-0 rounded-full ${item.alive ? 'bg-teal-400' : 'bg-muted-foreground/50'}`}
+                            className={`size-2 shrink-0 rounded-full ${item.alive ? 'bg-success legacy:bg-teal-400' : 'bg-muted-foreground/50'}`}
                           />
                           <span className="min-w-0 flex-1">
                             {renaming === item.id ? (
@@ -252,7 +255,7 @@ export function TerminalWorkspace({
                     </ContextMenu.Trigger>
                     <ContextMenu.Portal>
                       <ContextMenu.Content
-                        className="context-menu-content phone-menu-targets z-[60] min-w-52 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg"
+                        className={`context-menu-content phone-menu-targets z-[60] min-w-52 ${menuSurface}`}
                         aria-label={`Settings for ${item.name}`}
                         onCloseAutoFocus={event => {
                           if (!focusRename.current) return;
@@ -262,7 +265,7 @@ export function TerminalWorkspace({
                         }}
                       >
                         <ContextMenu.Item
-                          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 md:min-h-0"
+                          className={`${menuItem} min-h-10 md:min-h-0`}
                           onSelect={() => {
                             focusRename.current = true;
                             setRenaming(item.id);
@@ -271,7 +274,9 @@ export function TerminalWorkspace({
                           Rename…
                         </ContextMenu.Item>
                         <ContextMenu.Sub>
-                          <ContextMenu.SubTrigger className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 md:min-h-0 justify-between data-[state=open]:bg-muted">
+                          <ContextMenu.SubTrigger
+                            className={`${menuItem} min-h-10 md:min-h-0 justify-between data-[state=open]:bg-accent`}
+                          >
                             Window size
                             <span className="text-xs text-muted-foreground">
                               {item.columns} × {item.rows}
@@ -279,7 +284,7 @@ export function TerminalWorkspace({
                           </ContextMenu.SubTrigger>
                           <ContextMenu.Portal>
                             <ContextMenu.SubContent
-                              className="context-menu-content z-[60] min-w-44 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg"
+                              className={`context-menu-content z-[60] min-w-44 ${menuSurface}`}
                               sideOffset={4}
                             >
                               <ContextMenu.RadioGroup
@@ -293,7 +298,7 @@ export function TerminalWorkspace({
                                   <ContextMenu.RadioItem
                                     key={label}
                                     value={`${columns}x${rows}`}
-                                    className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 md:min-h-0 pl-7 relative"
+                                    className={`${menuItem} min-h-10 md:min-h-0 pl-7 relative`}
                                   >
                                     <ContextMenu.ItemIndicator className="absolute left-2.5 size-1.5 rounded-full bg-foreground" />
                                     <span className="flex-1">{label}</span>
@@ -308,7 +313,7 @@ export function TerminalWorkspace({
                         </ContextMenu.Sub>
                         <ContextMenu.Separator className="my-1 h-px bg-border" />
                         <ContextMenu.Item
-                          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 md:min-h-0 text-destructive"
+                          className={`${menuItem} min-h-10 md:min-h-0 text-destructive`}
                           onSelect={() => {
                             setSelected(item.id);
                             setCreating(false);
@@ -448,7 +453,7 @@ export function ComputerTerminals({
               )
               ?.focus();
           }}
-          className="fixed left-1/2 top-1/2 z-50 flex h-[min(90dvh,52rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-6xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background ao-card shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]"
+          className={`fixed left-1/2 top-1/2 z-50 flex h-[min(90dvh,52rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-6xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden ${dialogSurface} motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]`}
         >
           <header className="shrink-0 border-b border-border px-3 py-3 sm:px-5">
             <div className="flex min-w-0 items-center justify-between gap-3">
@@ -456,7 +461,12 @@ export function ComputerTerminals({
                 Terminals · {computer.name}
               </Dialog.Title>
               <Dialog.Close asChild>
-                <Button variant="flat" size="sm" className="size-10 shrink-0 p-0" aria-label="Close terminals">
+                <Button
+                  variant="flat"
+                  size="sm"
+                  className="size-10 shrink-0 p-0 text-lg font-normal legacy:text-sm legacy:font-medium"
+                  aria-label="Close terminals"
+                >
                   ×
                 </Button>
               </Dialog.Close>

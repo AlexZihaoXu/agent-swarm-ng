@@ -395,7 +395,7 @@ export function Portal({
           <Dialog.Content
             aria-describedby={undefined}
             onKeyDown={keys}
-            className="portal-glass fixed left-1/2 top-[max(0.75rem,12dvh)] z-50 flex max-h-[min(75dvh,32rem)] w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 origin-top flex-col overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/60 motion-safe:data-[state=open]:animate-[portal-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[portal-out_120ms_ease-in]"
+            className="portal-glass fixed left-1/2 top-[max(0.75rem,12dvh)] z-50 flex max-h-[min(75dvh,32rem)] w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 origin-top flex-col overflow-hidden rounded-2xl border border-border shadow-2xl shadow-black/25 dark:shadow-black/60 legacy:border-white/10 motion-safe:data-[state=open]:animate-[portal-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[portal-out_120ms_ease-in]"
           >
             <Dialog.Title className="sr-only">Portal</Dialog.Title>
             <Command
@@ -406,14 +406,14 @@ export function Portal({
               loop
               className="flex min-h-0 flex-1 flex-col"
             >
-              <div className="flex items-center gap-2 border-b border-white/10 px-4">
+              <div className="flex items-center gap-2 border-b border-border legacy:border-white/10 px-4">
                 <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
                 {prefix && (
                   <button
                     type="button"
                     onClick={() => setPrefix(undefined)}
                     aria-label={`Searching ${prefix.label}; remove`}
-                    className="flex shrink-0 items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-medium outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium outline-none hover:bg-accent/70 legacy:rounded-md legacy:bg-white/10 legacy:px-2 legacy:hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="font-mono text-muted-foreground">{prefix.prefix}</span>
                     {prefix.label}
@@ -428,13 +428,16 @@ export function Portal({
                 />
               </div>
               {!prefix && !text && (
-                <div className="flex flex-wrap gap-1.5 border-b border-white/10 px-3 py-2.5" aria-label="Search in">
+                <div
+                  className="flex flex-wrap gap-1.5 border-b border-border legacy:border-white/10 px-3 py-2.5"
+                  aria-label="Search in"
+                >
                   {PREFIXES.map(item => (
                     <button
                       key={item.prefix}
                       type="button"
                       onClick={() => setPrefix(item)}
-                      className="flex min-h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 text-xs outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                      className="flex min-h-8 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs outline-none transition-colors hover:bg-accent legacy:border-white/10 legacy:bg-white/5 legacy:hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                     >
                       <span className="font-mono text-muted-foreground">{item.prefix}</span>
                       {item.label}
@@ -460,7 +463,7 @@ export function Portal({
                           value={item.id}
                           data-portal-id={item.id}
                           onSelect={() => enter(item)}
-                          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm outline-none select-none transition-colors duration-100 data-[selected=true]:bg-white/10 motion-reduce:transition-none sm:min-h-10"
+                          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm outline-none select-none transition-colors duration-100 data-[selected=true]:bg-accent legacy:data-[selected=true]:bg-white/10 motion-reduce:transition-none sm:min-h-10"
                         >
                           <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
                             {agent ? (
@@ -482,7 +485,7 @@ export function Portal({
                 ))}
               </Command.List>
             </Command>
-            <footer className="flex shrink-0 items-center gap-4 border-t border-white/10 px-4 py-2 text-[11px] text-muted-foreground max-sm:hidden">
+            <footer className="flex shrink-0 items-center gap-4 border-t border-border legacy:border-white/10 px-4 py-2 text-[11px] text-muted-foreground max-sm:hidden">
               <Hint keys="↵">{action}</Hint>
               {current?.path && action !== 'go to' && <Hint keys="⇧↵">go to</Hint>}
               <Hint keys="esc">close</Hint>
@@ -506,7 +509,7 @@ export function Portal({
 function Hint({ keys, children }: { keys: string; children: ReactNode }) {
   return (
     <span className="flex items-center gap-1.5">
-      <kbd className="rounded border border-white/15 bg-white/5 px-1.5 py-px font-sans text-[10px] text-foreground">
+      <kbd className="rounded border border-border bg-muted px-1.5 legacy:border-white/15 legacy:bg-white/5 py-px font-sans text-[10px] text-foreground">
         {keys}
       </kbd>
       {children}

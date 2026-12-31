@@ -51,7 +51,9 @@ export function ResizeEdges({ onStart }: { onStart: (edge: Edge) => (event: Reac
           <span
             aria-hidden="true"
             className={`pointer-events-none absolute opacity-0 transition-opacity duration-150 group-hover/edge:opacity-100 group-active/edge:opacity-100 ${
-              edge.length === 2 ? `border-white/60 ${line}` : `rounded-full bg-white/60 ${line}`
+              edge.length === 2
+                ? `border-ring/70 legacy:border-white/60 ${line}`
+                : `rounded-full bg-ring/70 legacy:bg-white/60 ${line}`
             }`}
           />
         </div>

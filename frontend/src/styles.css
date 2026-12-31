@@ -789,33 +789,39 @@ body {
   }
 }
 
-/* Portal and its floating windows: frosted glass over the page. Solid where blur is unsupported or the system asks
-   for less transparency. Window contents stay opaque. */
+/* Portal and its floating windows: plain popovers over a dimmed page. In Legacy they are frosted glass, solid where
+   blur is unsupported or the system asks for less transparency. Window contents stay opaque. */
 .portal-glass {
+  background: var(--popover);
+}
+.portal-scrim {
+  background: rgb(0 0 0 / 0.4);
+}
+[data-look='legacy'] .portal-glass {
   background: color-mix(in oklab, var(--background) 70%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
 }
-.portal-scrim {
+[data-look='legacy'] .portal-scrim {
   background: rgb(0 0 0 / 0.35);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .portal-glass {
+  [data-look='legacy'] .portal-glass {
     background: var(--background);
   }
-  .portal-scrim {
+  [data-look='legacy'] .portal-scrim {
     background: rgb(0 0 0 / 0.55);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .portal-glass {
+  [data-look='legacy'] .portal-glass {
     background: var(--background);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .portal-scrim {
+  [data-look='legacy'] .portal-scrim {
     background: rgb(0 0 0 / 0.55);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -966,4 +972,15 @@ input[data-masked='true'] {
   .app-sidebar {
     transition: none;
   }
+}
+
+/* Computers: an edge handle on the page instead of over a desktop (the Terminal view) wears the theme's colours. */
+[data-look='modern'] .edge-handle-page {
+  color: var(--muted-foreground);
+  filter: none;
+}
+[data-look='modern'] .edge-handle-page:is([data-near='close'], [data-near='touch']) {
+  border-color: var(--border);
+  background: var(--popover);
+  color: var(--foreground);
 }

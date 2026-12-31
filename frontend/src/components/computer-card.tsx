@@ -176,7 +176,7 @@ export function ComputerCard({
       data-computer-id={computer.id}
       aria-label={computer.name}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
-      className="card-enter min-w-0 overflow-hidden rounded-xl border border-border bg-sidebar ao-card shadow-sm transition-colors duration-200 hover:border-foreground/20"
+      className="card-enter min-w-0 overflow-hidden rounded-xl border border-border bg-card ao-card transition-colors legacy:bg-sidebar legacy:shadow-sm duration-200 hover:border-foreground/20"
     >
       <button
         type="button"
@@ -184,7 +184,7 @@ export function ComputerCard({
         aria-label={`Open ${computer.name} desktop`}
         onClick={() => onOpen(computer)}
         disabled={!running || !canManage}
-        className="relative block aspect-video w-full overflow-hidden bg-black/55 text-left enabled:cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className={`relative block aspect-video w-full overflow-hidden text-left enabled:cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring legacy:bg-black/55 ${restarting || covered ? 'bg-neutral-800' : 'bg-muted'}`}
       >
         {/* At most two layers, in paint order: the previous frame is a fully
           opaque floor and the newest dissolves over it, so brightness never
@@ -220,7 +220,7 @@ export function ComputerCard({
           </span>
         )}
         <span className="absolute bottom-2 left-2 flex items-center gap-1.5">
-          <span className="flex items-center gap-1.5 rounded-md bg-black/75 px-2 py-1 text-xs text-white">
+          <span className="flex items-center gap-1.5 rounded-full bg-black/75 legacy:rounded-md px-2 py-1 text-xs text-white">
             {running && <span aria-hidden="true" className="size-2 rounded-full bg-emerald-400" />}
             {restarting && (
               <span aria-hidden="true" className="size-2 rounded-full bg-amber-400 motion-safe:animate-pulse" />
@@ -231,7 +231,7 @@ export function ComputerCard({
             <span
               title={`${openTerminals} terminal${openTerminals === 1 ? '' : 's'} open`}
               aria-label={`${openTerminals} terminal${openTerminals === 1 ? '' : 's'} open`}
-              className="flex items-center gap-1 rounded-md bg-black/75 px-2 py-1 text-xs tabular-nums text-white"
+              className="flex items-center gap-1 rounded-full bg-black/75 legacy:rounded-md px-2 py-1 text-xs tabular-nums text-white"
             >
               <TerminalIcon className="size-3.5" />
               {openTerminals}
@@ -287,7 +287,7 @@ export function ComputerCard({
             role="status"
             aria-label={`Being recorded by ${recording.join(', ')}`}
             title={`Being recorded by ${recording.join(', ')}`}
-            className="absolute right-2 top-2 flex items-center gap-1.5 rounded-md bg-black/75 px-2 py-1 text-[11px] font-medium text-white"
+            className="absolute right-2 top-2 flex items-center gap-1.5 rounded-full bg-black/75 legacy:rounded-md px-2 py-1 text-[11px] font-medium text-white"
           >
             <span aria-hidden="true" className="size-2 rounded-full bg-red-500 motion-safe:animate-pulse" />
             Rec
@@ -296,25 +296,31 @@ export function ComputerCard({
       </button>
       <div className="space-y-2 px-3 py-2.5">
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold" title={computer.name}>
-            {computer.name}
-          </h3>
-          {computer.outdated && !restarting && (
-            <span
-              title="A newer computer image exists: Settings → Update to the latest computer image"
-              className="shrink-0 rounded-full bg-info/15 px-1.5 py-px text-[10px] font-medium text-info"
+          {/* The notes sit under the name, so they never cut it short (Legacy: beside it). */}
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 legacy:contents">
+            <h3
+              className="w-full truncate text-sm font-semibold legacy:w-auto legacy:min-w-0 legacy:flex-1"
+              title={computer.name}
             >
-              Update available
-            </span>
-          )}
-          {computer.resourceViewStale && (
-            <span
-              title="Its own memory and CPU figures (free, top) could not be restored after the LXCFS service restarted: restart this computer to refresh them"
-              className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-warning"
-            >
-              Restart to refresh
-            </span>
-          )}
+              {computer.name}
+            </h3>
+            {computer.outdated && !restarting && (
+              <span
+                title="A newer computer image exists: Settings → Update to the latest computer image"
+                className="shrink-0 rounded-full bg-info/15 px-1.5 py-px text-[10px] font-medium text-info"
+              >
+                Update available
+              </span>
+            )}
+            {computer.resourceViewStale && (
+              <span
+                title="Its own memory and CPU figures (free, top) could not be restored after the LXCFS service restarted: restart this computer to refresh them"
+                className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-warning"
+              >
+                Restart to refresh
+              </span>
+            )}
+          </div>
           <Button
             type="button"
             variant="ghost"
@@ -323,7 +329,7 @@ export function ComputerCard({
             aria-haspopup="menu"
             disabled={!canManage}
             onClick={openMenu}
-            className="min-h-11 min-w-11 shrink-0 cursor-pointer rounded-md px-2 text-muted-foreground hover:text-foreground focus-visible:border-border focus-visible:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:min-h-9 md:min-w-9"
+            className="min-h-11 min-w-11 shrink-0 cursor-pointer rounded-lg px-2 text-muted-foreground legacy:rounded-md hover:text-foreground focus-visible:border-border focus-visible:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:min-h-9 md:min-w-9"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
               <circle cx="5" cy="12" r="1.8" />
@@ -335,7 +341,7 @@ export function ComputerCard({
         {failure && (
           <div
             role="alert"
-            className="restart-note flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-xs text-destructive"
+            className="restart-note flex items-start gap-2 rounded-lg border border-destructive/30 legacy:rounded-md bg-destructive/10 px-2 py-1.5 text-xs text-destructive"
           >
             <span className="min-w-0 flex-1 break-words">{failure.message ?? 'The restart failed.'}</span>
             {onDismissFailure && (

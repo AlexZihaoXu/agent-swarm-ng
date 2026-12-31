@@ -173,7 +173,7 @@ export function ComputerControl({
                 aria-label={`Chat with ${holder.name}`}
                 title={`Chat with ${holder.name}`}
                 onClick={event => onOpenChat(listed, event.currentTarget.getBoundingClientRect())}
-                className="-mx-1.5 flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                className="-mx-1.5 flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {presence}
               </button>
@@ -202,6 +202,7 @@ export function ComputerControl({
             type="button"
             variant="outline"
             size="sm"
+            className="md:h-8 legacy:md:h-9"
             disabled={stoppingRecording}
             onClick={async () => {
               setStoppingRecording(true);
@@ -228,7 +229,14 @@ export function ComputerControl({
         </>
       )}
       {holder && (
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="md:h-8 legacy:md:h-9"
+          disabled={busy}
+          onClick={() => setConfirming(true)}
+        >
           {busy ? 'Releasing…' : 'Force release'}
         </Button>
       )}

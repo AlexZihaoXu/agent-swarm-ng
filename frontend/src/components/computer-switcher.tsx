@@ -25,7 +25,16 @@ const ChevronUp = () => (
  * opening a drawer of every computer so the operator can jump between desktops without leaving the viewer.
  * The handle is small on purpose so it covers almost none of the live desktop's input area.
  */
-export function ComputerSwitcher({ currentId, onOpen }: { currentId: string; onOpen: (id: string) => void }) {
+export function ComputerSwitcher({
+  currentId,
+  onOpen,
+  onPage = false,
+}: {
+  currentId: string;
+  onOpen: (id: string) => void;
+  /** Its handle lies on the page (the Terminal view), not on a desktop: it takes the theme's colours. */
+  onPage?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [frame, setFrame] = useState(0);
   const query = useQuery({ ...computersQuery, enabled: open, staleTime: 5000 });
@@ -42,17 +51,21 @@ export function ComputerSwitcher({ currentId, onOpen }: { currentId: string; onO
       <AboveWindows>
         <div className="absolute inset-x-0 bottom-2 flex justify-center">
           <Dialog.Trigger asChild>
-            <EdgeHandle label="All computers" icon={<ChevronUp />} />
+            <EdgeHandle
+              label="All computers"
+              icon={<ChevronUp />}
+              className={onPage ? 'edge-handle-page' : undefined}
+            />
           </Dialog.Trigger>
         </div>
       </AboveWindows>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 motion-safe:data-[state=open]:animate-[fade-in_200ms_ease-out] motion-safe:data-[state=closed]:animate-[fade-out_160ms_ease-in]" />
-        <Dialog.Content className="sheet-bottom fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[70dvh] w-full max-w-5xl flex-col rounded-t-2xl border border-b-0 border-border bg-background pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none">
+        <Dialog.Content className="sheet-bottom fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[70dvh] w-full max-w-5xl flex-col rounded-t-2xl border border-b-0 border-border bg-dialog pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none">
           <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-foreground/20" />
           <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3 md:px-6">
             <Dialog.Title className="text-base font-semibold">All computers</Dialog.Title>
-            <Dialog.Close className="flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <Dialog.Close className="flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground legacy:rounded-md focus-visible:ring-2 focus-visible:ring-ring">
               <span className="sr-only">Close</span>
               <svg
                 aria-hidden="true"
@@ -87,11 +100,13 @@ export function ComputerSwitcher({ currentId, onOpen }: { currentId: string; onO
                         if (!current) onOpen(computer.id);
                       }}
                       className={cn(
-                        'block w-full overflow-hidden rounded-lg border bg-sidebar text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-                        current ? 'border-foreground/60' : 'border-border hover:border-foreground/25',
+                        'block w-full overflow-hidden rounded-xl border bg-card text-left outline-none legacy:rounded-lg legacy:bg-sidebar transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                        current
+                          ? 'border-primary ring-1 ring-primary legacy:border-foreground/60 legacy:ring-0'
+                          : 'border-border hover:border-foreground/25',
                       )}
                     >
-                      <span className="relative block aspect-video bg-black">
+                      <span className="relative block aspect-video bg-muted legacy:bg-black">
                         {running ? (
                           <img
                             src={`/api/computers/${encodeURIComponent(computer.id)}/preview?at=${frame}`}
@@ -100,7 +115,7 @@ export function ComputerSwitcher({ currentId, onOpen }: { currentId: string; onO
                             onError={event => (event.currentTarget.style.visibility = 'hidden')}
                           />
                         ) : (
-                          <span className="flex size-full items-center justify-center text-[11px] text-muted-foreground">
+                          <span className="flex size-full items-center justify-center text-xs text-muted-foreground legacy:text-[11px]">
                             Desktop offline
                           </span>
                         )}
@@ -114,7 +129,7 @@ export function ComputerSwitcher({ currentId, onOpen }: { currentId: string; onO
                         <span className="min-w-0 flex-1 truncate text-sm font-medium">{computer.name}</span>
                         <span
                           aria-hidden="true"
-                          className={`size-1.5 rounded-full ${running ? 'bg-teal-400' : 'bg-muted-foreground/60'}`}
+                          className={`size-1.5 rounded-full ${running ? 'bg-success legacy:bg-teal-400' : 'bg-muted-foreground/60'}`}
                         />
                         <span className="text-[11px] text-muted-foreground">{stateWord(computer.state)}</span>
                       </span>

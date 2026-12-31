@@ -65,18 +65,18 @@ export function ComputerMediaPreview({
             src={src}
             name={file.name}
             renderBar={speed => (
-              <div className="flex min-w-0 items-center justify-end border-b border-border bg-sidebar px-2 py-1">
+              <div className="flex min-w-0 items-center justify-end border-b border-border bg-code px-2 py-1">
                 {speed}
               </div>
             )}
           />
         </div>
       ) : check.data === 'audio' ? (
-        <div className="rounded-lg border border-border bg-sidebar p-2">
+        <div className="rounded-lg border border-border bg-code p-2">
           <ComputerAudioPlayer src={src} name={file.name} />
         </div>
       ) : check.data === 'image' ? (
-        <div className="flex justify-center rounded-lg border border-border bg-sidebar p-2">
+        <div className="flex justify-center rounded-lg border border-border bg-code p-2">
           <img
             src={src}
             alt={file.name}

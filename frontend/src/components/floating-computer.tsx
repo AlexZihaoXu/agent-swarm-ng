@@ -4,6 +4,7 @@ import { glide } from '@/lib/motion';
 import { keepReachable, raiseWindow, resizeFrom, useWindowLayer, type Box, type Edge } from '@/lib/floating-windows';
 import { ResizeEdges } from './ui/resize-edges';
 import { LockIcon, UnlockIcon } from './ui/icons';
+import { windowFrame } from './computer-styles';
 
 const TITLE = 32;
 /** The desktop is 16:9: the window keeps that shape below its title bar, from 320 px wide up to the page. */
@@ -98,7 +99,7 @@ export function FloatingComputer({
       exit={{ opacity: 0, scale: 0.12, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
       data-floating-window
       data-focused={layer.focused ? '' : undefined}
-      className={`portal-glass fixed flex flex-col overflow-hidden rounded-xl border transition-[border-color,box-shadow] duration-200 ${layer.focused ? 'border-white/15 shadow-2xl shadow-black/60' : 'border-white/[0.08] ao-top shadow-lg shadow-black/40'}`}
+      className={`portal-glass fixed flex flex-col overflow-hidden ${windowFrame(layer.focused)}`}
       onPointerDownCapture={() => raiseWindow(windowId)}
       style={{
         left: box.x,
@@ -115,7 +116,7 @@ export function FloatingComputer({
     >
       <header
         onPointerDown={start('move')}
-        className="flex h-8 shrink-0 cursor-grab touch-none select-none items-center gap-2 border-b border-white/10 px-3 active:cursor-grabbing"
+        className="flex h-8 shrink-0 cursor-grab touch-none select-none items-center gap-2 border-b border-border px-3 legacy:border-white/10 active:cursor-grabbing"
       >
         {lights}
         <span
@@ -130,7 +131,7 @@ export function FloatingComputer({
             aria-label={input ? `Input live on ${name}; lock it` : `Input locked on ${name}; let me use it`}
             title={input ? 'Lock input' : 'Use this desktop'}
             onClick={() => setInput(value => !value)}
-            className={`flex size-6 shrink-0 cursor-pointer items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-ring ${input ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex size-6 shrink-0 cursor-pointer items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-ring ${input ? 'bg-primary text-primary-foreground legacy:bg-transparent legacy:text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           >
             {input ? <UnlockIcon className="size-3.5" /> : <LockIcon className="size-3.5" />}
           </button>
@@ -170,7 +171,7 @@ export function FloatingComputer({
             {!input && <div aria-hidden="true" className="absolute inset-0" />}
           </>
         ) : (
-          <p className="flex h-full items-center justify-center p-4 text-center text-xs text-muted-foreground">
+          <p className="flex h-full items-center justify-center p-4 text-center text-xs text-[#a3a3a3]">
             {name} is off. Start it from Computers.
           </p>
         )}

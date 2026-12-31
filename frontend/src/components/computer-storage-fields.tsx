@@ -93,7 +93,7 @@ export function ComputerStorageFields({
   };
 
   return (
-    <fieldset className="mt-5 space-y-4" disabled={disabled}>
+    <fieldset className="mt-5 space-y-5 legacy:space-y-4" disabled={disabled}>
       <legend className="text-sm font-semibold">Storage</legend>
       <div className="space-y-1.5">
         {where('keep')}
@@ -137,14 +137,17 @@ export function ComputerStorageFields({
         </p>
         <ul aria-labelledby={`${id}-kept`} className="space-y-1">
           {kept.map(item => (
-            <li key={item} className="flex min-h-9 items-center gap-2 rounded-md bg-background/60 px-2">
+            <li
+              key={item}
+              className="flex min-h-9 items-center gap-2 rounded-lg bg-muted px-2 legacy:rounded-md legacy:bg-background/60"
+            >
               <span className="min-w-0 flex-1 truncate font-mono text-xs">{item}</span>
               <button
                 type="button"
                 aria-label={`Stop keeping ${item}`}
                 title="Remove"
                 onClick={() => onKeptChange(kept.filter(other => other !== item))}
-                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 ×
               </button>
@@ -165,7 +168,7 @@ export function ComputerStorageFields({
             placeholder="/var/lib/postgresql"
             spellCheck={false}
             {...noAutofill}
-            className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 min-w-0 flex-1 rounded-xl border border-input bg-field px-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring legacy:rounded-md legacy:bg-background"
           />
           <Button type="button" variant="outline" size="sm" disabled={!typed || invalid} onClick={add}>
             Add

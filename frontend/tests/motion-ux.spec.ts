@@ -87,13 +87,18 @@ test('the sidebar has one selection highlight, and it follows the selected conve
   ).toHaveCount(1);
 });
 
-test('buttons give press feedback, and dialogs open over the shared blurred backdrop', async ({ page }) => {
+test('buttons give press feedback, and dialogs open over the shared backdrop', async ({ page }) => {
   await page.goto('/chat/agents/avery');
   const create = page.getByRole('button', { name: 'Create group chat' });
   await expect(create).toHaveCSS('transition-property', /transform/);
   await create.click();
   await expect(page.getByRole('dialog', { name: 'Create group chat' })).toBeVisible();
-  await expect(page.locator('[data-state="open"].fixed.inset-0').first()).toHaveCSS('backdrop-filter', 'blur(2px)');
+  // Dimmed only; the Legacy theme blurs the page behind it as well.
+  const backdrop = page.locator('[data-state="open"].fixed.inset-0').first();
+  await expect(backdrop).toHaveCSS('backdrop-filter', 'none');
+  await expect(backdrop).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.evaluate(() => (document.documentElement.dataset.look = 'legacy'));
+  await expect(backdrop).toHaveCSS('backdrop-filter', 'blur(2px)');
 });
 
 const sectionNames = [

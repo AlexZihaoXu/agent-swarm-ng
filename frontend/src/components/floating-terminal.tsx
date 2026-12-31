@@ -178,7 +178,7 @@ export function FloatingTerminal({
               if ((event.target as Element | null)?.closest?.('[data-floating-window], [role="dialog"]'))
                 event.preventDefault();
             }}
-            className="sheet-right fixed inset-y-0 right-0 z-50 flex w-[min(26rem,100vw)] flex-col border-l border-border bg-background pt-[env(safe-area-inset-top)] shadow-2xl outline-none"
+            className="sheet-right fixed inset-y-0 right-0 z-50 flex w-[min(26rem,100vw)] flex-col border-l border-border bg-dialog pt-[env(safe-area-inset-top)] shadow-2xl outline-none"
           >
             <div className="flex items-center gap-1 px-4 pb-2 pt-4">
               <Dialog.Title className="text-base font-semibold">Terminals</Dialog.Title>
@@ -187,11 +187,11 @@ export function FloatingTerminal({
                 aria-label="New terminal"
                 title="New terminal"
                 onClick={newTerminal}
-                className="ml-auto flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="ml-auto flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground legacy:rounded-md focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <PlusIcon />
               </button>
-              <Dialog.Close className="flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+              <Dialog.Close className="flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground legacy:rounded-md focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="sr-only">Close</span>
                 <svg
                   aria-hidden="true"
@@ -220,7 +220,7 @@ export function FloatingTerminal({
                     <button
                       type="button"
                       onClick={newTerminal}
-                      className="flex items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground outline-none hover:bg-primary/90 legacy:bg-foreground legacy:text-background legacy:hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <PlusIcon className="size-3.5" />
                       New terminal
@@ -231,7 +231,7 @@ export function FloatingTerminal({
                         setDrawer(false);
                         onExpand(null);
                       }}
-                      className="rounded-md border border-border px-3 py-1.5 text-xs text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                      className="rounded-control border border-input px-3 py-1.5 text-xs text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Open the Terminal view
                     </button>
@@ -324,7 +324,7 @@ function DrawerCard({
       type="button"
       aria-label={`Float ${item.name}`}
       onClick={event => onFloat(event.currentTarget.getBoundingClientRect())}
-      className="block w-full overflow-hidden rounded-lg border border-border bg-sidebar text-left outline-none transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring"
+      className="block w-full overflow-hidden rounded-xl border border-border bg-card text-left legacy:rounded-lg legacy:bg-sidebar outline-none transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring"
     >
       {/* The session's current screen, drawn as text at the terminal's own proportions. */}
       <span
@@ -358,7 +358,7 @@ function DrawerCard({
       <span className="flex items-center gap-2 px-3 py-2">
         <span
           aria-hidden="true"
-          className={`size-1.5 rounded-full ${item.alive ? 'bg-teal-400' : 'bg-muted-foreground/60'}`}
+          className={`size-1.5 rounded-full ${item.alive ? 'bg-success legacy:bg-teal-400' : 'bg-muted-foreground/60'}`}
         />
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{item.name}</span>
         <span className="text-[11px] text-muted-foreground">

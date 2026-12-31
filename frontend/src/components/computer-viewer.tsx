@@ -26,6 +26,11 @@ import {
 import { AnimatePresence, m } from 'motion/react';
 import { glide } from '@/lib/motion';
 import { computerPath, computerTerminalPath } from '@/lib/dashboard-location';
+import { menuSurface } from './computer-styles';
+
+/** A bar's icon button whose thing is on (Legacy: filled). Input live is always filled: it must stand out. */
+const toolOn =
+  'bg-accent text-foreground legacy:border-transparent legacy:bg-primary legacy:text-primary-foreground legacy:hover:bg-primary/90';
 
 /** Only GNOME/X11 computers bypass portal consent; Wayland ones keep their normal gate. The controller reports which each is;
  * the build-time flag is only the fallback for a controller that does not say. */
@@ -294,7 +299,7 @@ export function ComputerViewer({
       aria-label={`${computer.name} desktop`}
       className="computer-viewer-enter flex min-h-0 w-full flex-1 flex-col"
     >
-      <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 md:px-6">
+      <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 md:min-h-14 md:px-6 md:py-2 legacy:md:py-3">
         {/* Kibo Breadcrumb with Slash Separator, adapted to a real back action.
           The breadcrumb claims a full row on phones so the action buttons wrap
           below it instead of painting over the back control. */}
@@ -324,7 +329,7 @@ export function ComputerViewer({
             <div
               role="tablist"
               aria-label="Computer view"
-              className="flex shrink-0 items-center rounded-lg bg-muted p-1"
+              className="flex shrink-0 items-center rounded-xl bg-muted p-1 legacy:rounded-lg"
             >
               {(['desktop', 'terminal'] as const).map(value => {
                 const on = view === value;
@@ -338,14 +343,14 @@ export function ComputerViewer({
                       if (value === 'terminal') setInputEnabled(false);
                       setView(value);
                     }}
-                    className={`relative isolate flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-7 ${on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    className={`relative isolate flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs legacy:rounded-md font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-7 ${on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                   >
                     {on && (
                       <m.span
                         aria-hidden="true"
                         layoutId={`viewer-view-${id}`}
                         transition={glide}
-                        className="absolute inset-0 -z-10 rounded-md bg-background shadow-sm"
+                        className="absolute inset-0 -z-10 rounded-lg bg-card shadow-sm dark:bg-foreground/15 dark:shadow-none legacy:rounded-md dark:legacy:bg-background dark:legacy:shadow-sm"
                       />
                     )}
                     {value === 'desktop' ? (
@@ -377,7 +382,7 @@ export function ComputerViewer({
           <Button
             ref={inputToggleRef}
             type="button"
-            variant={inputEnabled ? 'default' : 'outline'}
+            variant={inputEnabled ? 'default' : 'tool'}
             size="sm"
             aria-pressed={inputEnabled}
             aria-label={`${inputEnabled ? 'Input live' : 'Input locked'}, human desktop input`}
@@ -398,7 +403,7 @@ export function ComputerViewer({
         {running && view === 'desktop' && (
           <Button
             type="button"
-            variant={soundOn ? 'default' : 'outline'}
+            variant="tool"
             size="sm"
             aria-pressed={soundOn}
             aria-disabled={!soundAvailable}
@@ -411,7 +416,7 @@ export function ComputerViewer({
                 : 'Desktop sound needs a secure (HTTPS) dashboard address'
             }
             onClick={() => soundAvailable && setSoundOn(on => !on)}
-            className={`size-11 shrink-0 p-0 md:size-8 ${soundAvailable ? '' : 'opacity-50'}`}
+            className={`size-11 shrink-0 p-0 md:size-8 ${soundOn ? toolOn : ''} ${soundAvailable ? '' : 'opacity-50'}`}
           >
             {soundOn ? <SoundOnIcon /> : <SoundOffIcon />}
           </Button>
@@ -419,12 +424,12 @@ export function ComputerViewer({
         {running && (
           <Button
             type="button"
-            variant={filesOpen ? 'default' : 'outline'}
+            variant="tool"
             size="sm"
             aria-label="File browser"
             title="Browse this computer’s files"
             onClick={() => setFilesOpen(true)}
-            className="size-11 shrink-0 p-0 md:size-8"
+            className={`size-11 shrink-0 p-0 md:size-8 ${filesOpen ? toolOn : ''}`}
           >
             <FolderIcon />
           </Button>
@@ -434,7 +439,7 @@ export function ComputerViewer({
             <DropdownMenu.Trigger asChild>
               <Button
                 type="button"
-                variant="outline"
+                variant="tool"
                 size="sm"
                 aria-label="Remote shortcuts"
                 title="Send keys"
@@ -451,7 +456,7 @@ export function ComputerViewer({
                 sideOffset={5}
                 collisionPadding={12}
                 aria-label="Remote shortcuts"
-                className="z-50 w-56 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+                className={`z-50 w-56 ${menuSurface} motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]`}
               >
                 {(
                   [
@@ -465,7 +470,7 @@ export function ComputerViewer({
                   <DropdownMenu.Item
                     key={name}
                     onSelect={() => sendShortcut(name)}
-                    className="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2 outline-none focus:bg-muted focus:text-foreground data-[disabled]:opacity-50"
+                    className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 outline-none focus:bg-accent focus:text-foreground legacy:rounded-md data-[disabled]:opacity-50"
                   >
                     <span aria-hidden="true" className="w-4 text-center text-muted-foreground">
                       {symbol}
@@ -504,7 +509,7 @@ export function ComputerViewer({
               if (session !== terminalId) onRoute?.(computerTerminalPath(id, session));
             }}
           />
-          {onOpenComputer && <ComputerSwitcher currentId={id} onOpen={onOpenComputer} />}
+          {onOpenComputer && <ComputerSwitcher currentId={id} onOpen={onOpenComputer} onPage />}
         </div>
       )}
       <div
@@ -515,7 +520,7 @@ export function ComputerViewer({
             <ComputerRestartProgress restart={computer.restart} />
           </div>
         ) : !running ? (
-          <p role="status" className="m-auto px-5 text-center text-sm text-muted-foreground">
+          <p role="status" className="m-auto px-5 text-center text-sm text-[#a3a3a3]">
             Desktop unavailable. Its saved files remain until confirmed deletion.
           </p>
         ) : (

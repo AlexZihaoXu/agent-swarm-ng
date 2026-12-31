@@ -28,6 +28,7 @@ import { computersQuery } from '@/lib/computers-query';
 import { restartLabel as stepLabel, withLocalRestart, type ComputerRestart } from '@/lib/computer-restart';
 import { dialogOverlay } from '@/lib/styles';
 import { RenameDialog } from './rename-dialog';
+import { dialogField, dialogSurface, menuItem, menuSurface } from './computer-styles';
 import type { CardAgent } from './computer-card';
 type ComputerList = { computers: Computer[] };
 
@@ -54,7 +55,9 @@ function ComputerDialog({ children }: { children: ReactNode }) {
   return (
     <Dialog.Portal>
       <Dialog.Overlay className={dialogOverlay} />
-      <Dialog.Content className="computer-dialog fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background ao-card p-6 shadow-xl">
+      <Dialog.Content
+        className={`computer-dialog fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6 ${dialogSurface}`}
+      >
         {children}
       </Dialog.Content>
     </Dialog.Portal>
@@ -466,7 +469,7 @@ export function ComputersPanel({
                         ? `Limit reached (${maxComputers}). Delete a computer to create another.`
                         : 'Create computer'
                     }
-                    variant="outline"
+                    variant="tool"
                     aria-label="Create computer"
                     className="size-11 p-0 md:size-9"
                   >
@@ -494,7 +497,7 @@ export function ComputersPanel({
                       value={name}
                       disabled={createBusy}
                       onChange={event => setName(event.target.value)}
-                      className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
+                      className={`mt-2 sm:h-10 ${dialogField}`}
                     />
                     {limitsQuery.isError && (
                       <p role="alert" className="mt-4 text-sm text-destructive">
@@ -576,7 +579,10 @@ export function ComputersPanel({
                     className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 md:gap-5"
                   >
                     {[0, 1].map(index => (
-                      <div key={index} className="overflow-hidden rounded-xl border border-border bg-sidebar ao-card">
+                      <div
+                        key={index}
+                        className="overflow-hidden rounded-xl border border-border bg-card ao-card legacy:bg-sidebar"
+                      >
                         <Skeleton
                           className="aspect-video rounded-none"
                           style={{ animationDelay: `${index * 120}ms` }}
@@ -600,7 +606,7 @@ export function ComputersPanel({
                 {query.isSuccess && !query.data.controllerConnected && (
                   <p
                     role="status"
-                    className="mb-4 rounded-lg border border-border bg-sidebar p-3 text-sm text-muted-foreground"
+                    className="mb-4 rounded-xl border border-border bg-card p-3 legacy:rounded-lg legacy:bg-sidebar text-sm text-muted-foreground"
                   >
                     Computer management is offline. Saved computers remain visible; creation, deletion and previews are
                     unavailable.
@@ -657,7 +663,7 @@ export function ComputersPanel({
             </ContextMenu.Trigger>
             <ContextMenu.Portal>
               <ContextMenu.Content
-                className="context-menu-content phone-menu-targets z-50 min-w-56 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg"
+                className={`context-menu-content phone-menu-targets z-50 min-w-56 ${menuSurface}`}
                 onCloseAutoFocus={event => {
                   if (
                     createOpen ||
@@ -682,7 +688,7 @@ export function ComputersPanel({
                       onSelect={() => {
                         if (menuTarget) onOpen(menuTarget.id);
                       }}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={menuItem}
                     >
                       <MenuIcon path="M3 5.5h18v13H3zM8 21h8" label="Open desktop" />
                       Open
@@ -699,7 +705,7 @@ export function ComputersPanel({
                         if (menuTarget.state === 'running') setPowerOffTarget(menuTarget);
                         else void submitPower(menuTarget, 'start');
                       }}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={menuItem}
                     >
                       <MenuIcon path="M12 3v9M6.5 6.5a8 8 0 1 0 11 0" label="Power" />
                       {menuTarget?.state === 'running' ? 'Power off' : 'Power on'}
@@ -714,7 +720,7 @@ export function ComputersPanel({
                           setFilesOpen(true);
                         }
                       }}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={menuItem}
                     >
                       <MenuIcon path="M3 7h6l2 2h10v10H3zM8 13h8" label="Files" />
                       File browser
@@ -729,7 +735,7 @@ export function ComputersPanel({
                           setTerminalsOpen(true);
                         }
                       }}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={menuItem}
                     >
                       <MenuIcon path="m4 6 6 6-6 6M13 18h7" label="Terminal" />
                       Terminals
@@ -748,7 +754,7 @@ export function ComputersPanel({
                         setReplaceConfirmed(false);
                         if (menuTarget) onNavigate(`${computerPath(menuTarget.id)}/settings`);
                       }}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={menuItem}
                     >
                       <MenuIcon
                         path="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8M12 2.4v2.4M12 19.2v2.4M4.6 7.8l2 1.2M17.4 15l2 1.2M4.6 16.2l2-1.2M17.4 9l2-1.2M2.4 12h2.4M19.2 12h2.4"
@@ -759,13 +765,13 @@ export function ComputersPanel({
                     <ContextMenu.Item
                       disabled={!menuTarget}
                       onSelect={() => setRenameTarget(menuTarget)}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={menuItem}
                     >
                       <MenuIcon path="m15 5 4 4M5 15 16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1z" label="Rename" />
                       Rename
                     </ContextMenu.Item>
                     <ContextMenu.Separator className="my-1 h-px bg-border" />
-                    <div className="px-3 pb-1 pt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <div className="px-3 pb-1 pt-0.5 text-xs text-muted-foreground legacy:text-[10px] legacy:uppercase legacy:tracking-wide">
                       Danger zone
                     </div>
                     <ContextMenu.Item
@@ -775,7 +781,7 @@ export function ComputersPanel({
                         setDeleteError('');
                         if (menuTarget) onNavigate(`${computerPath(menuTarget.id)}/delete`);
                       }}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-destructive outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={`${menuItem} text-destructive`}
                     >
                       <MenuIcon path="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" label="Remove" />
                       Remove
@@ -786,15 +792,12 @@ export function ComputersPanel({
                     <ContextMenu.Item
                       disabled={!query.data?.controllerConnected}
                       onSelect={() => onNavigate('/computers/new')}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
+                      className={menuItem}
                     >
                       <MenuIcon path="M12 5v14M5 12h14" label="New" />
                       New computer
                     </ContextMenu.Item>
-                    <ContextMenu.Item
-                      onSelect={() => void query.refetch()}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50"
-                    >
+                    <ContextMenu.Item onSelect={() => void query.refetch()} className={menuItem}>
                       <MenuIcon path="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" label="Refresh" />
                       Refresh
                     </ContextMenu.Item>
@@ -855,7 +858,7 @@ export function ComputersPanel({
                 disabled={settingsBusy}
               />
               {rebuild && (
-                <div className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+                <div className="mt-4 rounded-xl border border-warning/40 legacy:rounded-lg bg-warning/10 p-3 text-sm text-warning">
                   <p role="alert">
                     {updateImage ? 'Updating the image' : keptChanged ? 'Changing what it keeps' : 'Changing timezone'}{' '}
                     rebuilds the computer.{' '}
@@ -957,7 +960,7 @@ export function ComputersPanel({
                 value={confirmation}
                 disabled={deleteBusy}
                 onChange={event => setConfirmation(event.target.value)}
-                className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10 sm:text-sm"
+                className={`mt-2 sm:h-10 ${dialogField}`}
               />
               {deleteError && (
                 <p role="alert" className="mt-4 text-sm text-destructive">
@@ -978,9 +981,9 @@ export function ComputersPanel({
                 </Dialog.Close>
                 <Button
                   type="submit"
-                  variant="outline"
+                  variant="destructive"
                   size="sm"
-                  className="min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0"
+                  className="ao-raised min-h-11 sm:min-h-0 legacy:border legacy:border-destructive/50 legacy:bg-background legacy:text-destructive legacy:hover:bg-destructive/10"
                   disabled={deleteBusy || confirmation !== shownDelete.name}
                 >
                   {deleteBusy ? 'Deleting…' : 'Delete computer'}
