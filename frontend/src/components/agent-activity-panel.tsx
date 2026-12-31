@@ -261,13 +261,15 @@ function Step({
           <div className="space-y-2 pb-1.5">
             {step.call && step.call.text && step.call.text !== step.call.label && (
               <div>
-                <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Input</p>
+                <p className="mb-1 text-[11px] font-medium text-muted-foreground legacy:text-[10px] legacy:uppercase legacy:tracking-wide">
+                  Input
+                </p>
                 <EntryText entry={step.call} history={history} expand={expand} />
               </div>
             )}
             {step.result && (
               <div>
-                <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="mb-1 text-[11px] font-medium text-muted-foreground legacy:text-[10px] legacy:uppercase legacy:tracking-wide">
                   {status === 'error' ? 'Error' : 'Result'}
                 </p>
                 {shot || <EntryText entry={step.result} history={history} expand={expand} terminal={terminal} />}
@@ -338,7 +340,7 @@ function Run({
     <section
       data-anchor-id={`run:${run.id}`}
       aria-label={`Run at ${time(run.started)}`}
-      className="card-enter rounded-xl border border-border bg-background/40 ao-card p-3"
+      className="card-enter rounded-xl border border-border bg-card ao-card legacy:bg-background/40 p-3"
       title={`Channel ${run.channelId} · Run ${run.id}`}
     >
       <Disclosure
@@ -349,7 +351,11 @@ function Run({
               aria-hidden="true"
               className={cn(
                 'size-2 shrink-0 rounded-full',
-                run.active ? 'presence-pulse bg-teal-400' : failed ? 'bg-red-400' : 'bg-muted-foreground/60',
+                run.active
+                  ? 'presence-pulse bg-live legacy:bg-teal-400'
+                  : failed
+                    ? 'bg-destructive legacy:bg-red-400'
+                    : 'bg-muted-foreground/60',
               )}
             />
             <span className="font-medium">{run.active ? 'Working' : failed ? 'Ended with an error' : 'Run'}</span>
@@ -512,7 +518,7 @@ export function AgentActivityPanel({
       <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!wide}>
         <Dialog.Trigger asChild>
           <Button
-            variant="outline"
+            variant="tool"
             size="sm"
             aria-label="Agent activity"
             title="Agent activity"
@@ -539,9 +545,9 @@ export function AgentActivityPanel({
           <Dialog.Content
             style={activityWidth.style}
             className={cn(
-              'fixed bottom-0 right-0 top-[calc(4rem+env(safe-area-inset-top))] flex w-full min-w-0 max-w-sm sm:top-14 md:w-[min(var(--panel-width),calc(100vw-24rem))] md:max-w-none flex-col border-l border-border bg-sidebar shadow-xl outline-none motion-safe:data-[state=open]:animate-[activity-in_180ms_ease-out] motion-safe:data-[state=closed]:animate-[activity-out_140ms_ease-in]',
+              'fixed bottom-0 right-0 top-[calc(4rem+env(safe-area-inset-top))] flex w-full min-w-0 max-w-sm sm:top-14 md:top-0 legacy:md:top-14 md:w-[min(var(--panel-width),calc(100vw-24rem))] md:max-w-none flex-col border-l border-border bg-background outline-none legacy:bg-sidebar legacy:shadow-xl motion-safe:data-[state=open]:animate-[activity-in_180ms_ease-out] motion-safe:data-[state=closed]:animate-[activity-out_140ms_ease-in]',
               // Docked beside the page on wide screens it is part of the page: floating windows (z-30 up) go over it.
-              wide ? 'z-20' : 'z-50',
+              wide ? 'z-20' : 'z-50 shadow-xl',
             )}
             onInteractOutside={event => {
               if (wide) event.preventDefault();
@@ -575,7 +581,7 @@ export function AgentActivityPanel({
                       side="bottom"
                       align="start"
                       sideOffset={6}
-                      className="context-menu-content z-[60] max-w-72 rounded-lg border border-border bg-popover p-3 text-xs leading-relaxed text-muted-foreground ao-top shadow-lg"
+                      className="context-menu-content z-[60] max-w-72 rounded-2xl border border-border bg-popover p-3.5 legacy:rounded-lg legacy:p-3 text-xs leading-relaxed text-muted-foreground ao-top shadow-lg"
                     >
                       Saved runtime history for operators; none of it is sent to chat. Reasoning appears only when the
                       model provides it, and credentials and hidden provider data are never stored here.
@@ -609,7 +615,11 @@ export function AgentActivityPanel({
                   <div
                     className={cn(
                       'h-full rounded-full transition-[width] duration-500',
-                      percent > 85 ? 'bg-red-400' : percent > 60 ? 'bg-amber-300' : 'bg-teal-400',
+                      percent > 85
+                        ? 'bg-[var(--usage-full)] legacy:bg-red-400'
+                        : percent > 60
+                          ? 'bg-[var(--usage-high)] legacy:bg-amber-300'
+                          : 'bg-live legacy:bg-teal-400',
                     )}
                     style={{ width: `${Number.isFinite(percent) ? Math.min(100, percent) : 0}%` }}
                   />

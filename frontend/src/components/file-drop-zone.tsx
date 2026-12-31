@@ -72,7 +72,7 @@ export function useDropZone(
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-black/45 p-6 motion-safe:animate-[fade-in_140ms_ease-out]"
     >
-      <div className="flex w-full max-w-md flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-foreground/50 bg-background/70 px-6 py-10 text-center shadow-2xl backdrop-blur-sm motion-safe:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)]">
+      <div className="flex w-full max-w-md flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-ring bg-popover px-6 py-10 text-center shadow-2xl legacy:rounded-3xl legacy:border-foreground/50 legacy:bg-background/70 legacy:backdrop-blur-sm motion-safe:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)]">
         <svg
           viewBox="0 0 24 24"
           fill="none"

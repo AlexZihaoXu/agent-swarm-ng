@@ -79,7 +79,13 @@ export function UsageDial({
         )}
       </span>
       <div className="min-w-0 leading-tight">
-        <div className={large ? 'text-sm font-semibold' : 'text-[10px] uppercase tracking-wide text-muted-foreground'}>
+        <div
+          className={
+            large
+              ? 'text-sm font-semibold'
+              : 'text-[11px] text-muted-foreground legacy:text-[10px] legacy:uppercase legacy:tracking-wide'
+          }
+        >
           {label}
         </div>
         <div

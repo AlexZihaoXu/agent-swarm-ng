@@ -181,7 +181,7 @@ export function ChatPanel({
             tabIndex={0}
             style={sidebar.style}
             className={cn(
-              'phone-list-enter min-h-0 w-full shrink-0 flex-col border-border bg-sidebar pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:relative md:flex md:flex-1 md:pb-0 legacy:md:w-[min(var(--panel-width),40vw)] legacy:md:flex-none legacy:md:border-r',
+              'phone-list-enter min-h-0 w-full shrink-0 flex-col border-border bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:relative md:flex md:flex-1 md:bg-sidebar md:pb-0 legacy:bg-sidebar legacy:md:w-[min(var(--panel-width),40vw)] legacy:md:flex-none legacy:md:border-r',
               mobile ? 'hidden' : 'flex',
             )}
             // A long press on a phone opens the same menu as a right-click.
@@ -227,7 +227,7 @@ export function ChatPanel({
                   onSaved={onGroup}
                 >
                   <Button
-                    variant="outline"
+                    variant="tool"
                     size="sm"
                     className="size-11 shrink-0 p-0 text-lg sm:size-8"
                     aria-label="Create group chat"
@@ -315,7 +315,7 @@ export function ChatPanel({
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Content
-            className="context-menu-content phone-menu-targets z-50 min-w-48 rounded-lg border border-border bg-popover p-1 ao-top shadow-lg"
+            className="context-menu-content phone-menu-targets z-50 min-w-48 rounded-2xl border border-border bg-popover p-1.5 ao-top legacy:rounded-lg legacy:p-1 shadow-lg"
             onCloseAutoFocus={event => {
               if (fromContext.current || renaming) event.preventDefault();
             }}
@@ -325,7 +325,7 @@ export function ChatPanel({
                 fromContext.current = true;
                 onNavigate('/agents/new', { state: { returnTo: window.location.pathname } });
               }}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+              className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
             >
               <AgentAddIcon className="size-4 shrink-0 text-muted-foreground" />
               Create new agent
@@ -335,7 +335,7 @@ export function ChatPanel({
                 fromContext.current = true;
                 onNavigate('/chat/groups/new');
               }}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+              className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
             >
               <span
                 aria-hidden="true"
@@ -347,7 +347,7 @@ export function ChatPanel({
             </ContextMenu.Item>
             <ContextMenu.Item
               onSelect={() => setImporting(true)}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+              className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
             >
               <UploadIcon className="size-4 shrink-0 text-muted-foreground" />
               Import agent…
@@ -357,7 +357,7 @@ export function ChatPanel({
                 onSelect={() =>
                   context.kind === 'group' ? onGroup(context.group) : onAgent(context.agent.id, context.agent.real)
                 }
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
               >
                 <svg
                   aria-hidden="true"
@@ -379,7 +379,7 @@ export function ChatPanel({
                   fromContext.current = true;
                   onAgentSettings(context.agent.id, context.agent.real);
                 }}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
               >
                 <SettingsIcon className="size-4 shrink-0" />
                 Agent settings
@@ -388,7 +388,7 @@ export function ChatPanel({
             {context && (
               <ContextMenu.Item
                 onSelect={() => setRenaming(context)}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
               >
                 <PencilIcon />
                 {context.kind === 'group' ? 'Rename group chat' : 'Rename agent'}
@@ -397,7 +397,7 @@ export function ChatPanel({
             {context?.kind === 'dm' && context.agent.real && (
               <ContextMenu.Item
                 onSelect={() => setExporting(context.agent)}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
               >
                 <DownloadIcon className="size-4 shrink-0" />
                 Export agent…
@@ -410,7 +410,7 @@ export function ChatPanel({
                     fromContext.current = true;
                     onNavigate(`${chatGroupPath(context.group.id)}/edit`, { state: { returnTo: '/chat' } });
                   }}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
                 >
                   <svg
                     aria-hidden="true"
@@ -433,7 +433,7 @@ export function ChatPanel({
                     fromContext.current = true;
                     onNavigate(`${chatGroupPath(context.group.id)}/delete`, { state: { returnTo: '/chat' } });
                   }}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none data-[highlighted]:bg-destructive/10"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md text-destructive outline-none data-[highlighted]:bg-destructive/10"
                 >
                   <svg
                     aria-hidden="true"
@@ -459,7 +459,7 @@ export function ChatPanel({
                     state: { returnTo: window.location.pathname },
                   });
                 }}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none data-[highlighted]:bg-destructive/10"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm legacy:rounded-md text-destructive outline-none data-[highlighted]:bg-destructive/10"
               >
                 <TrashIcon className="size-4 shrink-0" />
                 Delete agent

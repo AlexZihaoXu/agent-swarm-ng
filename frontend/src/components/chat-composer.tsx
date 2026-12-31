@@ -178,7 +178,7 @@ export function ChatComposer({
               title={`Attach files (up to ${MAX_ATTACHMENTS})`}
               disabled={disabled || files.length >= MAX_ATTACHMENTS}
               onClick={() => picker.current?.click()}
-              className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-50 sm:size-7"
+              className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-50 sm:size-8 legacy:sm:size-7"
             >
               <svg
                 aria-hidden="true"
@@ -224,14 +224,15 @@ export function ChatComposer({
           }
           aria-label={`Message ${name}`}
           placeholder={`Message ${name}…`}
-          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-2 text-base leading-5 outline-none placeholder:text-muted-foreground sm:min-h-7 sm:py-1 sm:text-sm"
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-2 text-base leading-5 outline-none placeholder:text-muted-foreground sm:min-h-8 sm:py-1.5 sm:text-sm legacy:sm:min-h-7 legacy:sm:py-1"
         />
         {busy && onStop && (
           <Button
             type="button"
             size="sm"
             aria-label="Stop response"
-            className="control-swap size-11 shrink-0 rounded-full p-0 sm:size-7"
+            // Neutral: the accent stays with Send, which shows beside it while you write.
+            className="control-swap size-11 shrink-0 rounded-full bg-foreground p-0 text-background hover:bg-foreground/85 legacy:bg-primary legacy:text-primary-foreground legacy:hover:bg-primary/90 sm:size-8 legacy:sm:size-7"
             onClick={onStop}
           >
             <span aria-hidden="true" className="size-2.5 rounded-sm bg-current" />

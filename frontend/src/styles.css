@@ -967,3 +967,28 @@ input[data-masked='true'] {
     transition: none;
   }
 }
+
+/* Chat: messages fade out under the header and above the composer (Legacy: they end at a line). */
+:root:not([data-look='legacy']) .chat-fade::before,
+:root:not([data-look='legacy']) .chat-fade::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  z-index: 5;
+  height: 20px;
+  pointer-events: none;
+}
+:root:not([data-look='legacy']) .chat-fade::before {
+  top: 0;
+  height: 12px;
+  background: linear-gradient(var(--background), transparent);
+}
+:root:not([data-look='legacy']) .chat-fade::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--background));
+}
+/* The sleeping agent's z's on light pages. */
+:root:not(.dark) .avatar-zzz > span {
+  color: var(--violet);
+  text-shadow: 0 0 3px var(--background);
+}

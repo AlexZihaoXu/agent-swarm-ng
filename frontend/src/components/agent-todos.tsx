@@ -43,14 +43,15 @@ export function AgentTodos({ todos }: { todos: Todo[] }) {
     .map(status => `${count(status)} ${LABELS[status]}`)
     .join(', ');
   return (
-    <div className="shrink-0 border-b border-border bg-card px-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]">
+    // A card on the messages' column (Legacy: a strip across the conversation).
+    <div className="mx-auto w-[calc(100%-2rem)] max-w-[53.5rem] shrink-0 rounded-xl border border-border bg-card px-3.5 legacy:w-full legacy:max-w-none legacy:rounded-none legacy:border-0 legacy:border-b legacy:px-4 motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={`${id}-list`}
         aria-label={`Todos: ${summary}${current ? `. Working on: ${current.content}` : ''}`}
         onClick={() => setOpen(value => !value)}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:min-h-8"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left text-xs outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:min-h-8"
       >
         <span className="font-medium text-foreground">Todos</span>
         <span className="flex items-center gap-2.5 tabular-nums text-muted-foreground" aria-hidden="true">

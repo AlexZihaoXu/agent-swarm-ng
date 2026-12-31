@@ -42,7 +42,12 @@ export function GroupMessages<M extends ShownMessage>({
     messages.map(message => message.id),
   );
   return (
-    <ol aria-label="Messages" aria-live="polite" aria-relevant="additions" className="mx-auto max-w-4xl py-3">
+    <ol
+      aria-label="Messages"
+      aria-live="polite"
+      aria-relevant="additions"
+      className="mx-auto max-w-4xl py-5 legacy:py-3"
+    >
       {reactions.isError && (
         <li>
           <ReactionLoadError failed retry={() => void reactions.refetch()} />
@@ -65,7 +70,7 @@ export function GroupMessages<M extends ShownMessage>({
           <time
             dateTime={date.toISOString()}
             title={date.toLocaleString()}
-            className="mt-1 block text-right text-[10px] leading-none opacity-60 md:hidden"
+            className="mt-1 block text-right text-[10px] leading-none opacity-75 md:hidden legacy:opacity-60"
           >
             {clock(message.timestamp)}
           </time>
@@ -75,7 +80,7 @@ export function GroupMessages<M extends ShownMessage>({
           human
             ? 'ao-raised rounded-2xl bg-bubble-own px-3.5 py-2 text-bubble-own-foreground'
             : // Phones show it as a bubble; wider screens as plain lines.
-              'max-md:ao-raised rounded-2xl bg-foreground/[0.07] px-3.5 py-2 md:rounded-md md:bg-transparent md:px-0 md:py-0.5',
+              'max-md:ao-raised rounded-2xl bg-bubble-agent px-3.5 py-2 md:rounded-md md:bg-transparent md:px-0 md:py-0.5',
         );
         const textBody = (
           <>

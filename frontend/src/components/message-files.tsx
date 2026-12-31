@@ -7,7 +7,6 @@ import { ImageViewer } from '@/components/image-viewer';
 import { HTML_VIEW_BYTES, fileContentUrl, isHtmlFile, previewChatFile, type ChatFile } from '@/lib/chat-files';
 import { cn } from '@/lib/utils';
 import { useScratchRevision } from '@/lib/scratch-writers';
-import 'highlight.js/styles/github-dark.css';
 import './message-markdown.css';
 
 const ChatVideoPlayer = lazy(() => import('@/components/chat-video-player'));
@@ -34,7 +33,7 @@ function DownloadLink({ file, className }: { file: ChatFile; className?: string 
 function DeletedFile({ file }: { file: ChatFile }) {
   const when = file.deleted?.at ? new Date(file.deleted.at) : null;
   return (
-    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-lg border border-dashed border-border bg-card px-3 py-2 text-muted-foreground">
+    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-xl border border-dashed border-border bg-card px-3 legacy:rounded-lg py-2 text-muted-foreground">
       <FileIcon className="size-7 shrink-0 opacity-60" />
       <span className="min-w-0">
         <span className="block truncate text-sm line-through" title={file.name}>
@@ -57,7 +56,7 @@ function DeletedFile({ file }: { file: ChatFile }) {
 /** Any other file: an icon, the name as a download link, and its size. */
 function GenericFile({ file }: { file: ChatFile }) {
   return (
-    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-lg border border-input bg-field px-3 py-2">
+    <div className="flex w-full max-w-sm min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 legacy:rounded-lg legacy:bg-field py-2">
       <FileIcon className="size-7 shrink-0 text-muted-foreground" />
       <span className="flex min-w-0 flex-col">
         <DownloadLink file={file} className="text-sm" />
@@ -114,8 +113,8 @@ function TextFile({ file }: { file: ChatFile }) {
   const highlighted = useHighlighted(text, file.name);
   const more = preview.data && (preview.data.nextOffset !== null || preview.data.previewLimited);
   return (
-    <div className="message-code w-full min-w-0 overflow-hidden rounded-lg border border-border bg-code text-foreground">
-      <div className="flex min-w-0 items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5">
+    <div className="message-code w-full min-w-0 overflow-hidden rounded-xl border border-border bg-code text-foreground legacy:rounded-lg">
+      <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5 legacy:bg-muted/40">
         <FileIcon />
         <DownloadLink file={file} className="text-xs" />
         {file.scratch ? (
@@ -173,7 +172,7 @@ function TextFile({ file }: { file: ChatFile }) {
           {!expanded && more && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-b from-transparent to-sidebar"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-b from-transparent to-code"
             />
           )}
         </div>
@@ -206,7 +205,7 @@ function TextFile({ file }: { file: ChatFile }) {
 /** A video: the same name/size bar as a text preview (with a speed button once the player loads), over a player. */
 function VideoFile({ file }: { file: ChatFile }) {
   const bar = (speed?: ReactNode) => (
-    <div className="flex min-w-0 items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5">
+    <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5 legacy:bg-muted/40">
       <FileIcon />
       <DownloadLink file={file} className="text-xs" />
       <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{fileSize(file.size)}</span>
@@ -215,7 +214,7 @@ function VideoFile({ file }: { file: ChatFile }) {
   );
   return (
     // A set width (a video has no size until it loads; the message column would shrink it to its name).
-    <div className="w-[28rem] max-w-full min-w-0 overflow-hidden rounded-lg border border-border bg-sidebar text-foreground">
+    <div className="w-[28rem] max-w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card text-foreground legacy:rounded-lg legacy:bg-sidebar">
       <Suspense
         fallback={
           <>
@@ -247,7 +246,7 @@ function ImageGrid({ images }: { images: ChatFile[] }) {
           onClick={() => setShown(index)}
           aria-label={`View ${image.name}`}
           title={image.name}
-          className="block min-w-0 cursor-zoom-in overflow-hidden rounded-lg border border-border bg-sidebar p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="block min-w-0 cursor-zoom-in overflow-hidden rounded-xl border border-border bg-card p-0 legacy:rounded-lg legacy:bg-sidebar outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <img
             src={fileContentUrl(image.id)}

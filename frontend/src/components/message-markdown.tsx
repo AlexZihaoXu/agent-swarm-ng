@@ -7,7 +7,6 @@ import { toString } from 'hast-util-to-string';
 import type { Parent, PhrasingContent } from 'mdast';
 import { Button } from '@/components/ui/button';
 import { remarkTicketRefs, TicketChip, useTicketScope } from '@/components/ticket-refs';
-import 'highlight.js/styles/github-dark.css';
 import './message-markdown.css';
 
 interface SpoilerNode extends Parent {
@@ -45,7 +44,7 @@ function Spoiler({ children }: { children: ReactNode }) {
         event.stopPropagation();
         setRevealed(value => !value);
       }}
-      className={`rounded px-1 text-left align-baseline outline-none focus-visible:ring-1 focus-visible:ring-current ${revealed ? 'bg-black/10' : 'bg-muted'}`}
+      className={`rounded px-1 text-left align-baseline outline-none focus-visible:ring-1 focus-visible:ring-current ${revealed ? 'bg-foreground/10 legacy:bg-black/10' : 'bg-foreground/15 legacy:bg-muted'}`}
     >
       <span aria-hidden={!revealed} className={revealed ? '' : 'invisible'}>
         {children}
@@ -70,14 +69,14 @@ function CodeBlock({ code, language, children }: { code: string; language: strin
     timer.current = setTimeout(() => setCopy('idle'), 2000);
   }
   return (
-    <div className="message-code overflow-hidden rounded-lg border border-border bg-code text-foreground">
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-3 py-1">
+    <div className="message-code overflow-hidden rounded-xl border border-border bg-code text-foreground legacy:rounded-lg">
+      <div className="flex items-center justify-between gap-3 border-border px-3 pt-1 legacy:border-b legacy:bg-muted/40 legacy:pb-1">
         <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{language || 'text'}</span>
         <Button
           type="button"
-          variant="outline"
+          variant="tool"
           size="sm"
-          className="h-7 shrink-0 border-0 px-2 text-xs"
+          className="h-7 shrink-0 border-0 px-2 text-xs text-muted-foreground legacy:text-foreground"
           aria-label={copy === 'copied' ? 'Copied code' : 'Copy code'}
           onClick={() => void copyCode()}
         >
@@ -87,7 +86,7 @@ function CodeBlock({ code, language, children }: { code: string; language: strin
       <pre
         tabIndex={0}
         aria-label={`${language || 'Plain text'} code`}
-        className="overflow-x-auto p-3 text-xs leading-relaxed outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+        className="overflow-x-auto p-3 pt-1.5 legacy:pt-3 text-xs leading-relaxed outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {children}
       </pre>

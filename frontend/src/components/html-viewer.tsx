@@ -37,7 +37,7 @@ export function HtmlViewer({ id, name, revision = 0 }: { id: string; name: strin
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
           className={cn(
-            'fixed inset-0 z-50 flex flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] outline-none sm:inset-auto sm:pb-0 sm:top-1/2 sm:left-1/2 sm:h-[min(90dvh,60rem)] sm:w-[calc(100%-2rem)] sm:max-w-6xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border sm:shadow-xl ao-card',
+            'fixed inset-0 z-50 flex flex-col overflow-hidden bg-dialog pb-[env(safe-area-inset-bottom)] outline-none sm:inset-auto sm:pb-0 sm:top-1/2 sm:left-1/2 sm:h-[min(90dvh,60rem)] sm:w-[calc(100%-2rem)] sm:max-w-6xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:border-border legacy:sm:rounded-xl sm:shadow-xl ao-card',
             dialogMotion,
           )}
         >

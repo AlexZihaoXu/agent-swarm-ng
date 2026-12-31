@@ -111,7 +111,7 @@ export function GroupEditor({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
-          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background ao-card p-6 shadow-xl ${dialogMotion}`}
+          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-dialog ao-card p-6 legacy:rounded-xl shadow-xl ${dialogMotion}`}
         >
           <Dialog.Title className="text-lg font-semibold">
             {group ? 'Edit group chat' : 'Create group chat'}
@@ -136,7 +136,7 @@ export function GroupEditor({
                 maxLength={80}
                 required
                 disabled={saving}
-                className="h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
+                className="h-11 rounded-xl border border-input bg-field px-3 legacy:rounded-md legacy:bg-background text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
               />
             </label>
             {!group && (
@@ -170,12 +170,12 @@ export function GroupEditor({
               {chosen.length ? (
                 <ul
                   aria-label="Chosen agents"
-                  className="max-h-56 overflow-y-auto overscroll-contain rounded-md border border-border bg-background p-1"
+                  className="max-h-56 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-1 legacy:rounded-md legacy:bg-background"
                 >
                   {chosen.map(agent => (
                     <li
                       key={agent.id}
-                      className="flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-muted/50 sm:min-h-9"
+                      className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 py-1 hover:bg-muted/50 legacy:rounded-md sm:min-h-9"
                     >
                       <AgentAvatar initials={agent.name.slice(0, 2)} avatar={agent.avatar ?? defaultAvatar(agent.id)} />
                       <span className="min-w-0 flex-1 truncate text-sm">{agent.name}</span>
@@ -193,7 +193,7 @@ export function GroupEditor({
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
+                <p className="rounded-xl border border-dashed legacy:rounded-md border-border px-3 py-4 text-center text-xs text-muted-foreground">
                   No agents yet. Add up to 16.
                 </p>
               )}

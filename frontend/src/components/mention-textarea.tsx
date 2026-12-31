@@ -101,7 +101,7 @@ export function MentionTextarea({
           id={listId}
           role="listbox"
           aria-label="Mention an agent"
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-xl motion-safe:animate-[view-in_140ms_ease-out]"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-lg legacy:rounded-lg legacy:p-1 legacy:shadow-xl motion-safe:animate-[view-in_140ms_ease-out]"
         >
           {matches.map((agent, index) => (
             <li
@@ -114,8 +114,8 @@ export function MentionTextarea({
               onClick={() => pick(agent)}
               onMouseMove={() => setActive(index)}
               className={cn(
-                'flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm md:min-h-0',
-                index === current && 'bg-muted',
+                'flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm legacy:rounded-md md:min-h-0',
+                index === current && 'bg-accent',
               )}
             >
               <span className="relative size-6 shrink-0">
