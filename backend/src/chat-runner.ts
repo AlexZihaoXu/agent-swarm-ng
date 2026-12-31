@@ -28,6 +28,7 @@ import { triageGate } from './triage-gate';
 import { fixedPromptProblem, formatContextUsage } from './context-usage';
 import { createPublicationTyping } from './publication-typing';
 import type { BackgroundCompactor } from './background-compaction';
+import type { createHelpers } from './agent-helpers';
 import { AgentSessionStore } from './agent-session-store';
 import type { ActivityStore } from './activity-store';
 import { forkBasis, type ForkBasis } from './computer-use/watch-judge';
@@ -78,6 +79,8 @@ export type InboxHooks = {
    * whether it continues. `stoppedOn`/`stopped`: the list a check last decided to stop on (not checked again).
    */
   todos?: { get: () => Promise<Todo[]>; stoppedOn: () => string | undefined; stopped: (list: string) => void };
+  /** The turn's helpers (docs/agent-helpers.md): they use its live session's model and end with it. */
+  helpers?: Pick<ReturnType<typeof createHelpers>, 'bind' | 'close'>;
   /** Time notes (docs/agent-time.md#time-notes): one per clock window of `minutes`; `last`/`given` its window. */
   timeNotes?: {
     /** The owner's zone (docs/users.md#time-zone), else the platform's. */
@@ -184,6 +187,7 @@ export async function runChat(
       saved: Boolean(hooks.sessionStore),
       ...(fallback?.run ? { endpointId: () => fallback.run!.choice.endpointId } : {}),
     });
+    hooks.helpers?.bind({ session, activity, endpointId: () => fallback?.run?.choice.endpointId });
     if (hooks.sessionStore && !restored && session.sessionManager.getEntries().length)
       await hooks.sessionStore.save(channel.agentId, session.sessionManager);
     const live = session;
@@ -773,6 +777,7 @@ export async function runChat(
     unsubscribe();
     signal.removeEventListener('abort', abort);
     await checkpoint;
+    await hooks.helpers?.close();
     // Dropped (also after a failure or Stop): nothing of it is kept but its note, and what it claimed is given back.
     if (heartbeat && !promoted) {
       dropped = true;

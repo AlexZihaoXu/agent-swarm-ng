@@ -73,13 +73,20 @@ export class ActivityStore {
     if (!saved || saved === 'changed') throw new Error('Activity entry could not be saved.');
     return saved;
   }
-  async page(agentId: string, before?: number) {
+  /**
+   * The newest entries before a cursor. A helper's steps (`<helper entry>:…`, docs/agent-helpers.md) are left out, so
+   * they never push the agent's own activity away; `helper` reads one helper's.
+   */
+  async page(agentId: string, before?: number, helper?: string) {
     await this.database.initialize();
     const rows = await this.database.client.$queryRawUnsafe<Row[]>(
       `SELECT ${columns}, substr(CAST(text AS BLOB), 1, ?) AS bytes FROM Activity
-      WHERE agentId = ? ${before === undefined ? '' : 'AND sequence < ?'} ORDER BY sequence DESC LIMIT ?`,
+      WHERE agentId = ? AND ${helper === undefined ? `instr(id, '-helper:') = 0` : 'id > ? AND id < ?'}
+      ${before === undefined ? '' : 'AND sequence < ?'} ORDER BY sequence DESC LIMIT ?`,
       ACTIVITY_CHUNK_SIZE + 4,
       agentId,
+      // Every id starting with "<helper>:" (";" is the character after ":").
+      ...(helper === undefined ? [] : [`${helper}:`, `${helper};`]),
       ...(before === undefined ? [] : [before]),
       ACTIVITY_PAGE_SIZE + 1,
     );

@@ -83,6 +83,8 @@ export const Dashboard = Type.Object({
       active: Series,
       tokens: TokenTypes,
       tokenTotals: TokenTotals,
+      /** Of all its tokens, what its helpers used (docs/agent-helpers.md). */
+      helperTokens: Type.Number(),
       cost: Type.Number(),
     }),
   ),
@@ -264,6 +266,7 @@ export async function dashboardData(
       cacheWrite: summed(count),
       reasoning: summed(count),
     },
+    helperTokens: 0,
     cost: 0,
   }));
   const byAgent = new Map(agentViews.map(view => [view.id, view]));
@@ -281,6 +284,7 @@ export async function dashboardData(
           cacheWrite: summed(count),
           reasoning: summed(count),
         },
+        helperTokens: 0,
         cost: 0,
       };
       byAgent.set(DELETED.id, view);
@@ -315,6 +319,8 @@ export async function dashboardData(
     view.tokens.cacheWrite[i]! += event.cacheWrite;
     view.tokens.reasoning[i]! += event.reasoning;
     view.cost += event.cost;
+    if (event.purpose === 'helper')
+      view.helperTokens += event.input + event.output + event.cacheRead + event.cacheWrite;
     const custom = event.provider === CUSTOM_PROVIDER;
     const key = custom ? `endpoint:${event.endpointId ?? 'unknown'}` : event.provider;
     let provider = providers.get(key);
@@ -385,6 +391,7 @@ export async function dashboardData(
         cacheWrite: total(view.tokens.cacheWrite),
         reasoning: total(view.tokens.reasoning),
       },
+      helperTokens: view.helperTokens,
       cost: view.cost,
     })),
     providers: [...providers.entries()]

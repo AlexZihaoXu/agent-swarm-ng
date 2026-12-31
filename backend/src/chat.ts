@@ -138,6 +138,8 @@ const Agent = Type.Object(
     paused: Type.Boolean(),
     /** Minutes per clock window with one time note while it works (0: off; docs/agent-time.md#time-notes). */
     timeNoteMinutes: Type.Integer(),
+    /** Whether it may hand side tasks to helpers (docs/agent-helpers.md). */
+    helpersEnabled: Type.Boolean(),
     /** The ticket tools its owner granted (docs/tickets.md); none by default. */
     ticketTools: Type.Array(TicketTool),
     /** Its todo list (todo_write, docs/agent-todos.md); live changes come as todos_updated events. */
@@ -209,6 +211,7 @@ function agentView(
     paused: agent.paused,
     todos: parseTodos(agent.todos),
     timeNoteMinutes: agent.timeNoteMinutes,
+    helpersEnabled: agent.helpersEnabled,
     ticketTools: parseGrant(agent.ticketTools) as TicketToolName[],
     heartbeat: {
       enabled: agent.heartbeatEnabled,
@@ -564,6 +567,7 @@ export function registerChat(
       compaction?: Partial<Static<typeof Compaction>>;
       heartbeat?: Partial<Static<typeof Heartbeat>>;
       timeNoteMinutes?: number;
+      helpersEnabled?: boolean;
       ticketTools?: TicketToolName[];
       instructions?: string;
       models?: Static<typeof ModelChoice>[];
@@ -584,6 +588,8 @@ export function registerChat(
             heartbeat: Type.Optional(Type.Partial(Heartbeat)),
             /** Minutes per clock window with one time note while working (0: off; docs/agent-time.md#time-notes). */
             timeNoteMinutes: Type.Optional(Type.Union(TIME_NOTE_CHOICES.map(value => Type.Literal(value)))),
+            /** Helpers for side tasks (docs/agent-helpers.md); checked each time it starts one. */
+            helpersEnabled: Type.Optional(Type.Boolean()),
             /** The ticket tools granted (docs/tickets.md), the whole list; they apply from its next turn. */
             ticketTools: Type.Optional(Type.Array(TicketTool, { maxItems: TICKET_TOOLS.length, uniqueItems: true })),
             instructions: Type.Optional(Type.String({ maxLength: 20000 })),
@@ -603,7 +609,16 @@ export function registerChat(
       // policy alone can change at any time (it is read when the next summary starts).
       // Instructions and the name too: the next turn reads them; a running turn keeps the ones it started with.
       const identity = Object.keys(request.body).some(
-        key => !['compaction', 'instructions', 'heartbeat', 'timeNoteMinutes', 'ticketTools', 'name'].includes(key),
+        key =>
+          ![
+            'compaction',
+            'instructions',
+            'heartbeat',
+            'timeNoteMinutes',
+            'helpersEnabled',
+            'ticketTools',
+            'name',
+          ].includes(key),
       );
       if (active.has(id) || (identity && runs.has(id)))
         return reply
@@ -664,6 +679,7 @@ export function registerChat(
             heartbeatTo: to,
             heartbeatChecklist: beat.checklist?.trim() ?? record.heartbeatChecklist,
             timeNoteMinutes: request.body.timeNoteMinutes ?? record.timeNoteMinutes,
+            helpersEnabled: request.body.helpersEnabled ?? record.helpersEnabled,
             ticketTools: request.body.ticketTools ? JSON.stringify(request.body.ticketTools) : record.ticketTools,
           }),
           connections.chains,
