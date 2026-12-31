@@ -49,6 +49,18 @@ const agents = people.map(([id, name, last, minutes]) => ({
   channelId: id,
   endpointId: 'provider:openai-codex',
   model: 'gpt-5.5',
+  models: [
+    ['gpt-5.5', 'medium'],
+    ['gpt-5.5-mini', 'low'],
+  ].map(([model, thinkingLevel]) => ({
+    endpointId: 'provider:openai-codex',
+    model: model!,
+    thinkingLevel: thinkingLevel as 'medium' | 'low',
+    attempts: 3,
+    tooBig: 'skip' as const,
+    comeBack: 5,
+  })),
+  activeModel: 0,
   thinkingLevel: 'medium' as const,
   createdAt: ago(60 * 24 * 30),
   lastMessage: message(id, 9, 'assistant', last, minutes),
