@@ -102,8 +102,13 @@ test('the phone bottom navigation and one-row conversation headers navigate clea
   const lastNote = await bounds(page.getByText('Save endpoints to keep them after restart.', { exact: false }));
   expect(lastNote.y + lastNote.height).toBeLessThan((await bounds(tabs)).y);
   await page.setViewportSize({ width: 900, height: 700 });
+  // Beside the page, at the top of the sidebar.
   const desktopTabs = await bounds(tabs);
-  expect(desktopTabs.y).toBeLessThan(30);
+  expect(desktopTabs.x).toBeLessThan(30);
+  expect(desktopTabs.y).toBeLessThan(80);
+  expect(desktopTabs.x + desktopTabs.width).toBeLessThanOrEqual(
+    (await bounds(page.getByRole('region', { name: 'Settings' }))).x,
+  );
 });
 
 test('phone navigation transitions animate only when motion is allowed', async ({ page }) => {

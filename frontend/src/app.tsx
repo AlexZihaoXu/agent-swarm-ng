@@ -1032,7 +1032,7 @@ export function App() {
                   mobileConversation ? 'flex' : 'hidden',
                 )}
               >
-                <header className="flex min-h-11 shrink-0 flex-nowrap items-center gap-x-1 border-b border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] md:flex-wrap md:gap-x-2 md:gap-y-1.5">
+                <header className="flex min-h-11 shrink-0 flex-nowrap items-center gap-x-1 border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] legacy:border-b md:flex-wrap md:min-h-14 legacy:md:min-h-11 md:gap-x-2 md:gap-y-1.5">
                   {isPhone ? (
                     <button
                       type="button"
@@ -1152,7 +1152,7 @@ export function App() {
                                 ]
                               : []),
                           ]}
-                          triggerClassName="!h-11 !w-full !justify-between !px-3 !text-sm md:!h-7 md:!min-h-0 md:!px-2 md:!text-xs"
+                          triggerClassName="border-transparent bg-foreground/5 enabled:hover:bg-accent legacy:border-input legacy:bg-field legacy:enabled:hover:bg-muted !h-11 !w-full !justify-between !px-3 !text-sm md:!h-7 md:!min-h-0 md:!px-2 md:!text-xs"
                           contentClassName="min-w-52 md:min-w-0"
                           triggerContent={
                             isPhone ? (
@@ -1261,7 +1261,7 @@ export function App() {
                     )
                   }
                   // Keyed per conversation: switching settles the new one in.
-                  className="view-enter min-h-0 flex-1"
+                  className="chat-fade view-enter min-h-0 flex-1"
                 >
                   {conversationPeer === 'you' ? (
                     <>
@@ -1366,7 +1366,7 @@ export function App() {
                   // Imported and not yet reviewed (docs/agent-export.md): nothing can be sent until it is resumed.
                   <div
                     role="status"
-                    className="mx-auto flex w-full max-w-4xl shrink-0 flex-wrap items-center justify-center gap-3 border-t border-border px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 text-sm text-muted-foreground sm:py-3"
+                    className="mx-auto flex w-full max-w-4xl shrink-0 flex-wrap items-center justify-center gap-3 border-border px-5 legacy:border-t pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 text-sm text-muted-foreground sm:py-3"
                   >
                     <span>{agent.name} is paused until you review its settings and resume it.</span>
                     <Button type="button" size="sm" variant="outline" onClick={() => navigate(agentPath(agent.id))}>
@@ -1427,7 +1427,7 @@ export function App() {
                 ) : (
                   <div
                     aria-label="Agent conversation status"
-                    className="shrink-0 border-t border-border px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:py-3"
+                    className="shrink-0 border-border px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:py-3 legacy:border-t"
                   >
                     {discordChannel ? (
                       <p className="text-center text-xs text-muted-foreground">

@@ -1,3 +1,117 @@
+/* Code colours (highlight.js classes): GitHub's light palette on --code in light themes, its dark one in dark themes.
+   All read at 4.5:1. */
+:root {
+  --inline-code: color-mix(in srgb, currentColor 8%, transparent);
+  --quote-line: color-mix(in srgb, currentColor 30%, transparent);
+  --hl-keyword: #cf222e;
+  --hl-title: #8250df;
+  --hl-constant: #0550ae;
+  --hl-string: #0a3069;
+  --hl-builtin: #953800;
+  --hl-comment: #59636e;
+  --hl-tag: #116329;
+  --hl-section: #0550ae;
+  --hl-bullet: #7d4e00;
+  --hl-added: #116329;
+  --hl-added-back: #dafbe1;
+  --hl-removed: #82071e;
+  --hl-removed-back: #ffebe9;
+}
+.dark {
+  --inline-code: color-mix(in srgb, currentColor 11%, transparent);
+  --hl-keyword: #ff7b72;
+  --hl-title: #d2a8ff;
+  --hl-constant: #79c0ff;
+  --hl-string: #a5d6ff;
+  --hl-builtin: #ffa657;
+  --hl-comment: #9198a1;
+  --hl-tag: #7ee787;
+  --hl-section: #79c0ff;
+  --hl-bullet: #f2cc60;
+  --hl-added: #aff5b4;
+  --hl-added-back: #033a16;
+  --hl-removed: #ffdcd7;
+  --hl-removed-back: #67060c;
+}
+[data-look='legacy'] {
+  --inline-code: rgb(0 0 0 / 15%);
+  --quote-line: currentColor;
+  --hl-comment: #8b949e;
+  --hl-section: #1f6feb;
+}
+.hljs,
+.hljs-subst {
+  color: var(--foreground);
+}
+[data-look='legacy'] :is(.hljs, .hljs-subst) {
+  color: #c9d1d9;
+}
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  color: var(--hl-keyword);
+}
+.hljs-title {
+  color: var(--hl-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable:not(.language_),
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--hl-constant);
+}
+.hljs-regexp,
+.hljs-string,
+.hljs-meta .hljs-string {
+  color: var(--hl-string);
+}
+.hljs-built_in,
+.hljs-symbol {
+  color: var(--hl-builtin);
+}
+.hljs-comment,
+.hljs-code,
+.hljs-formula {
+  color: var(--hl-comment);
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-tag,
+.hljs-selector-pseudo {
+  color: var(--hl-tag);
+}
+.hljs-section {
+  color: var(--hl-section);
+  font-weight: bold;
+}
+.hljs-bullet {
+  color: var(--hl-bullet);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: bold;
+}
+.hljs-addition {
+  color: var(--hl-added);
+  background-color: var(--hl-added-back);
+}
+.hljs-deletion {
+  color: var(--hl-removed);
+  background-color: var(--hl-removed-back);
+}
+
 .message-preview {
   white-space: nowrap;
 }
@@ -5,8 +119,8 @@
   font-weight: 650;
 }
 .message-preview code {
-  border-radius: 3px;
-  background: rgb(0 0 0 / 15%);
+  border-radius: 4px;
+  background: var(--inline-code);
   padding: 0.1em 0.2em;
   font-size: 0.9em;
 }
@@ -59,7 +173,7 @@
   margin-top: 0.3rem;
 }
 .message-markdown blockquote {
-  border-left: 3px solid currentColor;
+  border-left: 3px solid var(--quote-line);
   padding-left: 0.75rem;
   opacity: 0.85;
 }
@@ -68,8 +182,8 @@
   opacity: 0.3;
 }
 .message-markdown :not(pre) > code {
-  border-radius: 4px;
-  background: rgb(0 0 0 / 15%);
+  border-radius: 5px;
+  background: var(--inline-code);
   padding: 0.1em 0.3em;
   font-size: 0.9em;
   white-space: pre-wrap;
@@ -101,12 +215,32 @@
   font-size: 0.9em;
 }
 .message-table :is(th, td) {
-  border: 1px solid currentColor;
-  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  padding: 0.4rem 0.75rem;
   text-align: left;
   overflow-wrap: normal;
 }
 .message-table th {
   font-weight: 650;
+  border-bottom-color: color-mix(in srgb, currentColor 28%, transparent);
+}
+.message-table :is(th, td):first-child {
+  padding-left: 0;
+}
+.message-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+[data-look='legacy'] .message-table :is(th, td),
+[data-look='legacy'] .message-table tbody tr:last-child td {
+  border: 1px solid currentColor;
+  padding: 0.35rem 0.6rem;
+}
+[data-look='legacy'] .message-table th {
   background: rgb(0 0 0 / 8%);
+}
+[data-look='legacy'] .message-preview code {
+  border-radius: 3px;
+}
+[data-look='legacy'] .message-markdown :not(pre) > code {
+  border-radius: 4px;
 }

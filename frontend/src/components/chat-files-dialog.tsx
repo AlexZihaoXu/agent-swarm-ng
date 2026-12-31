@@ -13,7 +13,7 @@ import { deleteChatFile, fileContentUrl, listChatFiles, type ChatFile, type Chat
 import { cn } from '@/lib/utils';
 
 const inputClass =
-  'h-10 min-w-0 rounded-md border border-input bg-field px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
+  'h-10 min-w-0 rounded-xl border border-input bg-field legacy:rounded-md px-3 text-base outline-none focus-visible:ring-1 focus-visible:ring-ring sm:text-sm';
 const kindLabel: Record<ChatFile['kind'], string> = {
   image: 'Image',
   video: 'Video',
@@ -126,7 +126,7 @@ export function ChatFilesDialog({
       <Dialog.Trigger asChild>
         <Button
           ref={trigger}
-          variant="outline"
+          variant="tool"
           size="sm"
           aria-label="Chat files"
           title="Files"
@@ -156,9 +156,9 @@ export function ChatFilesDialog({
             event.preventDefault();
             target.focus();
           }}
-          className="fixed left-1/2 top-1/2 z-50 flex h-[min(85dvh,44rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background ao-card shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]"
+          className="fixed left-1/2 top-1/2 z-50 flex h-[min(85dvh,44rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] min-w-0 max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-dialog ao-card legacy:rounded-xl shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in] sm:w-[calc(100%-2rem)]"
         >
-          <header className="shrink-0 border-b border-border px-3 py-3 sm:px-5">
+          <header className="shrink-0 border-border px-3 pb-1 pt-3 sm:px-5 legacy:border-b legacy:pb-3">
             <div className="flex min-w-0 items-center justify-between gap-3">
               <Dialog.Title className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">
                 Files · {title}
@@ -327,7 +327,7 @@ export function ChatFilesDialog({
                           </time>
                           <span role="cell" className="flex justify-end">
                             <Button
-                              variant="outline"
+                              variant="tool"
                               size="sm"
                               aria-label={`Delete ${file.name}`}
                               title="Delete"

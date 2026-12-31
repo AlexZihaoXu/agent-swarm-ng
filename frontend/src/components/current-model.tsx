@@ -31,8 +31,10 @@ export function CurrentModel({ agent, className }: { agent: RealAgent; className
       title={description}
       data-testid="current-model"
       className={cn(
-        'inline-flex h-7 min-w-0 max-w-[9rem] items-center gap-1 rounded-md border px-2 text-xs sm:max-w-[14rem]',
-        fallback ? 'border-warning/40 bg-warning/10 text-warning' : 'border-border bg-muted/40 text-muted-foreground',
+        'inline-flex h-7 min-w-0 max-w-[9rem] items-center gap-1 rounded-full border px-2 text-xs sm:max-w-[14rem] legacy:rounded-md',
+        fallback
+          ? 'border-warning/40 bg-warning/10 text-warning'
+          : 'border-transparent text-muted-foreground legacy:border-border legacy:bg-muted/40',
         className,
       )}
     >

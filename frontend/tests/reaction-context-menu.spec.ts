@@ -4,6 +4,8 @@ test('right-click menus share a surface and fade-scale from their anchor, highli
   page,
 }) => {
   await page.goto('/chat/agents/avery');
+  // The theme's menu surface (light, as the browser asks).
+  const surface = 'rgb(255, 255, 255)';
   const bubble = page.locator('[data-message-id="avery-0"]');
   const other = page.locator('[data-message-id="avery-1"]');
   const idleShadow = await bubble.evaluate(element => getComputedStyle(element).boxShadow);
@@ -11,7 +13,7 @@ test('right-click menus share a surface and fade-scale from their anchor, highli
   const otherIdle = await other.evaluate(element => getComputedStyle(element).boxShadow);
   await bubble.click({ button: 'right' });
   const menu = page.getByRole('menu', { name: 'Message actions' });
-  await expect(menu).toHaveCSS('background-color', 'rgb(36, 36, 36)');
+  await expect(menu).toHaveCSS('background-color', surface);
   await expect(menu).toHaveCSS('animation-name', 'dialog-in');
   await expect(bubble).toHaveAttribute('data-state', 'open');
   await expect.poll(() => bubble.evaluate(element => getComputedStyle(element).boxShadow)).not.toBe(idleShadow);
@@ -20,7 +22,7 @@ test('right-click menus share a surface and fade-scale from their anchor, highli
   expect(origin).toMatch(/^0px /);
   await menu.getByRole('menuitem', { name: 'Add reaction' }).hover();
   const submenu = page.getByRole('menu').last();
-  await expect(submenu).toHaveCSS('background-color', 'rgb(36, 36, 36)');
+  await expect(submenu).toHaveCSS('background-color', surface);
   await expect(submenu).toHaveCSS('animation-name', 'dialog-in');
   // Arm the observer BEFORE closing, otherwise the data-state flip can land in
   // the gap between the key press and the promise being constructed, and the
@@ -58,7 +60,7 @@ test('right-click menus share a surface and fade-scale from their anchor, highli
 
   await page.getByRole('complementary', { name: 'Chats' }).click({ button: 'right', position: { x: 40, y: 350 } });
   const chatMenu = page.getByRole('menu');
-  await expect(chatMenu).toHaveCSS('background-color', 'rgb(36, 36, 36)');
+  await expect(chatMenu).toHaveCSS('background-color', surface);
   await expect(chatMenu).toHaveCSS('animation-name', 'dialog-in');
   await page.keyboard.press('Escape');
   await page.emulateMedia({ reducedMotion: 'reduce' });

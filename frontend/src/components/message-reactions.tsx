@@ -209,7 +209,7 @@ export function MessageReactions({
               if (pickerOpen || replyChosen.current) event.preventDefault();
               replyChosen.current = false;
             }}
-            className="context-menu-content phone-menu-targets z-50 max-h-[calc(100dvh-16px)] min-w-52 max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-border bg-popover p-1 ao-top shadow-lg sm:max-h-none sm:overflow-visible"
+            className="context-menu-content phone-menu-targets z-50 max-h-[calc(100dvh-16px)] min-w-52 max-w-[calc(100vw-16px)] overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 ao-top legacy:rounded-lg legacy:p-1 shadow-lg sm:max-h-none sm:overflow-visible"
           >
             {/* Your recent reactions first, then the common ones (👍 ❤️ 😂 🎉 👀 ✅): never an empty row. */}
             <div role="group" aria-label="Quick reactions" className="flex flex-wrap gap-0.5 px-1 py-1">
@@ -223,7 +223,7 @@ export function MessageReactions({
                     aria-label={mine ? `Remove ${label} reaction` : `React with ${label}`}
                     disabled={pending}
                     onSelect={() => void change(emoji)}
-                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md text-2xl leading-none outline-none data-[highlighted]:bg-muted data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 sm:size-9"
+                    className="flex size-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg text-2xl legacy:rounded-md leading-none outline-none data-[highlighted]:bg-accent data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 sm:size-9"
                   >
                     {emoji}
                   </ContextMenu.Item>
@@ -238,7 +238,7 @@ export function MessageReactions({
                 event.preventDefault();
                 setMobileChoices(open => !open);
               }}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm outline-none data-[highlighted]:bg-muted data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 sm:hidden"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 sm:hidden"
             >
               <AddReactionIcon />
               Add reaction
@@ -260,7 +260,7 @@ export function MessageReactions({
             <ContextMenu.Sub>
               <ContextMenu.SubTrigger
                 disabled={pending}
-                className="hidden w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm outline-none data-[highlighted]:bg-muted data-[state=open]:bg-muted data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 sm:flex"
+                className="hidden w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent data-[state=open]:bg-accent data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 sm:flex"
               >
                 <AddReactionIcon />
                 Add reaction
@@ -271,7 +271,7 @@ export function MessageReactions({
               <ContextMenu.Portal>
                 <ContextMenu.SubContent
                   sideOffset={4}
-                  className="context-menu-content z-[60] rounded-lg border border-border bg-popover ao-top shadow-lg"
+                  className="context-menu-content z-[60] rounded-2xl border border-border bg-popover ao-top legacy:rounded-lg shadow-lg"
                 >
                   <EmojiSearch
                     onSelect={emoji => {
@@ -288,7 +288,7 @@ export function MessageReactions({
                 replyChosen.current = true;
                 onReply?.();
               }}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm outline-none data-[highlighted]:bg-muted data-[disabled]:cursor-not-allowed data-[disabled]:text-muted-foreground data-[disabled]:opacity-40"
+              className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent data-[disabled]:cursor-not-allowed data-[disabled]:text-muted-foreground data-[disabled]:opacity-40"
             >
               <ReplyIcon />
               Reply
@@ -296,7 +296,7 @@ export function MessageReactions({
             {tickets && text !== undefined && (
               <ContextMenu.Item
                 onSelect={() => tickets.createFrom({ id: messageId, text })}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm outline-none data-[highlighted]:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm legacy:rounded-md outline-none data-[highlighted]:bg-accent"
               >
                 <TicketsIcon />
                 Create ticket from message…
@@ -321,7 +321,7 @@ export function MessageReactions({
               disabled={pending}
               onClick={() => void change(reaction.emoji as Emoji)}
               className={cn(
-                'min-h-11 gap-1 rounded-md px-3 text-xs sm:min-h-0 sm:h-7 sm:px-1.5',
+                'min-h-11 gap-1 rounded-full border-border px-3 text-xs tabular-nums sm:min-h-0 sm:h-7 sm:px-2 legacy:rounded-md legacy:sm:px-1.5',
                 reaction.mine && 'border-primary/50 bg-primary/10',
               )}
             >
@@ -337,7 +337,7 @@ export function MessageReactions({
                 type="button"
                 aria-label="Add reaction"
                 disabled={pending}
-                className="flex size-11 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:size-7"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-transparent text-muted-foreground outline-none hover:bg-accent legacy:rounded-md legacy:border-border legacy:bg-background hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:size-7"
               >
                 <AddReactionIcon />
               </button>
@@ -347,7 +347,7 @@ export function MessageReactions({
                 align="start"
                 sideOffset={4}
                 collisionPadding={12}
-                className="z-[60] rounded-lg border border-border bg-popover ao-top shadow-lg origin-[var(--radix-popover-content-transform-origin)] motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+                className="z-[60] rounded-2xl border border-border bg-popover ao-top legacy:rounded-lg shadow-lg origin-[var(--radix-popover-content-transform-origin)] motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
               >
                 <EmojiSearch
                   onSelect={emoji => {

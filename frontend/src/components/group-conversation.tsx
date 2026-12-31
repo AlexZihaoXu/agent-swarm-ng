@@ -198,14 +198,14 @@ export function GroupConversation({
         mobile ? 'flex' : 'hidden',
       )}
     >
-      <header className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] md:gap-3 md:pt-1.5">
+      <header className="flex min-h-11 shrink-0 items-center gap-2 border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] md:gap-1 md:pt-1.5 md:min-h-14 legacy:md:min-h-11 legacy:border-b legacy:md:gap-3">
         <div className="min-w-0 flex-1 md:hidden">
           <MobileConversationBreadcrumb parent="Chats" current={name} onBack={onBack} />
           <p className="truncate px-2 text-[11px] text-muted-foreground">
             You{group.data?.members.map(member => `, ${member.name}`).join('')}
           </p>
         </div>
-        <span aria-hidden="true" className="hidden text-xl text-muted-foreground md:inline">
+        <span aria-hidden="true" className="hidden text-xl text-muted-foreground md:mr-1.5 md:inline legacy:md:mr-0">
           #
         </span>
         <div className="hidden min-w-0 flex-1 md:block">
@@ -230,9 +230,10 @@ export function GroupConversation({
             >
               <Button
                 size="sm"
-                variant="outline"
+                variant="tool"
                 aria-label="Edit group chat"
-                className="size-11 shrink-0 p-0 md:h-9 md:w-auto md:px-3"
+                title="Edit group"
+                className="size-11 shrink-0 p-0 md:size-8 legacy:md:h-9 legacy:md:w-auto legacy:md:px-3"
               >
                 <svg
                   aria-hidden="true"
@@ -241,22 +242,22 @@ export function GroupConversation({
                   stroke="currentColor"
                   strokeWidth="1.6"
                   strokeLinecap="round"
-                  className="size-4 md:hidden"
+                  className="size-4 legacy:md:hidden"
                 >
                   <path d="m15 5 4 4M5 15 16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1z" />
                 </svg>
-                <span className="hidden md:inline">Edit group</span>
+                <span className="hidden legacy:md:inline">Edit group</span>
               </Button>
             </GroupEditor>
             <MessageSearchButton
               open={searchOpen}
               onOpen={onSearch}
-              className="hidden shrink-0 border md:inline-flex md:size-9"
+              className="hidden shrink-0 md:inline-flex legacy:border legacy:md:size-9"
             />
             <ChatFilesDialog
               channelKey={groupFilesKey(groupId)}
               title={name}
-              className="hidden shrink-0 border md:inline-flex md:size-9"
+              className="hidden shrink-0 md:inline-flex legacy:border legacy:md:size-9"
               open={filesOpen}
               onOpenChange={setFilesOpen}
               returnFocus={() => filesOpener.current}
@@ -288,7 +289,7 @@ export function GroupConversation({
         viewportRef={viewport}
         label="Group chat history"
         overlay={<JumpToLatest viewport={viewport} newest={messages.at(-1)?.id} onJump={window_.toLatest} />}
-        className="view-enter min-h-0 flex-1"
+        className="chat-fade view-enter min-h-0 flex-1"
         onScroll={() => {
           const element = viewport.current;
           if (element) nearBottom.current = element.scrollHeight - element.clientHeight - element.scrollTop < 80;

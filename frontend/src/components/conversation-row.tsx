@@ -67,11 +67,20 @@ export function ConversationRow({
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className="truncate text-sm font-medium">{name}</span>
-            <SlideUpFadeSwap className="shrink-0 text-[11px] text-muted-foreground" text={time} />
+            <SlideUpFadeSwap
+              className={cn(
+                'shrink-0 text-[11px] text-muted-foreground',
+                selected && 'text-foreground/75 legacy:text-muted-foreground',
+              )}
+              text={time}
+            />
           </span>
           <SlideUpFadeSwap
             renderText={renderMessagePreview}
-            className="mt-0.5 block text-xs text-muted-foreground"
+            className={cn(
+              'mt-0.5 block text-xs text-muted-foreground',
+              selected && 'text-foreground/75 legacy:text-muted-foreground',
+            )}
             prefix={previewPrefix}
             text={preview}
           />

@@ -55,7 +55,7 @@ export function EmojiSearch({ onSelect, compact = false }: { onSelect: (emoji: s
         onKeyDown={event => {
           if (event.key !== 'Escape') event.stopPropagation();
         }}
-        className="mb-2 h-11 w-full rounded-md border border-border bg-background px-2 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring sm:h-8"
+        className="mb-2 h-11 w-full rounded-lg border border-input bg-field px-2.5 text-sm legacy:rounded-md legacy:bg-background legacy:px-2 outline-none focus-visible:ring-1 focus-visible:ring-ring sm:h-8"
       />
       <ScrollArea label="Emoji results" style={{ height }} viewportClassName="pr-3">
         <div role="group" aria-label="Emoji choices">
@@ -81,7 +81,7 @@ export function EmojiSearch({ onSelect, compact = false }: { onSelect: (emoji: s
                     aria-label={item.label}
                     title={item.label}
                     onClick={() => onSelect(item.value)}
-                    className="flex size-11 min-w-0 cursor-pointer items-center justify-center overflow-hidden rounded-md text-xl outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-ring sm:size-8"
+                    className="flex size-11 min-w-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg text-xl outline-none hover:bg-accent focus-visible:bg-accent legacy:rounded-md focus-visible:ring-1 focus-visible:ring-ring sm:size-8"
                   >
                     {item.value}
                   </button>

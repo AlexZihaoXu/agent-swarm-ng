@@ -59,14 +59,14 @@ export function MessageSearchButton({
 }) {
   return (
     <Button
-      variant="outline"
+      variant="tool"
       size="sm"
       aria-label="Search messages"
       title={`Search messages (${searchShortcut})`}
       aria-keyshortcuts={isMac ? 'Meta+F' : 'Control+F'}
       aria-expanded={open}
       onClick={event => onOpen(event.currentTarget)}
-      className={cn('size-11 border-0 p-0 sm:size-8', open && 'bg-muted', className)}
+      className={cn('size-11 border-0 p-0 sm:size-8', open && 'bg-accent legacy:bg-muted', className)}
     >
       <SearchIcon className="size-4" />
     </Button>
@@ -92,13 +92,13 @@ export function ConversationMoreMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const chosen = useRef<((opener: HTMLElement) => void) | null>(null);
   const item =
-    'flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 outline-none focus:bg-muted focus:text-foreground';
+    'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 outline-none focus:bg-accent legacy:rounded-md focus:text-foreground';
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <Button
           ref={trigger}
-          variant="outline"
+          variant="tool"
           size="sm"
           aria-label={`More for ${conversation}`}
           title="More"
@@ -124,7 +124,7 @@ export function ConversationMoreMenu({
             event.preventDefault();
             action(trigger.current);
           }}
-          className="z-50 w-52 rounded-lg border border-border bg-popover p-1 text-sm ao-top shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="z-50 w-52 rounded-2xl border border-border bg-popover p-1.5 text-sm ao-top legacy:rounded-lg legacy:p-1 shadow-lg motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
         >
           <DropdownMenu.Item className={item} onSelect={() => (chosen.current = onSearch)}>
             <SearchIcon className="size-4 text-muted-foreground" />
@@ -208,9 +208,9 @@ const historyIcon = (
   </svg>
 );
 const itemClass =
-  'flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm outline-none select-none data-[selected=true]:bg-muted';
+  'flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none data-[selected=true]:bg-accent legacy:rounded-md';
 const groupClass =
-  'py-1 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground';
+  'py-1 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium legacy:[&_[cmdk-group-heading]]:font-semibold legacy:[&_[cmdk-group-heading]]:uppercase legacy:[&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground';
 
 /**
  * Message search (docs/chat-and-groups.md#search), after Discord's: a field whose suggestions list the filters
@@ -444,7 +444,7 @@ export function MessageSearchPanel({
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
-            'fixed bottom-0 right-0 top-0 flex w-full min-w-0 flex-col border-l border-border bg-sidebar shadow-xl outline-none sm:top-14 sm:max-w-sm motion-safe:data-[state=open]:animate-[activity-in_180ms_ease-out] motion-safe:data-[state=closed]:animate-[activity-out_140ms_ease-in]',
+            'fixed bottom-0 right-0 top-0 flex w-full min-w-0 flex-col border-l border-border bg-background outline-none legacy:bg-sidebar legacy:shadow-xl sm:top-14 md:top-0 legacy:md:top-14 sm:max-w-sm motion-safe:data-[state=open]:animate-[activity-in_180ms_ease-out] motion-safe:data-[state=closed]:animate-[activity-out_140ms_ease-in]',
             // Docked beside the page on wide screens it is part of the page: floating windows (z-30 up) go over it.
             wide ? 'z-20' : 'z-50',
           )}
@@ -484,7 +484,7 @@ export function MessageSearchPanel({
             </div>
             <Command label="Search messages" shouldFilter={false} loop className="relative mt-2">
               <div
-                className="ao-inset flex min-h-10 flex-wrap items-center gap-1 rounded-md border border-border bg-background px-2 py-1 focus-within:ring-1 focus-within:ring-ring"
+                className="ao-inset flex min-h-10 flex-wrap items-center gap-1 rounded-xl border border-input bg-field px-2.5 py-1 legacy:rounded-md legacy:bg-background legacy:px-2 focus-within:ring-1 focus-within:ring-ring"
                 onClick={() => field.current?.focus()}
               >
                 <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -547,7 +547,7 @@ export function MessageSearchPanel({
                 <div
                   // Choosing with the mouse must not blur the field (which would close this list first).
                   onMouseDown={event => event.preventDefault()}
-                  className="context-menu-content absolute inset-x-0 top-full z-10 mt-1 rounded-lg border border-border bg-popover ao-top shadow-lg"
+                  className="context-menu-content absolute inset-x-0 top-full z-10 mt-1 rounded-2xl legacy:rounded-lg border border-border bg-popover ao-top shadow-lg"
                   data-state="open"
                 >
                   {suggestionList}
@@ -700,7 +700,7 @@ function ResultCard({
       onClick={event => {
         if (!(event.target as Element).closest('button, a')) onJump();
       }}
-      className="group/result cursor-pointer rounded-lg border border-border bg-background p-3 ao-card transition-colors hover:border-foreground/20 motion-reduce:transition-none"
+      className="group/result cursor-pointer rounded-xl border border-border bg-card p-3 ao-card transition-colors hover:border-foreground/20 legacy:rounded-lg legacy:bg-background motion-reduce:transition-none"
     >
       <div className="flex items-start gap-2.5">
         <PersonAvatar name={name} avatar={avatar} size={32} />
@@ -796,7 +796,11 @@ function Pages({
                 aria-current={item === page ? 'page' : undefined}
                 disabled={busy && item !== page}
                 onClick={() => item !== page && onPage(item)}
-                className={cn(step, item === page && 'ao-raised border border-border bg-background font-semibold')}
+                className={cn(
+                  step,
+                  item === page &&
+                    'ao-raised border border-transparent bg-accent font-semibold legacy:border-border legacy:bg-background',
+                )}
               >
                 {item}
               </button>
