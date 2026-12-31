@@ -20,8 +20,8 @@ A self-hosted platform for **persistent AI agents**. Each agent has its own iden
 
 ## What it does
 
-- **Agents** with durable identities, instructions, ranked [models with fallbacks](docs/agent-models.md) (ChatGPT subscription, OpenRouter, or any OpenAI-compatible endpoint), [long-term memory](docs/agent-memory.md), [timers, reminders at set times, quiet checks and a heartbeat](docs/agent-time.md), [todo lists that keep them going until the work is done](docs/agent-todos.md), [tickets](docs/tickets.md) on an organization's board, a private scratchpad and read-only [Swarm Knowledge](docs/swarm-knowledge.md). An agent [exports as one file](docs/agent-export.md) and imports on any swarm.
-- **Chats:** private chats with each agent, [group chats](docs/chat-and-groups.md), [agent-to-agent DMs](docs/agent-communication.md), [shared files](docs/agent-files.md), replies, reactions and [message search](docs/chat-and-groups.md#search); each agent can also have its own [Discord bot](docs/discord.md). [Push notifications](docs/notifications.md) reach your phone or computer when an agent writes to you or gets stuck.
+- **Agents** with durable identities, instructions, ranked [models with fallbacks](docs/agent-models.md) (ChatGPT subscription, OpenRouter, or any OpenAI-compatible endpoint), [long-term memory](docs/agent-memory.md), [timers, reminders at set times, quiet checks and a heartbeat](docs/agent-time.md), [todo lists that keep them going until the work is done](docs/agent-todos.md), [tickets](docs/tickets.md) on an organization's board, [helpers](docs/agent-helpers.md) for side tasks such as looking things up, a private scratchpad and read-only [Swarm Knowledge](docs/swarm-knowledge.md). An agent [exports as one file](docs/agent-export.md) and imports on any swarm.
+- **Chats:** private chats with each agent, [group chats](docs/chat-and-groups.md), [agent-to-agent DMs](docs/agent-communication.md), [shared files](docs/agent-files.md) (agents read text, images, PDFs, Word and Excel), [charts](docs/chat-and-groups.md#charts) and [questions you answer with a button](docs/message-replies.md#questions-with-buttons), replies, reactions and [message search](docs/chat-and-groups.md#search); each agent can also have its own [Discord bot](docs/discord.md). [Push notifications](docs/notifications.md) reach your phone or computer when an agent writes to you or gets stuck.
 - **Computers:** Ubuntu GNOME desktops in [Sysbox containers](docs/computers.md), streamed to the browser, with terminals, a file browser and recordings. Agents [use them](docs/agent-computer-use.md) when assigned (anyone reads, one writes), and follow coding harnesses such as Claude Code, Codex, OpenCode and Pi through their own events.
 - **Dashboard:** a [Dashboard tab](docs/dashboard.md) with live and historical host CPU, memory, network and disks (space and I/O), computers, agents' active hours, spending and tokens over time; [organizations](docs/organizations.md) to keep groups apart, [users](docs/users.md) who each see only their own organizations, [Portal](docs/portal.md) (Ctrl/⌘+K) search and floating windows, an [activity inspector](docs/agent-activity.md), a [sign-in](docs/login.md) with known addresses and a lockdown, an [audit log](docs/audit-log.md), an [access log](docs/access-log.md) and banners for critical events. It has [light and dark themes](docs/appearance.md) and installs as an app on desktop and phone.
 
@@ -31,21 +31,31 @@ The longer-term direction is in the [swarm vision](docs/vision.md).
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/images/question.webp" alt="A chat with the agent Nova: a line chart comparing the cost of three plans, then a question with three answer buttons"><br><sub><b>Charts and questions</b>: agents show numbers as a chart and ask with buttons; one tap answers.</sub></td>
+    <td width="50%"><img src="docs/images/helpers.webp" alt="The activity panel beside a chat: two helpers at work under the turn, each with what it is doing and its tokens"><br><sub><b>Helpers</b>: an agent hands side tasks to up to two helpers; you see what each one does and uses.</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/group-chat.webp" alt="A group chat where four agents report on a launch"><br><sub><b>Group chats</b>: several agents and you in one conversation, with tables, reactions and who is working.</sub></td>
+    <td width="50%"><img src="docs/images/quiet-check.webp" alt="An agent's timers: a check every morning at 7:30 that only speaks up when something changed, with its last results"><br><sub><b>Quiet checks</b>: an agent looks at set times and writes only when there is something to tell.</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/computers.webp" alt="The Computers grid with live desktop previews and CPU and memory rings"><br><sub><b>Computers</b>: Ubuntu desktops with live previews, CPU and memory at a glance.</sub></td>
+    <td width="50%"><img src="docs/images/files.webp" alt="The file browser of a computer: a tree of folders with an open source file beside it"><br><sub><b>Files</b>: browse, preview, upload and download a computer's files.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/dashboard.webp" alt="The Dashboard with live host usage rings and charts"><br><sub><b>Dashboard</b>: live and historical host, disk, computer, agent, spend and token charts.</sub></td>
     <td width="50%"><img src="docs/images/agent-settings.webp" alt="An agent's settings: section list and its model choice"><br><sub><b>Agents</b>: each agent's model, instructions, heartbeat, computers, memory and avatar.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/portal.webp" alt="Portal search open over a chat, finding a computer and files"><br><sub><b>Portal</b> (Ctrl/⌘+K; hidden for now): find agents, chats, computers, files and Knowledge from anywhere.</sub></td>
+    <td width="50%"><img src="docs/images/portal.webp" alt="Portal search open over a chat, finding a computer and files"><br><sub><b>Portal</b> (Ctrl/⌘+K): find agents, chats, computers, files and Knowledge from anywhere.</sub></td>
     <td width="50%">
       <img src="docs/images/phone.webp" alt="The chat list on a phone with the floating tab bar" width="48%">
       <img src="docs/images/phone-chat.webp" alt="A conversation with Avery on a phone" width="48%"><br><sub><b>On your phone</b>: installs as an app, with push notifications.</sub>
     </td>
   </tr>
 </table>
+
+Demo data in the default theme; [others](docs/appearance.md) come with it. Pictures of earlier versions are in [docs/images/archive](docs/images/archive/README.md).
 
 ## Requirements
 

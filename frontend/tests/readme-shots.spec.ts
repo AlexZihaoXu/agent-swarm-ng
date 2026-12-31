@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, codexAccounts, type Page } from './fixtures';
 import { sampleAgents } from './sample-agents';
+import { home, mockComputerFiles, openFileBrowser, project } from './computer-file-mocks';
 
 // The README's screenshots (docs/images/), drawn from test-only mock data: never the live site, a real database or a
 // real computer. Opt-in: README_SHOTS=1 bun run test:e2e tests/readme-shots.spec.ts (docs/development.md).
@@ -145,6 +146,46 @@ const releaseNotes = [
   '',
   'Nightly build: 9m 12s → 3m 52s.',
 ].join('\n');
+
+// Nova answers with a chart, then asks with buttons.
+const novaChat = [
+  message('nova', 0, 'user', 'Which plan should we pick for the launch? Compare what they cost as we grow.', 21),
+  message(
+    'nova',
+    1,
+    'assistant',
+    [
+      'All three cover what we need. The difference is what happens after the launch:',
+      '',
+      '```chart',
+      JSON.stringify({
+        type: 'line',
+        title: 'Monthly cost by number of users',
+        unit: '$',
+        labels: ['100', '250', '500', '1,000', '2,000', '4,000'],
+        series: [
+          { name: 'Harbor', values: [40, 70, 120, 220, 420, 820] },
+          { name: 'Northwind', values: [90, 110, 150, 240, 340, 560] },
+          { name: 'Fieldstone', values: [150, 160, 180, 220, 290, 430] },
+        ],
+      }),
+      '```',
+      '',
+      'Harbor is cheapest up to about 1,000 users. Past that, **Fieldstone** wins, and it is the only one with a yearly exit.',
+    ].join('\n'),
+    10,
+  ),
+  {
+    ...message(
+      'nova',
+      2,
+      'assistant',
+      'We expect around 2,000 by summer. **Which one should I prepare the order for?**',
+      9,
+    ),
+    choices: ['Fieldstone', 'Harbor, and switch later', 'Show me the contracts first'],
+  },
+];
 
 const reactions: Record<string, { emoji: string; count: number; mine: boolean }[]> = {
   'avery-2': [{ emoji: '🎉', count: 1, mine: true }],
@@ -801,10 +842,7 @@ async function mockAll(page: Page) {
   await scratch.close();
   const history: Record<string, object[]> = Object.fromEntries(agents.map(agent => [agent.id, [agent.lastMessage]]));
   history.avery = averyChat;
-  history.nova = [
-    message('nova', 0, 'user', 'Could you compare the three vendor proposals for the launch?', 15),
-    message('nova', 1, 'assistant', agents[1]!.lastMessage.text, 9),
-  ];
+  history.nova = novaChat;
   await page.route(/\/api\/agents(?:\?.*)?$/, route => route.fulfill({ json: { agents, nextCursor: null } }));
   await page.route('**/api/channels/*/messages*', route => {
     const channel = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[3]!);
@@ -1006,13 +1044,130 @@ test('dashboard', async ({ page }) => {
   await save(page, 'dashboard', 680);
 });
 
-// Portal is hidden at the owner's request (2026-10-17); its shot is skipped until it returns.
-test.skip('portal', async ({ page }) => {
+// Portal's buttons are hidden at the owner's request (2026-10-17); its shortcut opens it.
+test('portal', async ({ page }) => {
   await page.goto('/chat/agents/avery');
   await settleConversation(page);
   await page.keyboard.press('Control+k');
   await page.keyboard.type('build');
   await save(page, 'portal');
+});
+
+test('question with a chart', async ({ page }) => {
+  // Nova has asked and waits.
+  await page.addInitScript(() => Object.assign(window, { agentRunSnapshot: [] }));
+  await page.goto('/chat/agents/nova');
+  await expect(page.getByRole('group', { name: 'Answers' })).toBeVisible();
+  await expect(page.locator('.recharts-line').first()).toBeVisible();
+  await save(page, 'question');
+});
+
+test('helpers', async ({ page }) => {
+  const RUN = 'run-a';
+  let sequence = 0;
+  const entry = (id: string, kind: string, label: string, text: string, state = 'complete') => ({
+    id: `${RUN}:${id}`,
+    sequence: ++sequence,
+    revision: 1,
+    runId: RUN,
+    channelId: 'avery',
+    kind,
+    label,
+    text,
+    state,
+    timestamp: ago(2),
+    offset: 0,
+    nextOffset: null,
+  });
+  const tasks = [
+    ['Which releases of the image tools changed how layers are cached', 'Reading docs.example.com', 7, 14_200],
+    ['How other projects keep browser tests under two minutes', 'Searching the web: parallel browser tests', 4, 8_100],
+  ] as const;
+  const entries = [
+    entry('input', 'user', 'Model-facing input', 'Go ahead with all three fixes, and keep the release notes short.'),
+    entry('thinking', 'thinking', 'Thinking', 'Two things to look up while the suite runs. Helpers can do that.'),
+    ...tasks.map(([task], n) =>
+      entry(`assistant-1-${n}`, 'tool_call', 'run_helper', JSON.stringify({ kind: 'researcher', task }), 'running'),
+    ),
+    ...tasks.map(([task, doing, toolCalls, tokens], n) =>
+      entry(
+        `assistant-1-${n}-helper`,
+        'metadata',
+        'Helper',
+        JSON.stringify({ kind: 'researcher', task, doing, toolCalls, tokens }),
+        'running',
+      ),
+    ),
+  ];
+  const contextUsage = entry('context', 'status', 'Context usage', '≈ 61.4k / 272k tokens · 22.6%');
+  await page.route('**/api/agents/avery/activity*', route =>
+    route.fulfill({ json: { entries, nextCursor: null, contextUsage } }),
+  );
+  await page.goto('/chat/agents/avery');
+  await settleConversation(page);
+  await page.getByRole('button', { name: 'Agent activity', exact: true }).click();
+  await expect(page.getByRole('region', { name: '2 helpers' })).toBeVisible();
+  await save(page, 'helpers');
+});
+
+test('quiet check', async ({ page }) => {
+  const day = (days: number, hours: number) => new Date(now - (now % (24 * HOUR)) + days * 24 * HOUR + hours * HOUR);
+  const at = (days: number, hours: number) => day(days, hours).toISOString();
+  await page.route(/\/api\/agents(?:\?.*)?$/, route =>
+    route.fulfill({
+      json: { agents: agents.map(item => (item === avery ? { ...avery, quietChecks: true } : item)), nextCursor: null },
+    }),
+  );
+  await page.route('**/api/agents/avery/timers', route =>
+    route.fulfill({
+      json: {
+        timers: [
+          {
+            id: 'q1',
+            kind: 'reminder',
+            note: 'Read last night’s build results and look for tests that got slower',
+            nextAt: at(1, 7.5),
+            at: '07:30',
+            days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
+            timeZone: 'UTC',
+            quiet: true,
+            outcomes: [
+              { at: at(0, 7.51), result: 'nothing' },
+              { at: at(-1, 7.51), result: 'told', text: 'The upload test takes 40 s since yesterday; it was 6 s.' },
+              { at: at(-2, 7.51), result: 'nothing' },
+            ],
+            fired: 23,
+            total: 'unlimited',
+            createdAt: at(-23, 9),
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/agents/avery');
+  const section = page.getByRole('region', { name: 'Settings for Avery' }).getByRole('region', { name: 'Timers' });
+  await expect(section.getByRole('list', { name: 'Last checks' })).toBeVisible();
+  await expect(section.getByRole('switch', { name: 'Clock times and quiet checks' })).toBeChecked();
+  await section.evaluate(element => element.scrollIntoView({ block: 'start' }));
+  await save(page, 'quiet-check');
+});
+
+test('file browser', async ({ page }) => {
+  const demo = Object.entries(project).filter(([path]) => path.includes('/projects/') || path.includes('/Desktop/'));
+  await mockComputerFiles(page, {
+    ...Object.fromEntries(demo),
+    [`${home}/Downloads/`]: '',
+    [`${home}/notes.md`]: '# Notes\n',
+    [`${home}/results.csv`]: 'city,high\nOslo,4\nLisbon,17\n',
+  });
+  const panel = await openFileBrowser(page);
+  for (const name of ['projects', 'weather', 'src']) {
+    const folder = panel.getByRole('treeitem', { name, exact: true });
+    if ((await folder.getAttribute('aria-expanded')) !== 'true') await folder.click();
+  }
+  await panel.getByRole('treeitem', { name: 'main.ts', exact: true }).click();
+  await expect(panel.getByText('The next seven days for a city.')).toBeVisible();
+  await save(page, 'files');
 });
 
 test.describe('phone', () => {
