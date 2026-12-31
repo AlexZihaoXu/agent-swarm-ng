@@ -34,7 +34,7 @@ export function updateVersions(computer: Pick<Computer, 'update'>) {
 
 /** The word for a computer's state in lists that only tell running from not. */
 export const stateWord = (state: string) =>
-  state === 'running' ? 'Running' : state === 'restarting' ? 'Restarting' : 'Stopped';
+  ({ running: 'Running', restarting: 'Restarting', creating: 'Creating', deleting: 'Deleting' })[state] ?? 'Stopped';
 
 /**
  * A computer as the page shows it: a restart just asked for (or refused) here shows at once, before the server's own

@@ -35952,7 +35952,8 @@
                           "outdated",
                           "update",
                           "resourceViewStale",
-                          "restart"
+                          "restart",
+                          "removal"
                         ],
                         "properties": {
                           "id": {
@@ -36174,6 +36175,35 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "removal": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "at",
+                                  "message"
+                                ],
+                                "properties": {
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "message": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         }
                       }
@@ -36335,7 +36365,8 @@
                     "outdated",
                     "update",
                     "resourceViewStale",
-                    "restart"
+                    "restart",
+                    "removal"
                   ],
                   "properties": {
                     "id": {
@@ -36557,6 +36588,35 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "removal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }
@@ -36589,7 +36649,8 @@
                     "outdated",
                     "update",
                     "resourceViewStale",
-                    "restart"
+                    "restart",
+                    "removal"
                   ],
                   "properties": {
                     "id": {
@@ -36792,6 +36853,35 @@
                             "update": {
                               "type": "boolean"
                             },
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "removal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
                             "at": {
                               "type": "number"
                             },
@@ -37069,18 +37159,284 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "description": "Default Response",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "required": [
-                    "deleted"
+                    "id",
+                    "name",
+                    "organizationId",
+                    "state",
+                    "createdAt",
+                    "cpuCores",
+                    "memoryGiB",
+                    "timezone",
+                    "cpuPercent",
+                    "memoryBytes",
+                    "memoryLimitBytes",
+                    "cpuCount",
+                    "portalFree",
+                    "keepFolder",
+                    "cacheFolder",
+                    "keptPaths",
+                    "outdated",
+                    "update",
+                    "resourceViewStale",
+                    "restart",
+                    "removal"
                   ],
                   "properties": {
-                    "deleted": {
-                      "type": "boolean"
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "organizationId": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "number"
+                    },
+                    "cpuCores": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "memoryGiB": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "timezone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cpuPercent": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "memoryBytes": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "memoryLimitBytes": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cpuCount": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "portalFree": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "keepFolder": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cacheFolder": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "keptPaths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "outdated": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "update": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "properties": {
+                            "from": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "to": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "resourceViewStale": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "restart": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "step",
+                            "update",
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
+                            "step": {
+                              "type": "string",
+                              "enum": [
+                                "stopping",
+                                "rebuilding",
+                                "starting",
+                                "failed"
+                              ]
+                            },
+                            "update": {
+                              "type": "boolean"
+                            },
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "removal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }
@@ -37365,7 +37721,8 @@
                     "outdated",
                     "update",
                     "resourceViewStale",
-                    "restart"
+                    "restart",
+                    "removal"
                   ],
                   "properties": {
                     "id": {
@@ -37587,6 +37944,35 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "removal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }
@@ -37743,7 +38129,8 @@
                     "outdated",
                     "update",
                     "resourceViewStale",
-                    "restart"
+                    "restart",
+                    "removal"
                   ],
                   "properties": {
                     "id": {
@@ -37946,6 +38333,35 @@
                             "update": {
                               "type": "boolean"
                             },
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "removal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
                             "at": {
                               "type": "number"
                             },
@@ -38159,7 +38575,8 @@
                     "outdated",
                     "update",
                     "resourceViewStale",
-                    "restart"
+                    "restart",
+                    "removal"
                   ],
                   "properties": {
                     "id": {
@@ -38381,6 +38798,35 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "removal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }
@@ -38413,7 +38859,8 @@
                     "outdated",
                     "update",
                     "resourceViewStale",
-                    "restart"
+                    "restart",
+                    "removal"
                   ],
                   "properties": {
                     "id": {
@@ -38616,6 +39063,35 @@
                             "update": {
                               "type": "boolean"
                             },
+                            "at": {
+                              "type": "number"
+                            },
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "removal": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "at",
+                            "message"
+                          ],
+                          "properties": {
                             "at": {
                               "type": "number"
                             },

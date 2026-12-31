@@ -7,7 +7,9 @@ import { useRetained } from '@/lib/use-retained';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AnimatePresence, m } from 'motion/react';
 import { api } from '@/api/client';
+import { listInterval, withLocalWork, workOf, type ComputerWork } from '@/lib/computer-work';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -130,9 +132,8 @@ export function ComputersPanel({
   const client = useQueryClient();
   const query = useQuery({
     ...computersQuery,
-    // Faster while one restarts, so its progress follows along.
-    refetchInterval: current =>
-      current.state.data?.computers.some(computer => computer.state === 'restarting') ? 1000 : 5000,
+    // Faster while something is being done to one, so its card follows along.
+    refetchInterval: current => listInterval(current.state.data?.computers ?? []),
     refetchIntervalInBackground: false,
   });
   // Restarts asked for here that the server has not answered yet, or refused; and failure notices dismissed here.
@@ -140,8 +141,13 @@ export function ComputersPanel({
   const [dismissed, setDismissed] = useState<string[]>([]);
   const setLocalRestart = (id: string, restart: ComputerRestart | null) =>
     setLocalRestarts(({ [id]: _, ...rest }) => (restart ? { ...rest, [id]: restart } : rest));
+  // The same for everything else asked for here (power, update, delete): the card shows it, and why when it failed.
+  const [localWork, setLocalWork] = useState<Record<string, ComputerWork>>({});
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const setProblem = (id: string, message: string | null) =>
+    setProblems(({ [id]: _, ...rest }) => (message ? { ...rest, [id]: message } : rest));
   const computers = (query.data?.computers ?? []).map(computer => {
-    const shown = withLocalRestart(computer, localRestarts[computer.id]);
+    const shown = withLocalWork(withLocalRestart(computer, localRestarts[computer.id]), localWork[computer.id]);
     return shown.restart?.step === 'failed' && dismissed.includes(`${shown.id}:${shown.restart.at}`)
       ? { ...shown, restart: null }
       : shown;
@@ -246,8 +252,6 @@ export function ComputersPanel({
     return () => cancelAnimationFrame(frame);
   }, [viewingId]);
   const [confirmation, setConfirmation] = useState('');
-  const [powerBusy, setPowerBusy] = useState(false);
-  const [powerError, setPowerError] = useState('');
   const [powerOffTarget, setPowerOffTarget] = useState<Computer | null>(null);
   const [updateTarget, setUpdateTarget] = useState<Computer | null>(null);
   const shownUpdate = useRetained(updateTarget, updateTarget !== null);
@@ -289,12 +293,44 @@ export function ComputersPanel({
   const [terminalsOpen, setTerminalsOpen] = useState(false);
   const terminalsComputer = computers.find(computer => computer.id === terminalsTarget?.id) ?? terminalsTarget;
   const filesComputer = computers.find(computer => computer.id === filesTarget?.id) ?? filesTarget;
-  const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  /** Why a computer that was still being made when its dialog closed did not come about. */
+  const [createProblem, setCreateProblem] = useState('');
   const createId = useId();
   const confirmId = useId();
 
   const refresh = () => void client.invalidateQueries({ queryKey: ['computers'] });
+  /**
+   * Does something to a computer without anybody waiting for it: its card shows it until it is done, or why it failed.
+   * A computer in the answer is how it is now; without one the list is read again.
+   */
+  const runWork = async (
+    id: string,
+    work: ComputerWork,
+    request: () => Promise<{ data?: unknown; error?: { message?: string } }>,
+    failed: string,
+  ) => {
+    setProblem(id, null);
+    setLocalWork(all => ({ ...all, [id]: work }));
+    let current: Computer | undefined;
+    try {
+      const { data, error } = await request();
+      if (!data || error) setProblem(id, error?.message ?? failed);
+      else if (typeof data === 'object' && 'state' in data) current = data as Computer;
+    } catch {
+      setProblem(id, `${failed} The server did not answer, so check it in a minute.`);
+    }
+    // A list asked for before this ended must not put the old state back.
+    await client.cancelQueries({ queryKey: ['computers'] });
+    if (current) {
+      const now = current;
+      client.setQueryData<ComputerList>(['computers'], previous => ({
+        ...previous,
+        computers: (previous?.computers ?? []).map(item => (item.id === id ? now : item)),
+      }));
+    } else await client.refetchQueries({ queryKey: ['computers'] });
+    setLocalWork(({ [id]: _, ...rest }) => rest);
+    if (current) refresh();
+  };
   const submitCreate = async () => {
     const requested = name.trim();
     // !createOpen blocks a stray submit that lands on the dialog's exiting
@@ -304,19 +340,33 @@ export function ComputersPanel({
     const usedSuggestion = requested === suggestion.current;
     setCreateBusy(true);
     setCreateError('');
-    try {
-      const result = await api.POST('/api/computers', {
+    setCreateProblem('');
+    let answered = false;
+    const made = api
+      .POST('/api/computers', {
         body: {
           name: requested,
           requestKey,
           ...parsedSettings,
           ...(organization.value ? { organizationId: organization.value } : {}),
         },
-      });
-      if (!result.data || result.error) throw new Error(result.error?.message ?? 'Could not create the computer.');
-      client.setQueryData<ComputerList>(['computers'], previous => ({
-        computers: [...(previous?.computers ?? []).filter(item => item.id !== result.data!.id), result.data!],
-      }));
+      })
+      .then(({ data, error }) => {
+        if (!data || error) throw new Error(error?.message ?? 'Could not create the computer.');
+        return data;
+      })
+      .finally(() => (answered = true));
+    /** Accepted (it is in the list, being made): the rest needs no dialog. A refusal comes before that. */
+    const accepted = async () => {
+      while (!answered) {
+        await new Promise(resolve => setTimeout(resolve, 400));
+        if (answered) break;
+        const { data } = await query.refetch();
+        if (data?.computers.some(item => item.name === requested && item.state === 'creating')) return true;
+      }
+      return false;
+    };
+    const close = () => {
       // A consumed default must not linger: it is now a taken name. suggestName
       // still sees it as the previous suggestion, so the replacement avoids it.
       if (usedSuggestion) setName(suggestName() ?? '');
@@ -325,15 +375,36 @@ export function ComputersPanel({
         setName('');
       }
       alignedToRoster.current = true;
-      onBack();
-      refresh();
-    } catch (error) {
-      setCreateError(error instanceof Error ? error.message : 'Could not create the computer.');
-      // An unedited suggestion is disposable: offer a fresh name so retrying is one click.
-      if (requested === suggestion.current) setName(suggestName() ?? name);
-    } finally {
+      setRequestKey(randomUuid());
       setCreateBusy(false);
+      onBack();
+    };
+    let closed = false;
+    try {
+      if (await Promise.race([accepted(), made.then(() => false)])) {
+        closed = true;
+        close();
+      }
+      const computer = await made;
+      await client.cancelQueries({ queryKey: ['computers'] });
+      client.setQueryData<ComputerList>(['computers'], previous => ({
+        ...previous,
+        computers: (previous?.computers ?? []).some(item => item.id === computer.id)
+          ? previous!.computers.map(item => (item.id === computer.id ? computer : item))
+          : [...(previous?.computers ?? []), computer],
+      }));
+      if (!closed) close();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not create the computer.';
+      if (closed) setCreateProblem(`“${requested}” was not created: ${message}`);
+      else {
+        setCreateError(message);
+        // An unedited suggestion is disposable: offer a fresh name so retrying is one click.
+        if (requested === suggestion.current) setName(suggestName() ?? name);
+        setCreateBusy(false);
+      }
     }
+    refresh();
   };
   /** From its settings, confirmed: both dialogs close at once and its card shows the progress. */
   const restartComputer = async () => {
@@ -383,35 +454,42 @@ export function ComputersPanel({
     const settings = ownSettings(computer);
     if (!settings) throw new Error('Its settings could not be read. Update it from Settings.');
     if (computer.state === 'running') return void restartAndRebuild(computer.id, true, settings);
-    const { data, error } = await api.POST('/api/computers/{id}/settings/replacement', {
-      params: { path: { id: computer.id } },
-      body: { ...settings, confirmReplacement: true, image: 'current' },
-    });
-    if (!data || error) throw new Error(error?.message ?? 'Could not update the computer.');
-    client.setQueryData<ComputerList>(['computers'], previous => ({
-      ...previous,
-      computers: (previous?.computers ?? []).map(item => (item.id === computer.id ? data : item)),
-    }));
-    refresh();
+    void runWork(
+      computer.id,
+      'update',
+      () =>
+        api.POST('/api/computers/{id}/settings/replacement', {
+          params: { path: { id: computer.id } },
+          body: { ...settings, confirmReplacement: true, image: 'current' },
+        }),
+      'Could not update the computer.',
+    );
   };
   const applySettings = async () => {
     if (!settingsComputer || !parsedEdit || settingsBusy) return;
-    setSettingsBusy(true);
-    setSettingsError('');
-    try {
-      const result = rebuild
-        ? await api.POST('/api/computers/{id}/settings/replacement', {
-            params: { path: { id: settingsComputer.id } },
+    const { id } = settingsComputer;
+    // Rebuilding takes a while: its card shows it. New limits apply in a moment.
+    if (rebuild) {
+      onBack();
+      return void runWork(
+        id,
+        'rebuild',
+        () =>
+          api.POST('/api/computers/{id}/settings/replacement', {
+            params: { path: { id } },
             body: {
               ...parsedEdit,
               confirmReplacement: true,
               ...(keptChanged && keptDraft ? { keptPaths: keptDraft } : {}),
             },
-          })
-        : await api.PATCH('/api/computers/{id}/settings', {
-            params: { path: { id: settingsComputer.id } },
-            body: parsedEdit,
-          });
+          }),
+        'Could not apply the settings.',
+      );
+    }
+    setSettingsBusy(true);
+    setSettingsError('');
+    try {
+      const result = await api.PATCH('/api/computers/{id}/settings', { params: { path: { id } }, body: parsedEdit });
       if (!result.data || result.error) throw new Error(result.error?.message ?? 'Could not update computer settings.');
       client.setQueryData<ComputerList>(['computers'], previous => ({
         computers: (previous?.computers ?? []).map(item => (item.id === settingsComputer.id ? result.data! : item)),
@@ -430,45 +508,37 @@ export function ComputersPanel({
     if (rebuild && (settingsComputer.state !== 'exited' || !replaceConfirmed)) return;
     await applySettings();
   };
-  const submitDelete = async () => {
-    if (!selected || deleteBusy || confirmation !== selected.name) return;
-    setDeleteBusy(true);
-    setDeleteError('');
-    try {
-      const result = await api.DELETE('/api/computers/{id}', {
-        params: { path: { id: selected.id } },
-        body: { confirmation },
-      });
-      if (!result.data || result.error) throw new Error(result.error?.message ?? 'Could not delete the computer.');
-      client.setQueryData<ComputerList>(['computers'], previous => ({
-        computers: (previous?.computers ?? []).filter(item => item.id !== selected.id),
-      }));
-      onBack();
-      refresh();
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : 'Could not delete the computer.');
-    } finally {
-      setDeleteBusy(false);
-    }
+  /** Confirmed: the dialog closes and the card shows the deletion until everything is gone (minutes, for many files). */
+  const deleteComputer = (computer: Computer) =>
+    runWork(
+      computer.id,
+      'delete',
+      () =>
+        api.DELETE('/api/computers/{id}', {
+          params: { path: { id: computer.id } },
+          body: { confirmation: computer.name },
+        }),
+      'Could not delete the computer.',
+    );
+  const submitDelete = () => {
+    if (!selected || confirmation !== selected.name) return;
+    onBack();
+    void deleteComputer(selected);
   };
 
-  const submitPower = async (computer: Computer, action: 'start' | 'stop') => {
-    if (powerBusy) return;
-    setPowerBusy(true);
-    setPowerError('');
-    try {
-      const result = await api.POST('/api/computers/{id}/power', {
-        params: { path: { id: computer.id } },
-        body: { action },
-      });
-      if (!result.data || result.error)
-        throw new Error(result.error?.message ?? 'Could not change the computer power state.');
-      refresh();
-    } catch (error) {
-      setPowerError(error instanceof Error ? error.message : 'Could not change the computer power state.');
-    } finally {
-      setPowerBusy(false);
-    }
+  const submitPower = (computer: Computer, action: 'start' | 'stop') =>
+    runWork(
+      computer.id,
+      action,
+      () => api.POST('/api/computers/{id}/power', { params: { path: { id: computer.id } }, body: { action } }),
+      action === 'stop' ? 'Could not power off the computer.' : 'Could not power on the computer.',
+    );
+  /** What to say on its card about something that did not work, and what can be done about it. */
+  const problemOf = (computer: Computer) => {
+    const message = problems[computer.id];
+    if (computer.state === 'deleting' && computer.removal?.message)
+      return { message: message ?? computer.removal.message, onRetry: () => void deleteComputer(computer) };
+    return message ? { message, onDismiss: () => setProblem(computer.id, null) } : undefined;
   };
 
   /** The agent using a computer right now. */
@@ -700,37 +770,53 @@ export function ComputersPanel({
                     </EmptyHeader>
                   </Empty>
                 )}
-                {powerError && (
-                  <p role="alert" className="mb-4 text-sm text-destructive">
-                    {powerError}
-                  </p>
+                {createProblem && (
+                  <div
+                    role="alert"
+                    className="restart-note mb-4 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  >
+                    <span className="min-w-0 flex-1 break-words">{createProblem}</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setCreateProblem('')}>
+                      Dismiss
+                    </Button>
+                  </div>
                 )}
                 {shownComputers.length > 0 && (
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4 md:gap-5">
-                    {shownComputers.map((computer, index) => (
-                      <ComputerCard
-                        key={computer.id}
-                        index={index}
-                        computer={computer}
-                        canManage={Boolean(query.data?.controllerConnected)}
-                        onOpen={target => onOpen(target.id)}
-                        onDismissFailure={() => {
-                          setLocalRestart(computer.id, null);
-                          if (computer.restart)
-                            setDismissed(keys => [...keys, `${computer.id}:${computer.restart!.at}`]);
-                        }}
-                        recording={(recordings.data ?? [])
-                          .filter(item => item.computerId === computer.id)
-                          .map(item => item.agent.name)}
-                        holder={(() => {
-                          const holder = control.data?.holders.find(item => item.computerId === computer.id);
-                          return holder ? presence(holder.agent) : undefined;
-                        })()}
-                        readers={(control.data?.readers ?? [])
-                          .filter(item => item.computerId === computer.id)
-                          .map(item => presence(item.agent))}
-                      />
-                    ))}
+                    {/* A deleted one fades out before the others close up. */}
+                    <AnimatePresence initial={false}>
+                      {shownComputers.map((computer, index) => (
+                        <m.div
+                          key={computer.id}
+                          className="min-w-0"
+                          exit={{ opacity: 0, scale: 0.97 }}
+                          transition={{ duration: 0.18 }}
+                        >
+                          <ComputerCard
+                            index={index}
+                            computer={computer}
+                            canManage={Boolean(query.data?.controllerConnected)}
+                            onOpen={target => onOpen(target.id)}
+                            problem={problemOf(computer)}
+                            onDismissFailure={() => {
+                              setLocalRestart(computer.id, null);
+                              if (computer.restart)
+                                setDismissed(keys => [...keys, `${computer.id}:${computer.restart!.at}`]);
+                            }}
+                            recording={(recordings.data ?? [])
+                              .filter(item => item.computerId === computer.id)
+                              .map(item => item.agent.name)}
+                            holder={(() => {
+                              const holder = control.data?.holders.find(item => item.computerId === computer.id);
+                              return holder ? presence(holder.agent) : undefined;
+                            })()}
+                            readers={(control.data?.readers ?? [])
+                              .filter(item => item.computerId === computer.id)
+                              .map(item => presence(item.agent))}
+                          />
+                        </m.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
                 )}
               </div>
@@ -758,7 +844,15 @@ export function ComputersPanel({
                         {stepLabel(menuTarget.restart)} Its actions are back when it finishes.
                       </p>
                     )}
-                    {menuTarget.outdated && menuTarget.state !== 'restarting' && (
+                    {workOf(menuTarget) && (
+                      <p role="status" className="max-w-56 px-3 py-2 text-xs text-muted-foreground">
+                        {workOf(menuTarget)}…{' '}
+                        {menuTarget.state === 'deleting'
+                          ? 'It leaves this page when it is done.'
+                          : 'Its actions are back when it finishes.'}
+                      </p>
+                    )}
+                    {menuTarget.outdated && menuTarget.state !== 'restarting' && !workOf(menuTarget) && (
                       <>
                         <ContextMenu.Item
                           disabled={
@@ -792,8 +886,7 @@ export function ComputersPanel({
                       disabled={
                         !menuTarget ||
                         !query.data?.controllerConnected ||
-                        (menuTarget.state !== 'running' && menuTarget.state !== 'exited') ||
-                        powerBusy
+                        (menuTarget.state !== 'running' && menuTarget.state !== 'exited')
                       }
                       onSelect={() => {
                         if (!menuTarget) return;
@@ -806,9 +899,7 @@ export function ComputersPanel({
                       {menuTarget?.state === 'running' ? 'Power off' : 'Power on'}
                     </ContextMenu.Item>
                     <ContextMenu.Item
-                      disabled={
-                        !menuTarget || menuTarget.state !== 'running' || !query.data?.controllerConnected || powerBusy
-                      }
+                      disabled={!menuTarget || menuTarget.state !== 'running' || !query.data?.controllerConnected}
                       onSelect={() => {
                         if (menuTarget) {
                           setFilesTarget(menuTarget);
@@ -821,9 +912,7 @@ export function ComputersPanel({
                       File browser
                     </ContextMenu.Item>
                     <ContextMenu.Item
-                      disabled={
-                        !menuTarget || menuTarget.state !== 'running' || !query.data?.controllerConnected || powerBusy
-                      }
+                      disabled={!menuTarget || menuTarget.state !== 'running' || !query.data?.controllerConnected}
                       onSelect={() => {
                         if (menuTarget) {
                           setTerminalsTarget(menuTarget);
@@ -857,7 +946,7 @@ export function ComputersPanel({
                       Settings
                     </ContextMenu.Item>
                     <ContextMenu.Item
-                      disabled={!menuTarget}
+                      disabled={!menuTarget || menuTarget.state === 'deleting' || menuTarget.state === 'creating'}
                       onSelect={() => setRenameTarget(menuTarget)}
                       className={menuItem}
                     >
@@ -869,10 +958,14 @@ export function ComputersPanel({
                       Danger zone
                     </div>
                     <ContextMenu.Item
-                      disabled={!menuTarget || menuTarget.state === 'restarting' || !query.data?.controllerConnected}
+                      disabled={
+                        !menuTarget ||
+                        menuTarget.state === 'restarting' ||
+                        workOf(menuTarget) !== null ||
+                        !query.data?.controllerConnected
+                      }
                       onSelect={() => {
                         setConfirmation('');
-                        setDeleteError('');
                         if (menuTarget) onNavigate(`${computerPath(menuTarget.id)}/delete`);
                       }}
                       className={`${menuItem} text-destructive`}
@@ -1045,7 +1138,7 @@ export function ComputersPanel({
       <Dialog.Root
         open={selected !== null}
         onOpenChange={open => {
-          if (!open && !deleteBusy) {
+          if (!open) {
             setConfirmation('');
             onBack();
           }
@@ -1056,13 +1149,13 @@ export function ComputersPanel({
             <form
               onSubmit={event => {
                 event.preventDefault();
-                void submitDelete();
+                submitDelete();
               }}
             >
               <Dialog.Title className="text-lg font-semibold">Delete computer</Dialog.Title>
               <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 This permanently deletes the computer, its container, and all files in its Keep and Cache folders. This
-                cannot be undone.
+                cannot be undone. It goes on by itself, and its card shows when it is done.
               </Dialog.Description>
               <p id={`${confirmId}-help`} className="mt-5 break-words text-sm">
                 Type <strong className="select-text">{shownDelete.name}</strong> exactly to confirm.
@@ -1076,24 +1169,12 @@ export function ComputersPanel({
                 {...noAutofill}
                 spellCheck={false}
                 value={confirmation}
-                disabled={deleteBusy}
                 onChange={event => setConfirmation(event.target.value)}
                 className={`mt-2 sm:h-10 ${dialogField}`}
               />
-              {deleteError && (
-                <p role="alert" className="mt-4 text-sm text-destructive">
-                  {deleteError}
-                </p>
-              )}
               <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Dialog.Close asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="min-h-11 sm:min-h-0"
-                    disabled={deleteBusy}
-                  >
+                  <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-0">
                     Cancel
                   </Button>
                 </Dialog.Close>
@@ -1102,9 +1183,9 @@ export function ComputersPanel({
                   variant="destructive"
                   size="sm"
                   className="ao-raised min-h-11 sm:min-h-0 legacy:border legacy:border-destructive/50 legacy:bg-background legacy:text-destructive legacy:hover:bg-destructive/10"
-                  disabled={deleteBusy || confirmation !== shownDelete.name}
+                  disabled={confirmation !== shownDelete.name}
                 >
-                  {deleteBusy ? 'Deleting…' : 'Delete computer'}
+                  Delete computer
                 </Button>
               </div>
             </form>
@@ -1140,15 +1221,7 @@ export function ComputersPanel({
         confirmLabel="Power off"
         busyLabel="Powering off…"
         onConfirm={async () => {
-          if (!powerOffTarget) return;
-          const target = powerOffTarget;
-          const result = await api.POST('/api/computers/{id}/power', {
-            params: { path: { id: target.id } },
-            body: { action: 'stop' },
-          });
-          if (!result.data || result.error)
-            throw new Error(result.error?.message ?? 'Could not change the computer power state.');
-          refresh();
+          if (powerOffTarget) void submitPower(powerOffTarget, 'stop');
         }}
         description={
           <>
@@ -1173,7 +1246,7 @@ export function ComputersPanel({
         tone="warning"
         confirmLabel={shownUpdate?.state === 'running' ? 'Restart and update' : 'Update'}
         busyLabel="Updating…"
-        // A running one restarts in the background: its card shows the progress.
+        // Not awaited: its card shows the progress.
         onConfirm={async () => {
           if (!updateTarget) return;
           await updateComputer(updateTarget);

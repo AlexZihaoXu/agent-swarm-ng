@@ -6,7 +6,8 @@ import { UsageDial } from './usage-dial';
 import type { paths } from '@/api/schema';
 import { useQuery } from '@tanstack/react-query';
 import { useRetained } from '@/lib/use-retained';
-import { ComputerRestartProgress } from './computer-restart-progress';
+import { ComputerRestartProgress, ComputerWorkProgress } from './computer-restart-progress';
+import { workOf } from '@/lib/computer-work';
 import { terminalSessionsQuery } from '@/lib/computer-terminals';
 import { TerminalIcon } from '@/components/ui/icons';
 import { AgentAvatar } from './chat-identity';
@@ -16,6 +17,7 @@ import type { AvatarAppearance } from '@/lib/agent-avatar';
 /** An agent on a computer, for its card: who (avatar only) and whether it is working now. */
 export type CardAgent = { id: string; name: string; avatar?: AvatarAppearance; working: boolean; ready: boolean };
 
+type ComputerRestart = NonNullable<Computer['restart']>;
 export type Computer =
   paths['/api/computers']['get']['responses'][200]['content']['application/json']['computers'][number];
 
@@ -31,6 +33,7 @@ export function ComputerCard({
   index = 0,
   onOpen,
   onDismissFailure,
+  problem,
   recording = [],
   holder,
   readers = [],
@@ -47,6 +50,8 @@ export function ComputerCard({
   onOpen: (computer: Computer) => void;
   /** Hides the notice of a failed restart. */
   onDismissFailure?: () => void;
+  /** What was asked for and did not work, with what can be done about it. */
+  problem?: { message: string; onRetry?: () => void; onDismiss?: () => void };
 }) {
   const card = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
@@ -56,14 +61,16 @@ export function ComputerCard({
   const running = computer.state === 'running';
   const stopped = computer.state === 'exited';
   const restarting = computer.state === 'restarting';
-  // The progress stays a moment after the restart, to fill up and fade into the desktop.
-  const [covered, setCovered] = useState(restarting);
+  const work = workOf(computer);
+  const changing = restarting || work !== null;
+  // The progress stays a moment after the change, to fill up and fade into the desktop.
+  const [covered, setCovered] = useState(changing);
   useEffect(() => {
-    if (restarting) return setCovered(true);
+    if (changing) return setCovered(true);
     const timer = window.setTimeout(() => setCovered(false), 700);
     return () => window.clearTimeout(timer);
-  }, [restarting]);
-  const progress = useRetained(computer.restart, restarting);
+  }, [changing]);
+  const progress = useRetained<ComputerRestart | string | null>(restarting ? computer.restart : work, changing);
   const failure = computer.restart?.step === 'failed' ? computer.restart : null;
   const polling = running && visible && pageVisible;
   // Open terminals, for the chip beside the status: refreshed while the card is on screen (Portal shares the list).
@@ -140,11 +147,8 @@ export function ComputerCard({
         ? 'Unavailable'
         : restarting
           ? 'Restarting'
-          : computer.state === 'creating'
-            ? 'Creating'
-            : computer.state === 'deleting'
-              ? 'Deleting'
-              : computer.state;
+          : (work ??
+            (computer.state === 'deleting' ? 'Not deleted' : computer.state === 'failed' ? 'Failed' : computer.state));
   // Docker sums CPU across cores, so divide by the container's own CPU count to
   // keep the dial a true fraction of capacity instead of saturating at 100%.
   const cpuFraction =
@@ -184,12 +188,12 @@ export function ComputerCard({
         aria-label={`Open ${computer.name} desktop`}
         onClick={() => onOpen(computer)}
         disabled={!running || !canManage}
-        className={`relative block aspect-video w-full overflow-hidden text-left enabled:cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring legacy:bg-black/55 ${restarting || covered ? 'bg-neutral-800' : 'bg-muted'}`}
+        className={`relative block aspect-video w-full overflow-hidden text-left enabled:cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring legacy:bg-black/55 ${changing || covered ? 'bg-neutral-800' : 'bg-muted'}`}
       >
         {/* At most two layers, in paint order: the previous frame is a fully
           opaque floor and the newest dissolves over it, so brightness never
           dips the way a sum-to-one crossfade does. */}
-        {(polling || restarting) &&
+        {(polling || changing) &&
           layers.map(layer => (
             <img
               key={layer.id}
@@ -198,11 +202,11 @@ export function ComputerCard({
               data-testid="computer-preview-layer"
               src={`/api/computers/${encodeURIComponent(computer.id)}/preview?at=${layer.id}`}
               style={{ opacity: layer.opacity }}
-              data-covered={restarting}
+              data-covered={changing}
               className="computer-picture absolute inset-0 h-full w-full object-cover will-change-[opacity]"
             />
           ))}
-        {!restarting && !covered && (!running || !layers.length) && (
+        {!changing && !covered && (!running || !layers.length) && (
           <div
             role="status"
             className="flex h-full items-center justify-center px-4 text-center text-xs text-muted-foreground"
@@ -210,19 +214,23 @@ export function ComputerCard({
             {!running ? 'Desktop offline' : failed ? 'Preview unavailable' : 'Loading preview…'}
           </div>
         )}
-        {(restarting || covered) && progress && (
+        {(changing || covered) && progress && (
           <span
             data-testid="restart-progress"
-            data-leaving={!restarting}
+            data-leaving={!changing}
             className="restart-cover absolute inset-0 flex items-center justify-center bg-black/60 px-6 pb-6"
           >
-            <ComputerRestartProgress restart={progress} done={running} />
+            {typeof progress === 'string' ? (
+              <ComputerWorkProgress label={progress} done={!changing} />
+            ) : (
+              <ComputerRestartProgress restart={progress} done={running} />
+            )}
           </span>
         )}
         <span className="absolute bottom-2 left-2 flex items-center gap-1.5">
           <span className="flex items-center gap-1.5 rounded-full bg-black/75 legacy:rounded-md px-2 py-1 text-xs text-white">
             {running && <span aria-hidden="true" className="size-2 rounded-full bg-emerald-400" />}
-            {restarting && (
+            {changing && (
               <span aria-hidden="true" className="size-2 rounded-full bg-amber-400 motion-safe:animate-pulse" />
             )}
             {status}
@@ -304,7 +312,7 @@ export function ComputerCard({
             >
               {computer.name}
             </h3>
-            {computer.outdated && !restarting && (
+            {computer.outdated && !changing && (
               <span
                 title="A newer computer image exists: Update it from its … menu"
                 className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-medium text-warning"
@@ -355,6 +363,26 @@ export function ComputerCard({
                 ×
               </button>
             )}
+          </div>
+        )}
+        {problem && (
+          <div
+            role="alert"
+            className="restart-note space-y-1.5 rounded-lg border border-destructive/30 legacy:rounded-md bg-destructive/10 px-2 py-1.5 text-xs text-destructive"
+          >
+            <p className="break-words">{problem.message}</p>
+            <div className="flex gap-2">
+              {problem.onRetry && (
+                <Button type="button" size="sm" variant="outline" onClick={problem.onRetry} disabled={!canManage}>
+                  Try again
+                </Button>
+              )}
+              {problem.onDismiss && (
+                <Button type="button" size="sm" variant="ghost" onClick={problem.onDismiss}>
+                  Dismiss
+                </Button>
+              )}
+            </div>
           </div>
         )}
         {/* CPU starts at the left edge; memory begins at the card's centre. */}

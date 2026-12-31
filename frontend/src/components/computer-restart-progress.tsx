@@ -39,3 +39,21 @@ export function ComputerRestartProgress({
     </span>
   );
 }
+
+/** Work of unknown length (powering off, deleting): what it is over one bar, which fills when it is `done`. */
+export function ComputerWorkProgress({ label, done = false }: { label: string; done?: boolean }) {
+  return (
+    <span className="flex w-full max-w-56 flex-col items-center gap-2.5">
+      <span role="status" key={label} className="restart-step text-xs font-medium text-white">
+        {label}…
+      </span>
+      <span
+        role="progressbar"
+        aria-label={label}
+        className="relative h-1 w-full overflow-hidden rounded-full bg-white/15"
+      >
+        <span data-state={done ? 'done' : 'active'} className="restart-segment absolute inset-0 rounded-full" />
+      </span>
+    </span>
+  );
+}

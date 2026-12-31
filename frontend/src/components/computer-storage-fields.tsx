@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { noAutofill } from '@/lib/no-autofill';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { ScrollList } from '@/components/ui/scroll-list';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,6 @@ export function ComputerStorageFields({
 }) {
   const id = useId();
   const [path, setPath] = useState('');
-  const [clearing, setClearing] = useState<'idle' | 'busy' | 'done' | string>('idle');
   const usage = useQuery({
     queryKey: ['computer-storage', computer.id],
     staleTime: 30_000,
@@ -61,14 +60,26 @@ export function ComputerStorageFields({
     onKeptChange([...kept, typed]);
     setPath('');
   };
-  const clear = async () => {
-    setClearing('busy');
-    const { error } = await api
-      .POST('/api/computers/{id}/cache/clear', { params: { path: { id: computer.id } } })
-      .catch(() => ({ error: { message: 'Could not clear the cache.' } }));
-    setClearing(error ? (error.message ?? 'Could not clear the cache.') : 'done');
-    void usage.refetch();
-  };
+  // It can take minutes and goes on when this dialog closes; opened again, the dialog finds it in the cache.
+  const client = useQueryClient();
+  const clear = useMutation({
+    mutationKey: ['clear-computer-cache', computer.id],
+    mutationFn: async () => {
+      const { error, response } = await api.POST('/api/computers/{id}/cache/clear', {
+        params: { path: { id: computer.id } },
+      });
+      // The tunnel in between stops waiting after 100 seconds; the server does not.
+      if (response.status > 520) return 'It takes a while and goes on by itself.';
+      if (error) throw new Error(error.message ?? 'Could not clear the cache.');
+      return 'Cache cleared.';
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ['computer-storage', computer.id] }),
+  });
+  const cleared = useMutationState({
+    filters: { mutationKey: ['clear-computer-cache', computer.id] },
+    select: mutation => mutation.state,
+  }).at(-1);
+  const clearing = cleared?.status === 'pending';
   const where = (kind: 'keep' | 'cache') => {
     const folder = kind === 'keep' ? computer.keepFolder : computer.cacheFolder;
     const bytes = usage.data?.storage.find(item => item.kind === kind)?.bytes;
@@ -102,23 +113,19 @@ export function ComputerStorageFields({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!off || clearing === 'busy'}
-            onClick={() => void clear()}
-          >
-            {clearing === 'busy' ? 'Clearing…' : 'Clear cache'}
+          <Button type="button" variant="outline" size="sm" disabled={!off || clearing} onClick={() => clear.mutate()}>
+            {clearing ? 'Clearing…' : 'Clear cache'}
           </Button>
           <span role="status" className="text-xs text-muted-foreground">
-            {clearing === 'done'
-              ? 'Cache cleared.'
-              : clearing !== 'idle' && clearing !== 'busy'
-                ? clearing
-                : off
-                  ? 'Downloads and caches it can fetch again.'
-                  : 'Power it off to clear its cache.'}
+            {clearing
+              ? 'You can close this: it goes on.'
+              : cleared?.status === 'success'
+                ? String(cleared.data)
+                : cleared?.status === 'error'
+                  ? (cleared.error as Error).message
+                  : off
+                    ? 'Downloads and caches it can fetch again.'
+                    : 'Power it off to clear its cache.'}
           </span>
         </div>
       </div>

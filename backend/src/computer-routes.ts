@@ -11,6 +11,7 @@ import { ControllerError, type ComputerController, type ComputerObservation } fr
 import type { ComputerUseService } from './computer-use/service';
 import { restartAround } from './computer-power';
 import { ComputerRestarts, type RestartView } from './computer-restarts';
+import { ComputerRemovals, type RemovalView } from './computer-removals';
 import { registerComputerFileRoutes } from './computer-file-routes';
 
 const idParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 80 }) });
@@ -70,6 +71,11 @@ const viewSchema = Type.Object({
     }),
     Type.Null(),
   ]),
+  // While `state` is "deleting": since when it runs in the background, or why it stopped (`message`; delete it again).
+  removal: Type.Union([
+    Type.Object({ at: Type.Number(), message: Type.Union([Type.String(), Type.Null()]) }),
+    Type.Null(),
+  ]),
 });
 
 function view(
@@ -88,10 +94,15 @@ function view(
   },
   observed?: ComputerObservation,
   restart: RestartView | null = null,
+  removal: RemovalView | null = null,
 ) {
   const restarting = restart !== null && restart.step !== 'failed';
   return {
     restart,
+    removal:
+      record.state === 'deleting'
+        ? (removal ?? { at: Date.now(), message: 'Deleting it was interrupted before it was done.' })
+        : null,
     ...storageOf(record),
     outdated: observed ? (observed.outdated ?? false) : null,
     update: observed?.outdated ? (observed.update ?? { from: null, to: null }) : null,
@@ -148,7 +159,45 @@ export function registerComputerRoutes(
 ) {
   const store = new ComputerStore(platform);
   const restarts = new ComputerRestarts();
-  app.addHook('onClose', () => restarts.settled());
+  const removals = new ComputerRemovals();
+  app.addHook('onClose', async () => {
+    removals.close();
+    await restarts.settled();
+  });
+  /** Deletes a computer marked 'deleting' in the background: its card shows that, and why when it fails. */
+  const remove = (record: NonNullable<Awaited<ReturnType<ComputerStore['get']>>>, actor: string | null) => {
+    if (!controller) return;
+    removals.begin(
+      record.id,
+      async () => {
+        // Its recordings end with it (their folders are deleted too); their agents are told.
+        use?.recordings?.dropComputer(record.id);
+        if ((await use?.holders())?.some(holder => holder.computerId === record.id)) await use?.forceRelease(record.id);
+        await controller.remove(record.id, controllerName(record), storageOf(record));
+      },
+      () => store.finalizeDelete(record.id, record.name),
+      // The request itself was logged as accepted: how it ended is logged when it went wrong.
+      message =>
+        void app.audit
+          .record({
+            kind: 'computer.delete',
+            outcome: 'failed',
+            actor,
+            targetId: record.id,
+            targetName: record.name,
+            detail: { reason: message },
+          })
+          .catch(() => {}),
+    );
+  };
+  // Deletions the last shutdown cut off were confirmed then: finish them.
+  app.addHook('onListen', async () => {
+    try {
+      for (const record of await store.list()) if (record.state === 'deleting') remove(record, 'system');
+    } catch (error) {
+      app.log.error(error, 'Unfinished computer deletions could not be resumed');
+    }
+  });
   // While a computer restarts in the background nothing else may change it; anything done to it later replaces the
   // notice of a failed restart. (Agents and terminals are refused already: it is recorded as powered off.)
   app.addHook<{ Params: { id: string } }>('preHandler', async (request, reply) => {
@@ -173,6 +222,8 @@ export function registerComputerRoutes(
       reply.header('Cache-Control', 'no-store');
       try {
         const reachable = await app.reach.organizations(viewerOf(request));
+        // As before the records are read, for one that is deleted while this answer is made.
+        const removing = removals.all();
         const records = (await store.list()).filter(record => !reachable || reachable.includes(record.organizationId));
         // Observing takes a second or more. A restart that ends meanwhile was seen with its computer still off, so this
         // answer goes on showing the restart; the next one (the page asks every second during it) shows it running.
@@ -201,7 +252,12 @@ export function registerComputerRoutes(
         );
         return {
           computers: reconciled.map(record =>
-            view(record, observed?.get(record.id), restarts.view(record.id) ?? during.get(record.id)),
+            view(
+              record,
+              observed?.get(record.id),
+              restarts.view(record.id) ?? during.get(record.id),
+              removals.view(record.id) ?? removing.get(record.id),
+            ),
           ),
           controllerConnected: observed !== null,
         };
@@ -328,7 +384,8 @@ export function registerComputerRoutes(
           { confirmation: Type.String({ minLength: 1, maxLength: 80 }) },
           { additionalProperties: false },
         ),
-        response: { 200: Type.Object({ deleted: Type.Boolean() }), ...errors },
+        // Accepted: it goes in the background, and the list shows it as "deleting" until it is gone (`removal`).
+        response: { 202: viewSchema, ...errors },
       },
     },
     async (request, reply) => {
@@ -336,18 +393,10 @@ export function registerComputerRoutes(
       if (!controller) return unavailable(reply);
       try {
         // Mark it deleting first: a computer that is not 'running' cannot be claimed, so no agent can take it again
-        // between the release below and the removal.
+        // between its release and the removal. Asked again while it runs, this only answers the same.
         const record = await store.markDeleting(request.params.id, request.body.confirmation);
-        // Its recordings end with it (their folders are deleted too); their agents are told.
-        use?.recordings?.dropComputer(record.id);
-        if ((await use?.holders())?.some(holder => holder.computerId === record.id)) await use?.forceRelease(record.id);
-        await controller.remove(record.id, controllerName(record), storageOf(record));
-        if (!(await store.finalizeDelete(record.id, record.name)) && (await store.get(record.id)))
-          return unavailable(reply);
-        // A concurrent, identically confirmed deletion may already have removed
-        // the record after this controller request was queued. Its effects are
-        // complete, not a new failure that should prompt an unsafe retry.
-        return { deleted: true };
+        remove(record, request.signedIn?.name ?? null);
+        return reply.code(202).send(view(record, undefined, null, removals.view(record.id)));
       } catch (error) {
         return failure(reply, error);
       }

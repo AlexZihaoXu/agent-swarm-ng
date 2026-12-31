@@ -431,9 +431,9 @@ it('validates exact-name deletion on the backend and never calls Docker for inva
           payload: { confirmation: 'Example' },
         })
       ).statusCode,
-    ).toBe(200);
+    ).toBe(202);
+    await vi.waitFor(async () => expect(await database.client.computer.count()).toBe(0));
     expect(calls).toContain(`remove:${created.id}:Example`);
-    expect(await database.client.computer.count()).toBe(0);
   } finally {
     await app.close();
     await database.close();
@@ -441,7 +441,7 @@ it('validates exact-name deletion on the backend and never calls Docker for inva
 });
 
 it('treats two identically confirmed concurrent deletes as one completed effect', async () => {
-  const { app, database, controller } = await fixture();
+  const { app, database, controller, calls } = await fixture();
   try {
     const row = (
       await app.inject({
@@ -460,8 +460,9 @@ it('treats two identically confirmed concurrent deletes as one completed effect'
         app.inject({ method: 'DELETE', url: `/api/computers/${row.id}`, payload: { confirmation: 'Concurrent' } }),
       ),
     );
-    expect(results.map(result => result.statusCode)).toEqual([200, 200]);
-    expect(await database.client.computer.count()).toBe(0);
+    expect(results.map(result => result.statusCode)).toEqual([202, 202]);
+    await vi.waitFor(async () => expect(await database.client.computer.count()).toBe(0));
+    expect(calls.filter(call => call.startsWith('remove:'))).toHaveLength(1);
   } finally {
     await app.close();
     await database.close();
@@ -497,7 +498,7 @@ it('reconciles a crash between Docker creation and a saved status, and unlocks s
           payload: { confirmation: 'Partial' },
         })
       ).statusCode,
-    ).toBe(200);
+    ).toBe(202);
   } finally {
     await app.close();
     await database.close();
@@ -654,7 +655,8 @@ it('marks a computer as deleting before releasing its holder, so nobody can clai
       url: `/api/computers/${created.id}`,
       payload: { confirmation: 'Held' },
     });
-    expect(removed.statusCode).toBe(200);
+    expect(removed.statusCode).toBe(202);
+    await vi.waitFor(async () => expect(await database.client.computer.count()).toBe(0));
     expect(states).toContain('deleting'); // the release ran while the computer could no longer be claimed
     expect(states.every(state => state === 'deleting')).toBe(true);
     expect(await database.client.computerClaim.count()).toBe(0);
@@ -1057,5 +1059,82 @@ it('logs computers being created and deleted in the audit log', async () => {
     ]);
   } finally {
     await app.close();
+  }
+});
+
+it('deletes in the background: it answers at once, shows it until the computer is gone, and says why when it fails', async () => {
+  const { app, database, controller } = await fixture();
+  try {
+    const { id } = (
+      await app.inject({
+        method: 'POST',
+        url: '/api/computers',
+        payload: { name: 'Big files', requestKey: crypto.randomUUID() },
+      })
+    ).json();
+    const remove = () =>
+      app.inject({ method: 'DELETE', url: `/api/computers/${id}`, payload: { confirmation: 'Big files' } });
+    const list = async () => (await app.inject({ method: 'GET', url: '/api/computers' })).json().computers;
+    let end = (_error?: Error) => {};
+    controller.remove = () =>
+      new Promise((resolve, reject) => (end = error => void (error ? reject(error) : resolve())));
+
+    const accepted = await remove();
+    expect(accepted.statusCode).toBe(202);
+    expect(accepted.json()).toMatchObject({ id, state: 'deleting', removal: { message: null } });
+    expect(await list()).toMatchObject([{ id, state: 'deleting', removal: { message: null } }]);
+    // Nothing else can be done with it meanwhile.
+    const power = await app.inject({
+      method: 'POST',
+      url: `/api/computers/${id}/power`,
+      payload: { action: 'stop' },
+    });
+    expect(power.statusCode).toBe(409);
+
+    await vi.waitFor(() => end(new ControllerError(409, 'Its Keep folder is not mounted.')));
+    await vi.waitFor(async () =>
+      expect(await list()).toMatchObject([
+        { id, state: 'deleting', removal: { message: 'Its Keep folder is not mounted.' } },
+      ]),
+    );
+    await vi.waitFor(async () =>
+      expect(
+        await database.client.auditEvent.findMany({ where: { kind: 'computer.delete', outcome: 'failed' } }),
+      ).toMatchObject([{ targetId: id, targetName: 'Big files' }]),
+    );
+
+    // Tried again. A list being made while it ends still shows it as deleting, not as a deletion that failed.
+    expect((await remove()).json().removal.message).toBe(null);
+    const observe = controller.observe;
+    controller.observe = async () => {
+      end();
+      await vi.waitFor(async () => expect(await database.client.computer.count()).toBe(0));
+      return observe();
+    };
+    expect(await list()).toMatchObject([{ id, state: 'deleting', removal: { message: null } }]);
+    controller.observe = observe;
+    expect(await list()).toEqual([]);
+  } finally {
+    await app.close();
+    await database.close();
+  }
+});
+
+it('finishes a deletion the last shutdown cut off when the backend starts', async () => {
+  const { app, database, calls } = await fixture();
+  try {
+    const store = new ComputerStore(database);
+    const { computer } = await store.reserve('Cut off', crypto.randomUUID());
+    await store.markRunning(computer.id);
+    await store.markDeleting(computer.id, 'Cut off');
+    // Not running (yet): it can be deleted again.
+    const [shown] = (await app.inject({ method: 'GET', url: '/api/computers' })).json().computers;
+    expect(shown.removal.message).toContain('interrupted');
+    await app.listen({ host: '127.0.0.1', port: 0 });
+    await vi.waitFor(async () => expect(await database.client.computer.count()).toBe(0));
+    expect(calls).toEqual([`remove:${computer.id}:Cut off`]);
+  } finally {
+    await app.close();
+    await database.close();
   }
 });

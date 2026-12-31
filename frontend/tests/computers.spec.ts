@@ -1212,3 +1212,179 @@ test('a view-only desktop passes Ctrl/⌘+K to the dashboard (Portal), a control
   await page.waitForTimeout(100);
   expect(await relayed()).toBe(1);
 });
+
+const desk = (id: string, name: string, state: string) =>
+  ({
+    id,
+    name,
+    state,
+    createdAt: 0,
+    cpuPercent: state === 'running' ? 1 : null,
+    memoryBytes: state === 'running' ? 1_073_741_824 : null,
+    memoryLimitBytes: 4 * 1024 ** 3,
+    cpuCount: 4,
+    cpuCores: 4,
+    memoryGiB: 4,
+    timezone: 'America/Toronto',
+    keepFolder: null,
+    cacheFolder: null,
+    keptPaths: ['/home/agent'],
+    outdated: state === 'exited',
+    removal: null,
+  }) as unknown as Computer & { removal: { at: number; message: string | null } | null };
+
+test('deleting a computer holds nothing up: its card shows it until it is gone, and offers another try when it fails', async ({
+  page,
+}) => {
+  const { computers } = await mockComputers(page, [
+    desk('big', 'Big desk', 'running'),
+    desk('other', 'Other desk', 'running'),
+  ]);
+  const row = computers[0] as ReturnType<typeof desk>;
+  let asked = 0;
+  await page.route('**/api/computers/big', route => {
+    expect(route.request().postDataJSON()).toEqual({ confirmation: 'Big desk' });
+    asked++;
+    Object.assign(row, { state: 'deleting', removal: { at: asked, message: null } });
+    return route.fulfill({ status: 202, json: row });
+  });
+  await page.goto('/computers');
+  await page.getByRole('button', { name: 'Actions for Big desk' }).click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete computer' });
+  await dialog.getByLabel('Confirm computer name').fill('Big desk');
+  await dialog.getByRole('button', { name: 'Delete computer' }).click();
+  await expect(dialog).toBeHidden();
+  const card = page.getByRole('article', { name: 'Big desk' });
+  await expect(card.getByRole('progressbar', { name: 'Deleting' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Open Big desk desktop' })).toBeDisabled();
+  await card.getByRole('button', { name: 'Actions for Big desk' }).click();
+  await expect(page.getByRole('menu')).toContainText('It leaves this page when it is done');
+  for (const name of ['Remove', 'Rename', 'Settings', 'Power on'])
+    await expect(page.getByRole('menuitem', { name })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  // The others can be used meanwhile.
+  await page.getByRole('button', { name: 'Actions for Other desk' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Power off' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+
+  Object.assign(row, { removal: { at: 1, message: 'Its Keep folder is not mounted.' } });
+  await expect(card.getByRole('alert')).toContainText('Its Keep folder is not mounted.');
+  await expect(card.getByText('Not deleted')).toBeVisible();
+  await expect(card.getByRole('progressbar', { name: 'Deleting' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Try again' }).click();
+  await expect(card.getByRole('progressbar', { name: 'Deleting' })).toBeVisible();
+  await expect(card.getByRole('alert')).toHaveCount(0);
+  expect(asked).toBe(2);
+  computers.splice(0, 1);
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole('article', { name: 'Other desk' })).toBeVisible();
+});
+
+test('power and updates go on behind a closed dialog, one computer not waiting for another', async ({ page }) => {
+  const { computers } = await mockComputers(page, [desk('a', 'Desk A', 'running'), desk('b', 'Desk B', 'exited')]);
+  const answers: Record<string, () => void> = {};
+  const held = (id: string) => new Promise<void>(resolve => (answers[id] = resolve));
+  await page.route('**/api/computers/a/power', async route => {
+    await held('a');
+    if (computers[0].state === 'running') {
+      return route.fulfill({ status: 503, json: { message: 'Docker is busy.' } });
+    }
+    return route.fulfill({ status: 202, json: { accepted: true, action: 'stop', desiredState: 'stopped' } });
+  });
+  await page.route('**/api/computers/b/settings/replacement', async route => {
+    await held('b');
+    Object.assign(computers[1], { outdated: false });
+    return route.fulfill({ json: computers[1] });
+  });
+  await page.goto('/computers');
+  const [a, b] = ['Desk A', 'Desk B'].map(name => page.getByRole('article', { name }));
+  const powerOff = async () => {
+    await a.getByRole('button', { name: 'Actions for Desk A' }).click();
+    await page.getByRole('menuitem', { name: 'Power off' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Power off computer' });
+    await dialog.getByRole('button', { name: 'Power off', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(a.getByRole('progressbar', { name: 'Powering off' })).toBeVisible();
+  };
+  await powerOff();
+  await b.getByRole('button', { name: 'Actions for Desk B' }).click();
+  await page.getByRole('menuitem', { name: 'Update' }).click();
+  const update = page.getByRole('dialog', { name: 'Update computer?' });
+  await update.getByRole('button', { name: 'Update', exact: true }).click();
+  await expect(update).toBeHidden();
+  await expect(b.getByRole('progressbar', { name: 'Updating' })).toBeVisible();
+  await expect(a.getByRole('progressbar', { name: 'Powering off' })).toBeVisible();
+
+  // A failure is told on the card, which shows the computer as it is.
+  answers.a();
+  await expect(a.getByRole('alert')).toContainText('Docker is busy.');
+  await expect(a.getByText('Running')).toBeVisible();
+  await a.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(a.getByRole('alert')).toHaveCount(0);
+  await powerOff();
+  computers[0].state = 'exited';
+  answers.a();
+  await expect(a.getByText('Stopped')).toBeVisible();
+  answers.b();
+  await expect(b.getByText('Stopped')).toBeVisible();
+  await expect(b.getByText('Update available')).toHaveCount(0);
+});
+
+test('the create dialog closes once the computer is being made, and a later failure is told on the page', async ({
+  page,
+}) => {
+  const { computers } = await mockComputers(page);
+  let answer = (_fails: boolean) => {};
+  await page.route(/\/api\/computers$/, async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const row = desk('new', route.request().postDataJSON().name, 'creating');
+    computers.push(row);
+    const fails = await new Promise<boolean>(resolve => (answer = resolve));
+    computers.splice(computers.indexOf(row), 1);
+    if (fails) return route.fulfill({ status: 409, json: { message: 'Computer limit reached.' } });
+    computers.push(desk('new', row.name, 'running'));
+    return route.fulfill({ status: 201, json: computers.at(-1) });
+  });
+  await page.goto('/computers');
+  const dialog = page.getByRole('dialog', { name: 'Create computer' });
+  const create = async (name: string) => {
+    await page.getByRole('button', { name: 'Create computer' }).click();
+    await dialog.getByLabel('Computer name').fill(name);
+    await dialog.getByRole('button', { name: 'Create computer' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('article', { name }).getByRole('progressbar', { name: 'Creating' })).toBeVisible();
+  };
+  await create('First');
+  answer(true);
+  await expect(page.getByRole('alert')).toContainText('“First” was not created: Computer limit reached.');
+  await expect(page.getByRole('article', { name: 'First' })).toHaveCount(0);
+  await create('Second');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  answer(false);
+  await expect(page.getByRole('article', { name: 'Second' }).getByText('Running')).toBeVisible();
+});
+
+test('clearing a cache goes on when its dialog closes', async ({ page }) => {
+  await mockComputers(page, [desk('c', 'Cache desk', 'exited')]);
+  let answer = () => {};
+  await page.route('**/api/computers/c/cache/clear', async route => {
+    await new Promise<void>(resolve => (answer = resolve));
+    return route.fulfill({ json: { cleared: true } });
+  });
+  await page.goto('/computers');
+  const open = async () => {
+    await page.getByRole('button', { name: 'Actions for Cache desk' }).click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+  };
+  const dialog = page.getByRole('dialog', { name: 'Settings for Cache desk' });
+  await open();
+  await dialog.getByRole('button', { name: 'Clear cache' }).click();
+  await expect(dialog).toContainText('You can close this: it goes on.');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await open();
+  await expect(dialog.getByRole('button', { name: 'Clearing…' })).toBeDisabled();
+  answer();
+  await expect(dialog).toContainText('Cache cleared.');
+});

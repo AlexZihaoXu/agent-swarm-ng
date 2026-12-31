@@ -11270,6 +11270,10 @@ export interface operations {
                                 at: number;
                                 message: string | null;
                             } | null;
+                            removal: {
+                                at: number;
+                                message: string | null;
+                            } | null;
                         }[];
                         controllerConnected: boolean;
                     };
@@ -11378,6 +11382,10 @@ export interface operations {
                             at: number;
                             message: string | null;
                         } | null;
+                        removal: {
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11414,6 +11422,10 @@ export interface operations {
                             /** @enum {string} */
                             step: "stopping" | "rebuilding" | "starting" | "failed";
                             update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
+                        removal: {
                             at: number;
                             message: string | null;
                         } | null;
@@ -11561,13 +11573,45 @@ export interface operations {
         };
         responses: {
             /** @description Default Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        deleted: boolean;
+                        id: string;
+                        name: string;
+                        organizationId: string;
+                        state: string;
+                        createdAt: number;
+                        cpuCores: number | null;
+                        memoryGiB: number | null;
+                        timezone: string | null;
+                        cpuPercent: number | null;
+                        memoryBytes: number | null;
+                        memoryLimitBytes: number | null;
+                        cpuCount: number | null;
+                        portalFree: boolean | null;
+                        keepFolder: string | null;
+                        cacheFolder: string | null;
+                        keptPaths: string[];
+                        outdated: boolean | null;
+                        update: {
+                            from: number | null;
+                            to: number | null;
+                        } | null;
+                        resourceViewStale: boolean | null;
+                        restart: {
+                            /** @enum {string} */
+                            step: "stopping" | "rebuilding" | "starting" | "failed";
+                            update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
+                        removal: {
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11747,6 +11791,10 @@ export interface operations {
                             at: number;
                             message: string | null;
                         } | null;
+                        removal: {
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11848,6 +11896,10 @@ export interface operations {
                             /** @enum {string} */
                             step: "stopping" | "rebuilding" | "starting" | "failed";
                             update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
+                        removal: {
                             at: number;
                             message: string | null;
                         } | null;
@@ -11961,6 +12013,10 @@ export interface operations {
                             at: number;
                             message: string | null;
                         } | null;
+                        removal: {
+                            at: number;
+                            message: string | null;
+                        } | null;
                     };
                 };
             };
@@ -11997,6 +12053,10 @@ export interface operations {
                             /** @enum {string} */
                             step: "stopping" | "rebuilding" | "starting" | "failed";
                             update: boolean;
+                            at: number;
+                            message: string | null;
+                        } | null;
+                        removal: {
                             at: number;
                             message: string | null;
                         } | null;
