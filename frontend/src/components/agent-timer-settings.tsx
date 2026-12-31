@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { XIcon } from '@/components/ui/icons';
-import { settingsCard, settingsInput } from '@/lib/styles';
+import { settingsInput } from '@/lib/styles';
 import { noAutofill } from '@/lib/no-autofill';
 import { cn } from '@/lib/utils';
 import type { ChatAgent, RealAgent } from '@/use-chat';
@@ -132,14 +133,14 @@ export function AgentTimerSettings({
   return (
     <section aria-label="Timers" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Timers</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Timers</h3>
+        <p className={sectionText}>
           The timers and repeating reminders {agent.name} set for itself. They survive restarts: anything that came due
           while Agent Swarm was down fires when it is back, and {agent.name} is told how late it is. Change or cancel
           them here; {agent.name} is told what you changed.
         </p>
       </div>
-      <div className={cn(settingsCard, 'space-y-3')}>
+      <div className={cn(sectionBody, 'space-y-3')}>
         {query.isPending ? (
           <p className="text-sm text-muted-foreground">Loading timers…</p>
         ) : query.isError ? (
@@ -163,9 +164,12 @@ export function AgentTimerSettings({
                 <li
                   key={timer.id}
                   aria-label={`${timer.kind === 'reminder' ? 'Reminder' : 'Timer'}: ${timer.note || '(no note)'}`}
-                  className={cn('rounded-lg border border-border bg-background/60 p-3', cancelled && 'opacity-60')}
+                  className={cn(
+                    'rounded-card border border-border bg-card p-4 legacy:rounded-lg legacy:bg-background/60 legacy:p-3',
+                    cancelled && 'opacity-60',
+                  )}
                 >
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-center gap-2 legacy:items-start">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">
                         {timer.kind === 'reminder' ? 'Reminder' : 'Timer'}
@@ -196,8 +200,8 @@ export function AgentTimerSettings({
                     </Button>
                   </div>
                   {!cancelled && (
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5 sm:col-span-2">
+                    <div className="mt-3 grid gap-3 sm:grid-cols-3 sm:legacy:grid-cols-2">
+                      <div className="space-y-1.5 sm:col-span-full">
                         <label htmlFor={`${field}-note`} className="block text-xs font-medium">
                           Note
                         </label>
@@ -206,7 +210,7 @@ export function AgentTimerSettings({
                           value={row.note ?? timer.note}
                           maxLength={256}
                           onChange={event => draft(timer.id, { note: event.target.value })}
-                          className={settingsInput}
+                          className={cn(settingsInput, 'rounded-xl legacy:rounded-lg')}
                           {...noAutofill}
                         />
                       </div>
@@ -219,7 +223,7 @@ export function AgentTimerSettings({
                           type="datetime-local"
                           value={row.next ?? localInput(timer.nextAt)}
                           onChange={event => draft(timer.id, { next: event.target.value })}
-                          className={settingsInput}
+                          className={cn(settingsInput, 'rounded-xl legacy:rounded-lg')}
                         />
                       </div>
                       {timer.kind === 'reminder' && (
@@ -233,7 +237,7 @@ export function AgentTimerSettings({
                               inputMode="decimal"
                               value={row.everyMinutes ?? minutesText(timer.everySeconds)}
                               onChange={event => draft(timer.id, { everyMinutes: event.target.value })}
-                              className={settingsInput}
+                              className={cn(settingsInput, 'rounded-xl legacy:rounded-lg')}
                               {...noAutofill}
                             />
                           </div>
@@ -247,7 +251,7 @@ export function AgentTimerSettings({
                               placeholder="Until cancelled"
                               value={row.total ?? (timer.total === 'unlimited' ? '' : String(timer.total ?? ''))}
                               onChange={event => draft(timer.id, { total: event.target.value })}
-                              className={settingsInput}
+                              className={cn(settingsInput, 'rounded-xl legacy:rounded-lg')}
                               {...noAutofill}
                             />
                           </div>

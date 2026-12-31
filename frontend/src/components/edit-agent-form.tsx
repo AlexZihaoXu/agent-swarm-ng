@@ -1,4 +1,5 @@
 import { AgentScratchpad } from '@/components/agent-scratchpad';
+import { sectionBody, sectionRow, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { AgentMemory } from '@/components/agent-memory';
 import { MoveToOrganization } from '@/components/organization-fields';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -220,15 +221,15 @@ export function EditAgentForm({
           {/* Phones: the settings scroll on under the floating navigation (glass), the last one clearing it. */}
           <div
             ref={sectionList}
-            className="settings-stagger mx-auto w-full max-w-5xl space-y-8 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-6 md:px-6 md:pb-8"
+            className="agent-sections settings-stagger mx-auto w-full max-w-[50.5rem] space-y-8 px-4 legacy:max-w-5xl pb-[calc(2rem+env(safe-area-inset-bottom))] pt-6 md:px-6 md:pb-8"
           >
             {agent.real && <AgentReviewBanner agent={agent.real} onResumed={onModelSaved} />}
             <section aria-label="Channels" className="space-y-4">
               <div>
-                <h3 className="text-lg font-semibold">Channels</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Manage this agent's communication permissions.</p>
+                <h3 className={sectionTitle}>Channels</h3>
+                <p className={sectionText}>Manage this agent's communication permissions.</p>
               </div>
-              <div className="rounded-lg border border-border bg-card ao-card p-4">
+              <div className={sectionBody}>
                 <AgentChannelSettings
                   agentId={agent.id}
                   screen={route.channelScreen ?? 'channels'}
@@ -323,10 +324,8 @@ export function EditAgentForm({
             )}
             <section ref={avatarSection} aria-label="Avatar" className="space-y-4">
               <div>
-                <h3 className="text-lg font-semibold">Avatar</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Customize how {agent.name} appears in chats and the sidebar.
-                </p>
+                <h3 className={sectionTitle}>Avatar</h3>
+                <p className={sectionText}>Customize how {agent.name} appears in chats and the sidebar.</p>
               </div>
               {/* Downloads what the preview shows now (unsaved changes included). */}
               <div className="flex flex-wrap gap-2">
@@ -374,12 +373,12 @@ export function EditAgentForm({
             {agent.real && (
               <section aria-label="Organization" className="space-y-4">
                 <div>
-                  <h3 className="text-lg font-semibold">Organization</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <h3 className={sectionTitle}>Organization</h3>
+                  <p className={sectionText}>
                     Agents, computers and group chats in different organizations are kept apart.
                   </p>
                 </div>
-                <div className="rounded-lg border border-border bg-card ao-card p-4">
+                <div className={sectionBody}>
                   <MoveToOrganization
                     kind="agent"
                     id={agent.id}
@@ -391,10 +390,10 @@ export function EditAgentForm({
               </section>
             )}
             {agent.real && (
-              <section aria-label="Export" className="space-y-4">
+              <section aria-label="Export" className={sectionRow}>
                 <div>
-                  <h3 className="text-lg font-semibold">Export</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <h3 className={sectionTitle}>Export</h3>
+                  <p className={sectionText}>
                     Save {agent.name} as one file, with everything inside it, to import on this or another Agent Swarm.
                   </p>
                 </div>
@@ -402,7 +401,7 @@ export function EditAgentForm({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="min-h-11 gap-1.5 sm:min-h-0"
+                  className="min-h-11 shrink-0 gap-1.5 sm:min-h-0"
                   onClick={() => setExporting(true)}
                 >
                   <DownloadIcon className="size-4" />
@@ -411,10 +410,10 @@ export function EditAgentForm({
                 <ExportAgentDialog agent={agent} open={exporting} onOpenChange={setExporting} />
               </section>
             )}
-            <section aria-label="Danger zone" className="space-y-4">
+            <section aria-label="Danger zone" className={sectionRow}>
               <div>
-                <h3 className="text-lg font-semibold">Delete agent</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <h3 className={sectionTitle}>Delete agent</h3>
+                <p className={sectionText}>
                   Permanently removes this agent, its chats and its permissions. You will be asked to type its name.
                 </p>
               </div>
@@ -422,7 +421,7 @@ export function EditAgentForm({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0"
+                className="min-h-11 shrink-0 text-destructive legacy:border-destructive/50 legacy:hover:bg-destructive/10 sm:min-h-0"
                 onClick={() => onNavigate(`${agentPath(agent.id)}/delete`)}
               >
                 Delete {agent.name}…
@@ -441,7 +440,7 @@ export function EditAgentForm({
               transition={surface}
               className="shrink-0 overflow-hidden border-t border-border max-md:pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="mx-auto w-full max-w-5xl px-4 py-3 md:px-6 md:py-4">
+              <div className="mx-auto w-full max-w-[50.5rem] px-4 py-3 md:px-6 legacy:max-w-5xl md:legacy:py-4">
                 {loadError ? (
                   <p role="alert" className="mb-3 text-sm">
                     Could not load permissions.{' '}
@@ -473,7 +472,7 @@ export function EditAgentForm({
                 {unsaved.length > 0 && (
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     {unsaved.length > 1 || unsaved[0].label !== 'Channels and avatar' ? (
-                      <p role="status" className="mr-auto text-xs text-muted-foreground">
+                      <p role="status" className="mr-auto text-[13px] text-muted-foreground legacy:text-xs">
                         Unsaved: {unsaved.map(section => section.label).join(', ')}
                       </p>
                     ) : null}

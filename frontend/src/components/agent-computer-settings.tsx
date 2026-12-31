@@ -1,4 +1,5 @@
 import { stateWord } from '@/lib/computer-restart';
+import { sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import type { RegisterSection } from '@/lib/settings-sections';
@@ -94,13 +95,13 @@ export function AgentComputerSettings({
   return (
     <section aria-label="Computers" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Computers</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Computers</h3>
+        <p className={sectionText}>
           Choose the computers this agent may use for desktop, file, and shell tools (computers of its organization).
           Several agents can be assigned; only one agent holds control at a time.
         </p>
       </div>
-      <div className="space-y-4 rounded-lg border border-border bg-card ao-card p-4">
+      <div className={`space-y-4 ${sectionBody}`}>
         <p className="text-xs leading-relaxed text-muted-foreground">
           Changes are saved with the rest of this page. Tools require an active claim and use the guest account's
           permissions, including configured sudo—not platform-host access. Removing access releases control only after
@@ -117,9 +118,9 @@ export function AgentComputerSettings({
             return (
               <label
                 key={computer.id}
-                className={`group relative block overflow-hidden rounded-lg border bg-background transition-[border-color,box-shadow] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                className={`group relative block overflow-hidden rounded-card border bg-card transition-[border-color,box-shadow] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring legacy:rounded-lg legacy:bg-background ${
                   on
-                    ? 'border-foreground/50 shadow-[0_0_0_1px_var(--foreground)]'
+                    ? 'border-ring shadow-[0_0_0_1px_var(--ring)] legacy:border-foreground/50 legacy:shadow-[0_0_0_1px_var(--foreground)]'
                     : 'border-border hover:border-foreground/25'
                 } ${busy || !loaded ? 'opacity-60' : 'cursor-pointer'}`}
               >
@@ -134,7 +135,7 @@ export function AgentComputerSettings({
                       onError={event => (event.currentTarget.style.visibility = 'hidden')}
                     />
                   ) : (
-                    <span className="flex size-full items-center justify-center text-[11px] text-muted-foreground">
+                    <span className="flex size-full items-center justify-center text-[11px] text-white/60 legacy:text-muted-foreground">
                       Desktop offline
                     </span>
                   )}
@@ -142,7 +143,7 @@ export function AgentComputerSettings({
                     aria-hidden="true"
                     className={`absolute right-2 top-2 flex size-5 items-center justify-center rounded-full border transition-colors ${
                       on
-                        ? 'border-foreground bg-foreground text-background'
+                        ? 'border-transparent bg-primary text-primary-icon legacy:border-foreground'
                         : 'border-white/50 bg-black/40 text-transparent'
                     }`}
                   >
@@ -168,7 +169,7 @@ export function AgentComputerSettings({
                   <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                     <span
                       aria-hidden="true"
-                      className={`size-1.5 rounded-full ${running ? 'bg-teal-400' : 'bg-muted-foreground/60'}`}
+                      className={`size-1.5 rounded-full ${running ? 'bg-live legacy:bg-teal-400' : 'bg-muted-foreground/60'}`}
                     />
                     {stateWord(computer.state)}
                   </span>

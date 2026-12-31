@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { field } from '@/lib/agent-settings-styles';
 import { noAutofill } from '@/lib/no-autofill';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
@@ -87,7 +88,7 @@ export function AgentChannelSettings({
       {typeof screen === 'object' && (
         <nav
           aria-label="Agent settings breadcrumb"
-          className="w-fit max-w-full rounded-lg border border-border px-3 py-0 sm:py-2"
+          className="w-fit max-w-full rounded-control border border-border px-3 py-0 legacy:rounded-lg sm:py-2"
         >
           <ol className="flex min-h-11 min-w-0 items-center gap-2 text-sm sm:min-h-0">
             <li className="text-muted-foreground">Channels</li>
@@ -135,16 +136,16 @@ export function AgentChannelSettings({
                 placeholder="Search by name"
                 {...noAutofill}
                 onChange={event => setQuery(event.target.value)}
-                className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
+                className={`${field} legacy:rounded-md legacy:border-border legacy:bg-background legacy:focus-visible:ring-2 sm:legacy:h-9`}
               />
             </label>
             <p className="text-xs text-muted-foreground">{selected.length} of 100 allowed</p>
-            <fieldset disabled={disabled} className="space-y-3">
+            <fieldset disabled={disabled} className="divide-y divide-border legacy:space-y-3 legacy:divide-y-0">
               <legend className="sr-only">Allowed agent connections</legend>
               {peers
                 .filter(peer => peer.id !== agentId)
                 .map(peer => (
-                  <div key={peer.id} className="flex min-h-11 items-center gap-2 sm:min-h-0">
+                  <div key={peer.id} className="flex min-h-11 items-center gap-3 legacy:gap-2 sm:legacy:min-h-0">
                     <input
                       id={`dm-${peer.id}`}
                       type="checkbox"
@@ -153,9 +154,12 @@ export function AgentChannelSettings({
                       onChange={event =>
                         onChange(event.target.checked ? [...selected, peer.id] : selected.filter(id => id !== peer.id))
                       }
-                      className="size-4 shrink-0 rounded border-border accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      className="size-4 shrink-0 rounded border-border accent-primary legacy:accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     />
-                    <label htmlFor={`dm-${peer.id}`} className="min-w-0 flex-1 break-words text-sm">
+                    <label
+                      htmlFor={`dm-${peer.id}`}
+                      className="min-w-0 flex-1 cursor-pointer break-words py-2.5 text-sm legacy:py-0"
+                    >
                       {peer.name}
                     </label>
                     <button

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { dialogPanel } from '@/lib/agent-settings-styles';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
 import { Button } from '@/components/ui/button';
@@ -36,7 +37,7 @@ export function PickerDialog({
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
           aria-describedby={undefined}
-          className={`fixed left-1/2 top-[max(1rem,12dvh)] z-50 flex max-h-[min(80dvh,36rem)] w-[calc(100%-1rem)] max-w-lg -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background ao-card shadow-xl ${dialogMotion}`}
+          className={`fixed left-1/2 top-[max(1rem,12dvh)] z-50 flex max-h-[min(80dvh,36rem)] w-[calc(100%-1rem)] max-w-lg -translate-x-1/2 flex-col overflow-hidden ${dialogPanel} ${dialogMotion}`}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           <Command
@@ -59,18 +60,18 @@ export function PickerDialog({
                 <button
                   type="button"
                   aria-label="Close"
-                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent hover:text-foreground legacy:rounded-md focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   ×
                 </button>
               </Dialog.Close>
             </div>
-            <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
+            <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 legacy:p-1">
               <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{empty}</Command.Empty>
               {children}
             </Command.List>
           </Command>
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-3 py-2">
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border py-2 pl-4 pr-3 legacy:pl-3">
             <p className="text-xs text-muted-foreground">{status}</p>
             <Dialog.Close asChild>
               <Button type="button" size="sm" className="min-h-10">
@@ -89,7 +90,7 @@ export function PickerGroup({ heading, children }: { heading?: string; children:
   return (
     <Command.Group
       heading={heading}
-      className="border-b border-border py-1 last:border-b-0 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground"
+      className="border-b border-border py-1 last:border-b-0 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium legacy:[&_[cmdk-group-heading]]:text-[11px] legacy:[&_[cmdk-group-heading]]:leading-normal legacy:[&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground"
     >
       {children}
     </Command.Group>
@@ -119,14 +120,14 @@ export function PickerItem({
       disabled={disabled}
       onSelect={onSelect}
       aria-checked={checked}
-      className="relative flex min-h-11 cursor-pointer items-center gap-2 rounded-md py-2 pl-3 pr-9 text-sm outline-none select-none transition-colors duration-100 hover:bg-muted data-[selected=true]:bg-muted data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 motion-reduce:transition-none sm:min-h-9"
+      className="relative flex min-h-11 cursor-pointer items-center gap-2 rounded-lg py-2 pl-3 pr-9 text-sm outline-none select-none transition-colors duration-100 hover:bg-accent data-[selected=true]:bg-accent legacy:rounded-md data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 motion-reduce:transition-none sm:min-h-9"
     >
       {children}
       {checked && (
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="absolute right-3 size-4"
+          className="absolute right-3 size-4 text-ring legacy:text-foreground"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.7"

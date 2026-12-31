@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { dialogTitle, field } from '@/lib/agent-settings-styles';
 import { noAutofill } from '@/lib/no-autofill';
 import * as Dialog from '@radix-ui/react-dialog';
 import { api } from '@/api/client';
@@ -10,9 +11,6 @@ import { randomizeAvatar } from '@/lib/agent-avatar';
 import type { RealAgent } from '@/use-chat';
 import { useModelSelection } from '@/use-model-selection';
 import { OrganizationField, useCreateOrganization } from '@/components/organization-fields';
-
-const fieldClass =
-  'h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
 
 export function CreateAgentForm({ onCreated }: { onCreated: (agent: RealAgent) => void }) {
   const id = useId();
@@ -69,8 +67,8 @@ export function CreateAgentForm({ onCreated }: { onCreated: (agent: RealAgent) =
   );
   const header = (
     <>
-      <Dialog.Title className="text-lg font-semibold">Create new agent</Dialog.Title>
-      <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
+      <Dialog.Title className={dialogTitle}>Create new agent</Dialog.Title>
+      <Dialog.Description className="mt-1.5 text-[13px] legacy:mt-2 legacy:text-sm leading-relaxed text-muted-foreground">
         A Pi agent with saved platform-chat history. It can research the public web and read Swarm Knowledge. It has no
         computer, file, or command access until you assign a computer in its settings.
       </Dialog.Description>
@@ -88,7 +86,7 @@ export function CreateAgentForm({ onCreated }: { onCreated: (agent: RealAgent) =
           maxLength={80}
           value={name}
           onChange={event => setName(event.target.value)}
-          className={fieldClass}
+          className={field}
           {...noAutofill}
           placeholder="Name your agent"
         />

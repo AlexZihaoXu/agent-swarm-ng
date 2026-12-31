@@ -84,14 +84,14 @@ export function Select({
         close();
         if (option.value !== value) onValueChange(option.value);
       }}
-      className="relative flex min-h-11 cursor-pointer items-center rounded-md py-2 pl-3 pr-8 text-sm outline-none select-none sm:min-h-0 hover:bg-muted data-[selected=true]:bg-muted transition-colors duration-120 motion-reduce:transition-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40"
+      className="relative flex min-h-11 cursor-pointer items-center rounded-lg py-2 pl-3 pr-8 text-sm outline-none select-none sm:min-h-0 hover:bg-accent data-[selected=true]:bg-accent legacy:rounded-md transition-colors duration-120 motion-reduce:transition-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40"
     >
       <OptionLabel option={option} />
       {option.value === value && (
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="absolute right-2 size-4"
+          className="absolute right-2 size-4 text-ring legacy:text-foreground"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.7"
@@ -130,7 +130,7 @@ export function Select({
           }
         }}
         className={cn(
-          'ao-raised flex h-11 min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-field px-3 text-left text-sm outline-none [contain:inline-size] data-[placeholder]:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-muted enabled:data-[state=open]:bg-muted transition-colors duration-120 motion-reduce:transition-none sm:h-10 sm:min-h-0',
+          'ao-raised flex h-11 min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-input bg-field px-3 text-left text-sm outline-none [contain:inline-size] data-[placeholder]:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-accent enabled:data-[state=open]:bg-accent legacy:rounded-lg transition-colors duration-120 motion-reduce:transition-none sm:h-10 sm:min-h-0',
           triggerClassName,
         )}
       >
@@ -149,7 +149,7 @@ export function Select({
           data-slot="combobox-content"
           onOpenAutoFocus={event => event.preventDefault()}
           className={cn(
-            `z-[60] flex flex-col max-h-[min(18rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-border bg-popover text-foreground ao-top legacy:rounded-lg legacy:bg-sidebar shadow-lg origin-[var(--radix-popover-content-transform-origin)] motion-safe:data-[state=open]:animate-[dialog-in_180ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_100ms_ease-in]`,
+            `z-[60] flex flex-col max-h-[min(18rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-border bg-popover text-foreground ao-top legacy:rounded-lg legacy:bg-sidebar shadow-lg origin-[var(--radix-popover-content-transform-origin)] motion-safe:data-[state=open]:animate-[dialog-in_180ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_100ms_ease-in]`,
             options.some(option => option.icon) && 'min-w-48',
             contentClassName,
           )}
@@ -176,7 +176,10 @@ export function Select({
                 />
               </div>
             )}
-            <Command.List label={ariaLabel ?? 'Options'} className="min-h-0 overflow-y-auto overscroll-contain p-1">
+            <Command.List
+              label={ariaLabel ?? 'Options'}
+              className="min-h-0 overflow-y-auto overscroll-contain p-1.5 legacy:p-1"
+            >
               {empty !== null && (
                 <Command.Empty className="px-3 py-2 text-sm text-muted-foreground">{empty}</Command.Empty>
               )}
@@ -188,12 +191,12 @@ export function Select({
                       {index > 0 && (
                         <Command.Separator
                           alwaysRender={onSearchChange !== undefined}
-                          className="-mx-1 my-1 h-px bg-border"
+                          className="-mx-1.5 my-1.5 h-px bg-border legacy:-mx-1 legacy:my-1"
                         />
                       )}
                       <Command.Group
                         heading={options.find(option => option.group === group)?.groupLabel ?? (group || undefined)}
-                        className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground"
+                        className="[&_[cmdk-group-heading]]:px-3 legacy:[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground"
                       >
                         {options.filter(option => (option.group ?? '') === group).map(item)}
                       </Command.Group>

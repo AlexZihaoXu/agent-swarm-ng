@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { field, fieldBase, sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { api } from '@/api/client';
 import { Switch } from '@/components/ui/switch';
 import { NumberField } from '@/components/computer-resource-fields';
@@ -12,8 +13,6 @@ const draftOf = (agent: RealAgent): Beat => {
   const { enabled, minutes, from, to, checklist } = beatOf(agent);
   return { enabled, minutes: String(minutes), from, to, checklist };
 };
-const fieldClass =
-  'h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
 
 /**
  * Agent settings → Heartbeat: a periodic wake-up. The agent reads freely in a branch; its first change makes it a real
@@ -78,21 +77,21 @@ export function AgentHeartbeatSettings({
   return (
     <section aria-label="Heartbeat" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Heartbeat</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Heartbeat</h3>
+        <p className={sectionText}>
           {agent.name} wakes up on its own to check on things. Looking around is free; if nothing needs doing, the
           heartbeat is dropped and only shows in Activity. Its first action (a message, a timer, typing on a computer)
           makes it a normal turn. Use Save changes at the bottom.
         </p>
       </div>
-      <div className="space-y-4 rounded-lg border border-border bg-card ao-card p-4">
+      <div className={`space-y-4 ${sectionBody}`}>
         <div className="flex items-center justify-between gap-4">
           <label htmlFor={`${id}-on`} className="cursor-pointer text-sm font-medium">
             Wake up periodically
           </label>
           <Switch id={`${id}-on`} checked={draft.enabled} onCheckedChange={enabled => change({ enabled })} />
         </div>
-        <fieldset disabled={!draft.enabled} className="min-w-0 space-y-4 disabled:opacity-60">
+        <fieldset disabled={!draft.enabled} className="min-w-0 space-y-4 legacy:disabled:opacity-60">
           <legend className="sr-only">Heartbeat schedule</legend>
           <div className="grid gap-4 sm:grid-cols-3">
             <NumberField
@@ -115,7 +114,7 @@ export function AgentHeartbeatSettings({
                   type="time"
                   value={draft[key]}
                   onChange={event => change({ [key]: event.target.value })}
-                  className={fieldClass}
+                  className={field}
                 />
                 <p className="text-xs text-muted-foreground">
                   {key === 'from'
@@ -136,7 +135,7 @@ export function AgentHeartbeatSettings({
               rows={4}
               onChange={event => change({ checklist: event.target.value })}
               placeholder="For example: Check the nightly build on Desk. Tell me if a pull request needs review."
-              className="w-full resize-y rounded-lg border border-input bg-field px-3 py-2 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className={`resize-y py-2 legacy:disabled:opacity-100 ${fieldBase}`}
             />
           </div>
         </fieldset>

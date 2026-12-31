@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { api } from '@/api/client';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EditorBubbleMenu, EditorProvider, EditorWordCount } from '@/components/ui/editor';
@@ -74,14 +75,14 @@ export function AgentInstructionsSettings({
   return (
     <section aria-label="Instructions" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Instructions</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Instructions</h3>
+        <p className={sectionText}>
           Your own guidance for this agent: how it should work, what it should know about you, what to avoid. It reads
           them at the start of everything it does. Select text to format it. Use Save changes at the bottom.
         </p>
       </div>
-      <div className="space-y-2 rounded-lg border border-border bg-card ao-card p-4">
-        <div className="relative rounded-lg border border-border bg-background focus-within:ring-1 focus-within:ring-ring">
+      <div className={`space-y-2 ${sectionBody}`}>
+        <div className="relative rounded-xl border border-input bg-field focus-within:ring-1 legacy:rounded-lg legacy:border-border legacy:bg-background focus-within:ring-ring">
           <EditorProvider
             key={`${agent.id}:${version}`}
             markdown={draft}
@@ -118,6 +119,7 @@ export function AgentInstructionsSettings({
             pending.current = null;
           }
         }}
+        tone="caution"
         title="Save new instructions?"
         description={
           <>

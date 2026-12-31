@@ -57,7 +57,7 @@ test('an imported agent arrives paused and grayed; its settings show what to fix
   );
   await page.goto('/chat/agents/avery');
   const list = page.getByRole('complementary', { name: 'Chats', exact: true });
-  await list.click({ button: 'right', position: { x: 40, y: 500 } });
+  await list.click({ button: 'right', position: { x: 40, y: 420 } });
   await page.getByRole('menuitem', { name: 'Import agent…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Import agent' });
   await dialog.locator('input[type="file"]').setInputFiles({

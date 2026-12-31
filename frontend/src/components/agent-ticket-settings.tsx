@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { api } from '@/api/client';
 import { Switch } from '@/components/ui/switch';
 import { useOrganizations } from '@/lib/organizations';
@@ -65,8 +66,8 @@ export function AgentTicketSettings({
   return (
     <section aria-label="Tickets" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Tickets</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Tickets</h3>
+        <p className={sectionText}>
           Off for every agent until you grant them. {agent.name} works only on tickets of its own organization
           {organization ? ` (${organization.name})` : ''}
           {organization && !organization.tickets?.enabled
@@ -75,10 +76,10 @@ export function AgentTicketSettings({
           .
         </p>
       </div>
-      <div className="rounded-lg border border-border bg-card ao-card">
+      <div className="ao-card legacy:rounded-lg legacy:border legacy:border-border legacy:bg-card">
         <ul className="divide-y divide-border">
           {TOOLS.map(tool => (
-            <li key={tool.name} className="flex items-center gap-3 p-3">
+            <li key={tool.name} className="flex items-center gap-3 py-3 legacy:px-3">
               <div className="min-w-0 flex-1">
                 <label htmlFor={`${id}-${tool.name}`} className="cursor-pointer font-mono text-sm">
                   {tool.name}
@@ -88,7 +89,7 @@ export function AgentTicketSettings({
               <span
                 title={tool.access === 'r' ? 'Reads only' : 'Changes something'}
                 className={cn(
-                  'rounded-md border px-1.5 py-0.5 font-mono text-[11px]',
+                  'rounded-control border px-1.5 legacy:rounded-md py-0.5 font-mono text-[11px]',
                   tool.access === 'r' ? 'border-info/40 text-info' : 'border-warning/40 text-warning',
                 )}
               >

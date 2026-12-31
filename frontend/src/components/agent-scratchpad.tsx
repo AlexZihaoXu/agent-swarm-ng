@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fileList, sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { BorderedBreadcrumb } from '@/components/ui/bordered-breadcrumb';
@@ -71,12 +72,12 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
   return (
     <section aria-label="Scratchpad" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Scratchpad</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Scratchpad</h3>
+        <p className={sectionText}>
           Text files and images {agentName} drafts and presents. Read-only here: ask {agentName} to change them.
         </p>
       </div>
-      <div className="min-w-0 space-y-3 rounded-lg border border-border bg-card ao-card p-4">
+      <div className={`min-w-0 space-y-3 ${sectionBody}`}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <BorderedBreadcrumb
             label="Scratchpad location"
@@ -101,7 +102,7 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
             <img
               src={`/api/agents/${encodeURIComponent(agentId)}/scratch/image?path=${encodeURIComponent(file)}&v=${encodeURIComponent(image.updatedAt)}`}
               alt={file.split('/').pop()}
-              className="max-h-[32rem] max-w-full rounded-lg border border-border bg-sidebar object-contain"
+              className="max-h-[32rem] max-w-full rounded-xl border border-border bg-sidebar object-contain legacy:rounded-lg"
             />
           </div>
         ) : file !== null ? (
@@ -123,7 +124,7 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
                 </p>
                 <pre
                   aria-label="Scratch file preview"
-                  className="max-h-[32rem] max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-sidebar p-3 font-mono text-xs [overflow-wrap:anywhere]"
+                  className="max-h-[32rem] max-w-full overflow-auto whitespace-pre-wrap break-words rounded-xl border border-border bg-code p-3 font-mono legacy:rounded-lg text-xs [overflow-wrap:anywhere]"
                 >
                   {preview.data.text || '(Empty file)'}
                 </pre>
@@ -158,13 +159,13 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
               </Empty>
             )}
             {listing.data && (listing.data.folders.length > 0 || listing.data.files.length > 0) && (
-              <ul aria-label="Scratch files" className="min-w-0 divide-y divide-border">
+              <ul aria-label="Scratch files" className={fileList}>
                 {listing.data.folders.map(entry => (
                   <li key={`folder:${entry.path}`}>
                     <button
                       type="button"
                       onClick={() => open(entry.path)}
-                      className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded px-2 py-2 text-left outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-ring"
+                      className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <FileIcon directory />
@@ -184,7 +185,7 @@ export function AgentScratchpad({ agentId, agentName }: { agentId: string; agent
                         setPages(1);
                         setFile(entry.path);
                       }}
-                      className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded px-2 py-2 text-left outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-ring"
+                      className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <FileIcon />

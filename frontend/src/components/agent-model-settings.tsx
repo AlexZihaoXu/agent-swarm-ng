@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { field, sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { noAutofill } from '@/lib/no-autofill';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
@@ -33,9 +34,6 @@ const memoryOf = (agent: RealAgent) =>
     MemoryKey,
     string
   >;
-
-const fieldClass =
-  'h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:h-10';
 
 /**
  * Name and ranked models of an existing agent (fallback models, docs/agent-models.md). Identity, history and private
@@ -143,14 +141,14 @@ export function AgentModelSettings({
   return (
     <section aria-label="Model" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Model</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Model</h3>
+        <p className={sectionText}>
           Rename this agent or change its models. It uses #1, and moves down the list when a model fails; drag to rank
           them. Its history and memory stay. Changes wait until it is not responding. Use Save changes at the bottom.
         </p>
       </div>
-      <div className="space-y-4 rounded-lg border border-border bg-card ao-card p-4">
-        <fieldset disabled={busy} className="min-w-0 space-y-4">
+      <div className={`space-y-5 legacy:space-y-4 ${sectionBody}`}>
+        <fieldset disabled={busy} className="min-w-0 space-y-5 legacy:space-y-4">
           <div className="space-y-2">
             <label htmlFor={`${id}-name`} className="block text-sm font-medium">
               Name
@@ -163,7 +161,7 @@ export function AgentModelSettings({
                 setName(event.target.value);
                 setStatus('');
               }}
-              className={fieldClass}
+              className={field}
               {...noAutofill}
             />
           </div>
@@ -172,7 +170,7 @@ export function AgentModelSettings({
             {(saved.activeModel ?? 0) > 0 && (
               <div
                 role="status"
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-warning/40 bg-warning/5 px-3 py-2 text-sm legacy:rounded-lg legacy:border-border legacy:bg-background/60"
               >
                 <span className="min-w-0 flex-1">
                   On #{(saved.activeModel ?? 0) + 1} since #1 failed.{' '}

@@ -43,11 +43,11 @@ export function AgentSettingsDialog({
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background outline-none md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(52rem,88dvh)] md:w-[min(68rem,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:border md:border-border md:ao-card md:shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-dialog outline-none md:inset-auto md:left-1/2 md:top-1/2 md:h-[min(52rem,88dvh)] md:w-[min(68rem,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:border-border md:ao-card md:shadow-2xl md:legacy:rounded-xl md:legacy:shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]"
         >
           {shown && (
             <>
-              <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-5 md:pt-3">
+              <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:py-2 md:pl-[18px] md:pr-2.5 md:legacy:px-5 md:legacy:py-3">
                 <AgentAvatar
                   initials={shown.initials}
                   avatar={shown.avatar}
@@ -55,14 +55,18 @@ export function AgentSettingsDialog({
                   typing={false}
                   working={false}
                 />
-                <div className="min-w-0 flex-1">
-                  <Dialog.Title className="truncate text-base font-semibold">{shown.name}</Dialog.Title>
-                  <p className="text-xs text-muted-foreground">Agent settings</p>
+                <div className="min-w-0 flex-1 md:flex md:items-baseline md:gap-2 md:legacy:block">
+                  <Dialog.Title className="truncate text-[15px] font-semibold legacy:text-base">
+                    {shown.name}
+                  </Dialog.Title>
+                  <p className="shrink-0 text-xs text-muted-foreground md:text-[13px] md:legacy:text-xs">
+                    Agent settings
+                  </p>
                 </div>
                 <Dialog.Close
                   aria-label="Close agent settings"
                   title="Close"
-                  className="flex size-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:size-9"
+                  className="flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground legacy:rounded-md focus-visible:ring-2 focus-visible:ring-ring md:size-9"
                 >
                   <XIcon />
                 </Dialog.Close>
@@ -71,7 +75,7 @@ export function AgentSettingsDialog({
                 {/* Wide screens: the jump links, which the editor fills in. */}
                 <div
                   ref={setSlot}
-                  className="hidden w-56 shrink-0 overflow-y-auto border-r border-border bg-sidebar p-3 md:block"
+                  className="hidden w-56 shrink-0 overflow-y-auto border-r border-border bg-sidebar p-2.5 legacy:p-3 md:block"
                 />
                 <EditAgentForm
                   key={shown.id}
@@ -117,7 +121,7 @@ export function AgentFormDialogs({
           // Where focus goes next is the chat list's (back to the row it was opened from, or the list).
           onCloseAutoFocus={event => event.preventDefault()}
           className={cn(
-            'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-border bg-background ao-card p-2 shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]',
+            'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-border bg-dialog ao-card p-2 shadow-2xl legacy:rounded-xl legacy:shadow-xl motion-safe:data-[state=open]:animate-[dialog-in_200ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[state=closed]:animate-[dialog-out_130ms_ease-in]',
             // Creating is wider where there is room (the avatar beside the fields); deleting stays a small dialog.
             shownDelete ? 'max-w-md' : 'max-w-md md:max-w-4xl',
           )}

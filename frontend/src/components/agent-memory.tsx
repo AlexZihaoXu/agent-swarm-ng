@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { fieldBase, fileList, noteFrame, sectionBody, sectionText, sectionTitle } from '@/lib/agent-settings-styles';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { BorderedBreadcrumb } from '@/components/ui/bordered-breadcrumb';
@@ -32,8 +33,6 @@ const TRUST: Record<string, string> = {
   agent: 'another agent',
   other: 'untrusted',
 };
-const fieldClass =
-  'w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring';
 const fail = (error: unknown, fallback: string) => {
   throw new Error((error as { message?: string } | undefined)?.message ?? fallback);
 };
@@ -132,13 +131,13 @@ export function AgentMemory({
   return (
     <section aria-label="Memory" className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold">Memory</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className={sectionTitle}>Memory</h3>
+        <p className={sectionText}>
           What {agentName} remembers long term. It memorizes as it works and is reminded of related memories as messages
           and events come in. When it sleeps, its memory is reorganised and the index it always sees is rebuilt.
         </p>
       </div>
-      <div className="min-w-0 space-y-4 rounded-lg border border-border bg-card ao-card p-4">
+      <div className={`min-w-0 space-y-4 ${sectionBody}`}>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">
@@ -175,14 +174,14 @@ export function AgentMemory({
                     type="time"
                     value={hours[edge]}
                     onChange={event => setHours(current => ({ ...current, [edge]: event.target.value }))}
-                    className={`${fieldClass} h-11 sm:h-10`}
+                    className={`${fieldBase} h-11 sm:h-10`}
                   />
                 </div>
               ))}
             </div>
           )}
           {sleep?.lastNight && (
-            <div className="rounded-md border border-border p-3">
+            <div className={noteFrame}>
               <p className="text-xs font-medium text-muted-foreground">Last night</p>
               <p className="mt-1 whitespace-pre-wrap text-sm">{sleep.lastNight}</p>
             </div>
@@ -234,13 +233,13 @@ export function AgentMemory({
                   </EmptyHeader>
                 </Empty>
               ) : (
-                <ul aria-label="Memories" className="min-w-0 divide-y divide-border">
+                <ul aria-label="Memories" className={fileList}>
                   {shown.map(item => (
                     <li key={item.name}>
                       <button
                         type="button"
                         onClick={() => setOpen(item.name)}
-                        className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded px-2 py-2 text-left outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-ring"
+                        className="grid min-h-10 w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring legacy:rounded legacy:px-2 legacy:hover:bg-transparent legacy:hover:text-primary"
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm">
@@ -263,7 +262,7 @@ export function AgentMemory({
                 {all.length} of {data.maxCount} memories (Settings → Swarm).
               </p>
               {data.index && (
-                <details className="rounded-md border border-border p-3">
+                <details className={noteFrame}>
                   <summary className="cursor-pointer text-sm font-medium">Index {agentName} sees</summary>
                   <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs [overflow-wrap:anywhere]">
                     {data.index}
@@ -378,7 +377,7 @@ function MemoryDetail({
                 value={draft.title}
                 maxLength={120}
                 onChange={event => setDraft({ ...draft, title: event.target.value })}
-                className={`${fieldClass} h-10`}
+                className={`${fieldBase} h-10`}
               />
             </div>
             <div className="space-y-2">
@@ -389,7 +388,7 @@ function MemoryDetail({
                 id={`${id}-type`}
                 value={draft.type}
                 onChange={event => setDraft({ ...draft, type: event.target.value })}
-                className={`${fieldClass} h-10 cursor-pointer`}
+                className={`${fieldBase} h-10 cursor-pointer`}
               >
                 {TYPES.map(type => (
                   <option key={type} value={type}>
@@ -408,7 +407,7 @@ function MemoryDetail({
             rows={6}
             maxLength={20000}
             onChange={event => setDraft({ ...draft, text: event.target.value })}
-            className={`${fieldClass} resize-y py-2`}
+            className={`${fieldBase} resize-y py-2`}
           />
           <div className="flex flex-wrap gap-2">
             <Button
@@ -426,7 +425,7 @@ function MemoryDetail({
         </div>
       ) : (
         <>
-          <p className="whitespace-pre-wrap break-words rounded-lg border border-border bg-sidebar p-3 text-sm [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-3 text-sm legacy:rounded-lg legacy:bg-sidebar [overflow-wrap:anywhere]">
             {memory.text}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -489,7 +488,7 @@ function MemoryDetail({
         </p>
       )}
       {versions.data && versions.data.length > 0 && (
-        <details className="rounded-md border border-border p-3">
+        <details className={noteFrame}>
           <summary className="cursor-pointer text-sm font-medium">Earlier versions ({versions.data.length})</summary>
           <ul className="mt-2 space-y-3">
             {versions.data.map(version => (

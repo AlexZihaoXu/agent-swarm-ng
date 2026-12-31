@@ -166,9 +166,9 @@ export function ModelChoiceList({
               layout="position"
               transition={{ type: 'spring', stiffness: 520, damping: 40 }}
               className={cn(
-                'rounded-lg border border-border bg-background/60',
-                broken && 'border-destructive/60 bg-destructive/5',
-                dragging === row.key && 'relative z-10 ao-raised',
+                'rounded-card border border-border bg-card legacy:rounded-lg legacy:bg-background/60',
+                broken && 'border-destructive/60 bg-destructive/5 legacy:bg-destructive/5',
+                dragging === row.key && 'relative z-10 shadow-lg ao-raised',
               )}
             >
               <div className="flex min-h-12 items-center gap-1 py-1 pr-2 pl-1">
@@ -179,7 +179,7 @@ export function ModelChoiceList({
                   disabled={disabled || rows.length < 2}
                   onPointerDown={event => startDrag(event, row.key)}
                   onKeyDown={event => gripKeys(event, index)}
-                  className="flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground legacy:rounded-md focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <GripIcon />
                 </button>
@@ -280,7 +280,7 @@ export function ModelChoiceList({
       <Button
         type="button"
         variant="outline"
-        className="w-full gap-2"
+        className="w-full gap-2 rounded-card border-dashed legacy:rounded-control legacy:border-solid"
         disabled={disabled || rows.length >= MAX_MODELS}
         onClick={() => {
           const row = { ...NEW_CHOICE, key: crypto.randomUUID() };

@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react';
+import { dialogPanel, dialogTitle } from '@/lib/agent-settings-styles';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui/button';
 import { dialogMotion, dialogOverlay, settingsInput } from '@/lib/styles';
+import { cn } from '@/lib/utils';
 import { noAutofill } from '@/lib/no-autofill';
 
 /**
@@ -55,7 +57,7 @@ export function RenameDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
-          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background ao-card p-6 shadow-xl ${dialogMotion}`}
+          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${dialogPanel} p-6 ${dialogMotion}`}
         >
           <form
             onSubmit={event => {
@@ -63,7 +65,7 @@ export function RenameDialog({
               void rename();
             }}
           >
-            <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+            <Dialog.Title className={dialogTitle}>{title}</Dialog.Title>
             <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {description ?? 'Choose a new name.'}
             </Dialog.Description>
@@ -80,7 +82,7 @@ export function RenameDialog({
                 setName(event.target.value);
                 setError('');
               }}
-              className={`mt-2 ${settingsInput}`}
+              className={cn('mt-2', settingsInput, 'rounded-xl legacy:rounded-lg')}
               {...noAutofill}
             />
             {error && (

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { destructiveButton, dialogTitle, field } from '@/lib/agent-settings-styles';
 import { noAutofill } from '@/lib/no-autofill';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ export function DeleteAgentForm({
         void remove();
       }}
     >
-      <Dialog.Title className="text-lg font-semibold">Delete agent</Dialog.Title>
+      <Dialog.Title className={dialogTitle}>Delete agent</Dialog.Title>
       <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
         This permanently deletes the agent, its private chat, DM conversations, and DM permissions. Related peer work is
         stopped. This cannot be undone. Other agents and shared provider connections are kept.
@@ -61,7 +62,7 @@ export function DeleteAgentForm({
         disabled={busy}
         {...noAutofill}
         spellCheck={false}
-        className="mt-2 ao-inset h-11 w-full rounded-lg border border-input bg-field px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:h-10"
+        className={`mt-2 ao-inset ${field}`}
       />
       {error && (
         <p role="alert" className="mt-4 text-sm">
@@ -76,8 +77,8 @@ export function DeleteAgentForm({
         </Dialog.Close>
         <Button
           type="submit"
-          variant="outline"
-          className="min-h-11 border-destructive/50 text-destructive hover:bg-destructive/10 sm:min-h-0"
+          variant="destructive"
+          className={`min-h-11 sm:min-h-0 ${destructiveButton}`}
           size="sm"
           disabled={busy || confirmation !== agent.name}
         >
