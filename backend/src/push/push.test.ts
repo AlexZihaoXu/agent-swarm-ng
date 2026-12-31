@@ -22,6 +22,10 @@ it('turns Markdown into one short line of plain text', () => {
   expect(plainText('<b>Bold</b> <https://x.test> a <br/>line')).toBe('Bold https://x.test a line');
   expect(plainText('x'.repeat(100_000))).toHaveLength(160);
   expect(plainText('- one\n- two\n\n> quoted\n```ts\nconst a = 1;\n```')).toBe('one two quoted const a = 1;');
+  const chart = { type: 'bar', title: 'Build time', labels: ['Mon'], series: [{ name: 'main', values: [3.8] }] };
+  expect(plainText(`Slow **night**:\n\`\`\`chart\n${JSON.stringify(chart, null, 2)}\n\`\`\`\nSee Mon.`)).toBe(
+    'Slow night: Build time: chart See Mon.',
+  );
   const long = plainText('word '.repeat(100));
   expect(Array.from(long)).toHaveLength(160);
   expect(long.endsWith('…')).toBe(true);

@@ -1,5 +1,6 @@
 import { api } from '../api/client';
 import type { paths } from '../api/schema';
+import { chartLine, replaceCharts } from './chart-block';
 
 export type ChatFileList = paths['/api/files']['get']['responses'][200]['content']['application/json'];
 export type ChatFile = ChatFileList['files'][number];
@@ -102,8 +103,8 @@ export function replaceFile<T extends { files?: ChatFile[] }>(messages: T[], fil
   return changed ? next : messages;
 }
 
-/** A chat list preview: the text, or for a message of only files, what was sent. */
+/** A chat list preview: the text (a chart as its title), or for a message of only files, what was sent. */
 export function messagePreview(text: string, files?: { name: string }[]) {
-  if (text.trim() || !files?.length) return text;
+  if (text.trim() || !files?.length) return replaceCharts(text, chartLine);
   return files.length === 1 ? `📎 ${files[0].name}` : `📎 ${files.length} files`;
 }

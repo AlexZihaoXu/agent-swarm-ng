@@ -4,6 +4,7 @@ import { DISCORD_GUIDANCE } from './guidance';
 import { Type } from '@sinclair/typebox';
 import { ChannelType, Routes, type APIChannel, type APIMessage, type APIThreadChannel } from 'discord-api-types/v10';
 import type { FileStore } from '../files/store';
+import { chartsAsTables } from '../chart-text';
 import { allowedChannel, bot, call, channelArg, type DiscordToolContext } from './access';
 import { splitDiscord } from './split';
 import { CHOICES, CHOICES_DESCRIPTION, checkChoices, withChoiceList } from '../message-choices';
@@ -36,6 +37,12 @@ const Channel = Type.String({
   description: 'A Discord channel: "discord:<id>" or the id.',
 });
 const Id = Type.String({ pattern: '^\\d{15,21}$' });
+/** Text that must fit one Discord message, its charts as tables. */
+function single(text: string) {
+  const content = chartsAsTables(text);
+  if (content.length > 2000) throw new Error('With its chart as a table, this is longer than one Discord message.');
+  return content;
+}
 const emojiPath = (emoji: string) => encodeURIComponent(emoji.trim().replace(/^<a?:(\w+:\d+)>$/, '$1'));
 const result = (value: unknown, terminate = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -139,7 +146,7 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
             }
             const chainId = await context.chain(channel.channelId);
             const users = [...new Set([...text.matchAll(/<@!?(\d{15,21})>/g)].map(match => match[1]))].slice(0, 100);
-            const parts = splitDiscord(text);
+            const parts = splitDiscord(chartsAsTables(text));
             const sent: APIMessage[] = [];
             const count = Math.max(1, parts.length);
             for (let index = 0; index < count; index++) {
@@ -197,7 +204,7 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
             const users = [...new Set([...args.text.matchAll(/<@!?(\d{15,21})>/g)].map(match => match[1]))];
             await call(() =>
               bot(context).api.channels.editMessage(channel.channelId, args.messageId, {
-                content: args.text,
+                content: single(args.text),
                 allowed_mentions: { parse: [], users },
               }),
             );
@@ -356,10 +363,11 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
           async execute(_call, args) {
             const channel = await allowedChannel(context, args.channelId);
             const { api, rest } = bot(context);
+            const text = args.text && single(args.text);
             let thread: APIThreadChannel;
             let starter: { message: APIMessage; chainId: string | null } | undefined;
             if (channel.kind === 'forum') {
-              if (!args.text) throw new Error('A forum post needs its first message (text).');
+              if (!text) throw new Error('A forum post needs its first message (text).');
               const forum = (await call(() => rest.get(Routes.channel(channel.channelId)))) as APIChannel & {
                 available_tags?: { id: string; name: string }[];
               };
@@ -375,7 +383,7 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
               const post = (await call(() =>
                 api.channels.createForumThread(channel.channelId, {
                   name: args.name,
-                  message: { content: args.text!, allowed_mentions: { parse: [] } },
+                  message: { content: text, allowed_mentions: { parse: [] } },
                   ...(tags.length ? { applied_tags: tags } : {}),
                 }),
               )) as APIThreadChannel & { message?: APIMessage };
@@ -389,10 +397,10 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
                   args.messageId,
                 ),
               )) as APIThreadChannel;
-              if (args.text) {
+              if (text) {
                 const chainId = await context.chain(thread.id);
                 const message = await call(() =>
-                  api.channels.createMessage(thread.id, { content: args.text!, allowed_mentions: { parse: [] } }),
+                  api.channels.createMessage(thread.id, { content: text, allowed_mentions: { parse: [] } }),
                 );
                 starter = { message, chainId };
               }

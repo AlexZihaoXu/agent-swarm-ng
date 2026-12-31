@@ -160,6 +160,11 @@ it('posts like a member: split, replies, only named people pinged, files attache
     const elsewhere = await call('discord_send_message', { channelId: IDEAS, text: 'hi there' });
     expect(elsewhere.terminate).toBeUndefined();
     expect(elsewhere.note).toContain('finish it there');
+    // Discord cannot draw charts: they go out as tables, wherever the agent writes one.
+    const chart = `\`\`\`chart\n${JSON.stringify({ type: 'bar', title: 'Builds', labels: ['Mon'], series: [{ name: 'main', values: [3] }] })}\n\`\`\``;
+    const table = '**Builds**\n```\n     main\nMon     3\n```';
+    await call('discord_send_message', { channelId: DESIGN, text: chart, final: false });
+    expect(posts().at(-1)!.body.content).toBe(table);
     // A long post that fails partway says (and records) what was already posted.
     let posted = 0;
     discord.before(request =>

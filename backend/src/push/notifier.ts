@@ -164,7 +164,7 @@ export class PushNotifier {
       kind: 'group',
       tag: `group:${groupId}`,
       title: group.name,
-      text: plainText(`${author}: ${text}`) || `${author} sent files`,
+      text: plainText(`${author}:\n${text}`) || `${author} sent files`,
       url: `/chat/groups/${encodeURIComponent(groupId)}`,
       icon: `/api/agents/${encodeURIComponent(authorId)}/avatar.png`,
     });

@@ -1,3 +1,5 @@
+import { chartLine, replaceCharts } from '../chart-block';
+
 /** Notification text limits (docs/notifications.md): short enough for a lock screen, the payload well under 3 KB. */
 export const BODY_LIMIT = 160;
 export const TITLE_LIMIT = 80;
@@ -17,11 +19,11 @@ export function clip(text: string, limit: number) {
 
 /**
  * A chat message as one line of plain text for a notification: Markdown marks, HTML tags, links' addresses, code
- * fences and spoilers (hidden, as in chat previews) are removed, whitespace is collapsed.
+ * fences and spoilers (hidden, as in chat previews) are removed, a chart is named, whitespace is collapsed.
  */
 export function plainText(markdown: string, limit = BODY_LIMIT) {
   // Only the start can be shown: the expressions below never see more than this.
-  const text = markdown
+  const text = replaceCharts(markdown, chartLine)
     .slice(0, INPUT_LIMIT)
     .replace(/[\uD800-\uDBFF]$/, '')
     .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
