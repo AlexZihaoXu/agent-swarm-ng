@@ -21,8 +21,9 @@ export function pageText(text: string, offset = 1, limit = DEFAULT_LINES) {
     const line = lines[index];
     const size = encoder.encode(line).byteLength;
     if (bytes + size > MAX_PAGE_BYTES) {
-      // Keep whole characters of a long line up to the byte budget.
-      let room = MAX_PAGE_BYTES - bytes;
+      // The page is full: this line begins the next one. A line longer than a page keeps the whole characters that fit.
+      if (count) break;
+      let room = MAX_PAGE_BYTES;
       for (const character of line) {
         const width = encoder.encode(character).byteLength;
         if (width > room) break;
