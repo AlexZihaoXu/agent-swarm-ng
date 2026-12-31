@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { mergeActivity, reconcileActivityPage, type ActivityEntry } from '@/lib/activity-history';
 
+type HelperSteps = { loading: boolean; failed: boolean; cursor: number | null };
+
 export function useActivityHistory() {
   const [activity, setActivity] = useState<Record<string, ActivityEntry[]>>({});
   const current = useRef(activity);
@@ -18,6 +20,9 @@ export function useActivityHistory() {
   const failedRequest = useRef(new Map<string, { older: boolean; refresh: boolean }>());
   const observed = useRef(new Set<string>());
   const removed = useRef(new Set<string>());
+  /** Helpers whose own steps were opened (docs/agent-helpers.md), by their entry. */
+  const [helpers, setHelpers] = useState<Record<string, HelperSteps>>({});
+  const openHelpers = useRef(new Map<string, HelperSteps & { agentId: string }>());
   const requests = useRef(new Map<string, AbortController>());
   const fragments = useRef(new Map<string, { agentId: string; controller: AbortController }>());
   const updateContext = useCallback((agentId: string, entries: ActivityEntry[]) => {
@@ -36,6 +41,27 @@ export function useActivityHistory() {
     },
     [updateContext],
   );
+  const loadHelper = useCallback(async (agentId: string, helper: string, older = false) => {
+    const before = openHelpers.current.get(helper);
+    if (removed.current.has(agentId) || before?.loading || (older && !before?.cursor)) return;
+    const cursor = before?.cursor ?? null;
+    const next = (value: HelperSteps) => {
+      openHelpers.current.set(helper, { ...value, agentId });
+      setHelpers(all => ({ ...all, [helper]: value }));
+    };
+    next({ loading: true, failed: false, cursor });
+    try {
+      const { data, error } = await api.GET('/api/agents/{id}/activity', {
+        params: { path: { id: agentId }, query: { helper, before: older ? cursor! : undefined } },
+      });
+      if (error || !data) throw new Error('Activity unavailable');
+      if (removed.current.has(agentId)) return;
+      setActivity(value => ({ ...value, [agentId]: mergeActivity(value[agentId] ?? [], data.entries) }));
+      next({ loading: false, failed: false, cursor: data.nextCursor });
+    } catch {
+      next({ loading: false, failed: true, cursor });
+    }
+  }, []);
   const loadActivity = useCallback(
     async (agentId: string, older = false, refresh = false) => {
       if (removed.current.has(agentId)) return;
@@ -127,13 +153,15 @@ export function useActivityHistory() {
   );
   const refreshActivity = useCallback(() => {
     for (const id of observed.current) void loadActivity(id, false, true);
-  }, [loadActivity]);
+    for (const [helper, { agentId }] of openHelpers.current) void loadHelper(agentId, helper);
+  }, [loadActivity, loadHelper]);
   const removeActivity = useCallback((agentId: string) => {
     removed.current.add(agentId);
     observed.current.delete(agentId);
     loaded.current.delete(agentId);
     requests.current.get(agentId)?.abort();
     requests.current.delete(agentId);
+    for (const [helper, item] of openHelpers.current) if (item.agentId === agentId) openHelpers.current.delete(helper);
     for (const [id, fragment] of fragments.current)
       if (fragment.agentId === agentId) {
         fragment.controller.abort();
@@ -173,8 +201,9 @@ export function useActivityHistory() {
     removeActivity,
     refreshActivity,
     loadActivity,
+    loadHelper,
     expandActivity,
     retryActivity,
-    activityHistory: { loading, failed, cursor, contextUsage, entryLoading, entryFailed },
+    activityHistory: { loading, failed, cursor, contextUsage, entryLoading, entryFailed, helpers },
   };
 }

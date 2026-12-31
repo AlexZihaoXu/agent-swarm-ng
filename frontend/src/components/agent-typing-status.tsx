@@ -3,6 +3,7 @@ import { TypingDots } from '@/components/typing-indicator';
 import { SlideUpFadeSwap } from '@/components/ui/slide-up-fade-swap';
 import { useScratchWriter } from '@/lib/scratch-writers';
 import { describeDoing } from '@/lib/agent-doing';
+import { helpersWorking } from '@/lib/activity-helpers';
 import type { ActivityEntry } from '@/use-chat';
 
 export function AgentTypingStatus({
@@ -35,6 +36,7 @@ export function AgentTypingStatus({
     return () => clearInterval(timer);
   }, [working, activity]);
   const doing = (working && activity && describeDoing(activity, now)) || 'working';
+  const helpers = working && activity ? helpersWorking(activity) : 0;
   if (!typing && !working && !writing && !compaction) return null;
   // Asleep outranks everything but typing; background tidying only shows when nothing else is happening.
   const mode = typing
@@ -84,7 +86,8 @@ export function AgentTypingStatus({
         </>
       ) : (
         <span className="flex min-w-0 items-baseline gap-1 truncate">
-          <strong className="font-medium text-foreground">{name}</strong> is <SlideUpFadeSwap text={doing} />…
+          <strong className="font-medium text-foreground">{name}</strong> {helpers ? 'has' : 'is'}{' '}
+          <SlideUpFadeSwap text={helpers ? `${helpers === 1 ? 'a helper' : `${helpers} helpers`} working` : doing} />…
           {!connected && ' · reconnecting…'}
         </span>
       )}

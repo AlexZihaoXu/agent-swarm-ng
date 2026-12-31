@@ -187,6 +187,7 @@ export function App() {
     loadAround,
     recordError,
     loadActivity,
+    loadHelper,
     expandActivity,
     retryActivity,
     activityHistory,
@@ -1283,6 +1284,7 @@ export function App() {
                       }}
                       history={activityHistory}
                       loadActivity={loadActivity}
+                      loadHelper={loadHelper}
                       expandActivity={expandActivity}
                       retryActivity={retryActivity}
                       requestError={errors[agent.channelId]}

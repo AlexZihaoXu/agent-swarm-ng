@@ -21,6 +21,7 @@ import { AgentHeartbeatSettings } from '@/components/agent-heartbeat-settings';
 import { AgentTimeNoteSettings } from '@/components/agent-time-note-settings';
 import { AgentTimerSettings } from '@/components/agent-timer-settings';
 import { AgentTicketSettings } from '@/components/agent-ticket-settings';
+import { AgentHelperSettings } from '@/components/agent-helper-settings';
 import { defaultAvatar, sameAvatar, type AvatarAppearance } from '@/lib/agent-avatar';
 import type { ChatAgent, RealAgent } from '@/use-chat';
 import { agentPath, type DashboardRoute } from '@/lib/dashboard-location';
@@ -34,6 +35,7 @@ import {
   ComputerIcon,
   DownloadIcon,
   HeartbeatIcon,
+  HelpersIcon,
   InstructionsIcon,
   MemoryIcon,
   ModelIcon,
@@ -53,6 +55,7 @@ const sectionIcons = {
   'Time notes': <ClockIcon />,
   Timers: <AlarmIcon />,
   Tickets: <TicketsIcon />,
+  Helpers: <HelpersIcon />,
   Computers: <ComputerIcon />,
   Scratchpad: <NotepadIcon />,
   Memory: <MemoryIcon />,
@@ -307,6 +310,14 @@ export function EditAgentForm({
             {agent.real && (
               <AgentTicketSettings
                 key={`tickets:${agent.id}`}
+                agent={{ ...agent, real: agent.real }}
+                onSaved={onModelSaved}
+                register={register}
+              />
+            )}
+            {agent.real && (
+              <AgentHelperSettings
+                key={`helpers:${agent.id}`}
                 agent={{ ...agent, real: agent.real }}
                 onSaved={onModelSaved}
                 register={register}

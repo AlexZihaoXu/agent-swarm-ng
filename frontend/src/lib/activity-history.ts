@@ -1,4 +1,5 @@
 import type { components } from '../api/schema';
+import { isHelperStep } from './activity-helpers';
 export type ActivityEntry = components['schemas']['AgentActivityEntry'];
 
 /** Durable events are bounded replacements, not token deltas. Revisions win every race. */
@@ -39,6 +40,9 @@ export function reconcileActivityPage(
   // Keep already-expanded text for overlapping unchanged entries. Starting from the
   // new previews alone silently collapsed those entries on every reconnect.
   const revisions = new Map(page.map(entry => [entry.id, entry.revision]));
-  const overlapping = current.filter(entry => revisions.has(entry.id) && revisions.get(entry.id) === entry.revision);
+  // Helpers' steps are never on this page (they load on their own), so what is here of them stays.
+  const overlapping = current.filter(
+    entry => isHelperStep(entry.id) || (revisions.has(entry.id) && revisions.get(entry.id) === entry.revision),
+  );
   return mergeActivity(mergeActivity(overlapping, page), live);
 }

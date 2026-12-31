@@ -25,6 +25,7 @@ const activityKinds = new Set([
   'tool_result',
   'reminder',
   'channel',
+  'metadata',
   'status',
   'error',
 ]);
@@ -96,6 +97,7 @@ export function useChat() {
     removeActivity,
     refreshActivity,
     loadActivity,
+    loadHelper,
     expandActivity,
     retryActivity,
     activityHistory,
@@ -809,6 +811,7 @@ export function useChat() {
     loadHistory,
     loadAround,
     loadActivity,
+    loadHelper,
     expandActivity,
     retryActivity,
     activityHistory,

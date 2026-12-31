@@ -1,15 +1,21 @@
 import { ACTIVITY_WIDTH, PanelResizeHandle, usePanelWidth } from '@/components/panel-resize';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Popover from '@radix-ui/react-popover';
-import { AnimatePresence, m } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { surface } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { Disclosure } from '@/components/disclosure';
+import { HelperGroup } from '@/components/activity-helpers';
 import { CurrentModel, currentModel } from '@/components/current-model';
-import { buildActivityRuns, toolStatus, type ActivityRun, type ActivityStep } from '@/lib/activity-timeline';
+import {
+  buildActivityRuns,
+  groupHelpers,
+  toolStatus,
+  type ActivityRun,
+  type ActivityStep,
+} from '@/lib/activity-timeline';
 import type { ActivityEntry, ChatAgent } from '@/use-chat';
 import type { useActivityHistory } from '@/use-activity-history';
 
@@ -58,62 +64,6 @@ const toolGlyph = (name: string) =>
         : /^(glance|look_at|act|use_computer|release_computer|list_computers)$/.test(name)
           ? 'screen'
           : 'tool';
-
-/** Animated disclosure (the AI Elements collapsible pattern) without a Radix Collapsible dependency. */
-function Disclosure({
-  summary,
-  defaultOpen = false,
-  children,
-  className,
-  kind,
-}: {
-  summary: ReactNode;
-  defaultOpen?: boolean;
-  children: ReactNode;
-  className?: string;
-  kind?: string;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div data-activity-kind={kind} data-open={open ? '' : undefined} className={className}>
-      <button
-        type="button"
-        data-disclosure
-        aria-expanded={open}
-        onClick={() => setOpen(value => !value)}
-        className="group flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-7"
-      >
-        <span className="flex min-w-0 flex-1 items-center gap-2">{summary}</span>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          className={cn(
-            'size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
-            open && 'rotate-180',
-          )}
-        >
-          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <m.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={surface}
-            className="overflow-hidden"
-          >
-            <div className="pt-2">{children}</div>
-          </m.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
 
 /** Entry text, paged from the durable archive on request. */
 function EntryText({
@@ -328,10 +278,12 @@ function Run({
   latest,
   history,
   expand,
+  loadHelper,
 }: {
   run: ActivityRun;
   agentId: string;
   latest: boolean;
+  loadHelper: History['loadHelper'];
   history: History['activityHistory'];
   expand: Expand;
 }) {
@@ -367,11 +319,23 @@ function Run({
       >
         {/* The connecting line is the chain; each step hangs off it. */}
         <ol className="relative ml-1 space-y-1.5 border-l border-border pl-3">
-          {run.steps.map(step => (
-            <li key={step.id} data-anchor-id={step.id} className="min-w-0">
-              <Step step={step} agentId={agentId} history={history} expand={expand} />
-            </li>
-          ))}
+          {groupHelpers(run.steps).map(step =>
+            'helpers' in step ? (
+              <li key={step.id} data-anchor-id={step.id} className="min-w-0">
+                <HelperGroup
+                  helpers={step.helpers}
+                  history={history.helpers}
+                  load={(id, older) => void loadHelper(agentId, id, older)}
+                  renderText={entry => <EntryText entry={entry} history={history} expand={expand} />}
+                  renderStep={item => <Step step={item} agentId={agentId} history={history} expand={expand} />}
+                />
+              </li>
+            ) : (
+              <li key={step.id} data-anchor-id={step.id} className="min-w-0">
+                <Step step={step} agentId={agentId} history={history} expand={expand} />
+              </li>
+            ),
+          )}
           {run.steps.length === 0 && <li className="text-xs text-muted-foreground">No steps recorded.</li>}
         </ol>
         {(run.outcome || run.details.length > 0) && (
@@ -422,6 +386,7 @@ export function AgentActivityPanel({
   onOpenChange,
   history,
   loadActivity,
+  loadHelper,
   expandActivity,
   retryActivity,
   requestError,
@@ -436,6 +401,7 @@ export function AgentActivityPanel({
   requestError?: string;
   history: History['activityHistory'];
   loadActivity: History['loadActivity'];
+  loadHelper: History['loadHelper'];
   expandActivity: History['expandActivity'];
   retryActivity: History['retryActivity'];
 }) {
@@ -685,6 +651,7 @@ export function AgentActivityPanel({
                     latest={index === runs.length - 1}
                     history={history}
                     expand={expand}
+                    loadHelper={loadHelper}
                   />
                 ))}
                 {compaction && (

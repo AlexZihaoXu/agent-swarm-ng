@@ -1,4 +1,5 @@
 import type { ActivityEntry } from '@/use-chat';
+import { isHelperStep } from './activity-helpers';
 
 /** What a tool call looks like from outside, in plain words ("Aether is browsing the web…"). */
 const phrases: [RegExp, string][] = [
@@ -18,6 +19,7 @@ const phrases: [RegExp, string][] = [
   [/^(react_to_message|read_reactions|search_emojis)$/, 'reacting'],
   [/^(set_timer|set_reminder|cancel_timer|list_timers)$/, 'setting a timer'],
   [/^current_time$/, 'checking the time'],
+  [/^run_helper$/, 'working with a helper'],
   [
     /^discord_(send_message|edit_message|forward_message|react|create_poll|start_thread|pin_message|delete_message|open_dm)$/,
     'posting on Discord',
@@ -42,7 +44,7 @@ export function describeDoing(entries: readonly ActivityEntry[], now: number) {
   // A restart check (docs/agent-time.md#restart-checks) says so until it resumes: what it reads is part of checking.
   let checking = false;
   for (const entry of entries) {
-    if (entry.runId !== run) continue;
+    if (entry.runId !== run || isHelperStep(entry.id)) continue;
     if (entry.kind === 'status' && entry.label === 'Restart check active') checking = true;
     if (entry.kind === 'status' && entry.label === 'Restart check: resuming') checking = false;
     if (entry.kind === 'tool_call') {
