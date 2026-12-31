@@ -64,7 +64,7 @@ Later, maybe: muting one conversation, quiet hours.
 ## Privacy
 
 - The payload (title, text, page, icon address) is **encrypted end to end** for the device: Apple, Google, Mozilla and Microsoft relay it but cannot read it. They see its size and timing, the dashboard's VAPID public key and the subscription it is for. Payloads stay under 3 KB.
-- Message text is reduced to plain text (Markdown and HTML tags removed) from at most its first 4 KB.
+- Message text is reduced to plain text (Markdown and HTML tags removed, a [chart](chat-and-groups.md#charts) as its title) from at most its first 4 KB.
 - With **Show message text** off, the notification itself (on the lock screen, in the notification centre) shows only the agent or group name and "New message".
 - Subscriptions, preferences and avatar images are in the database; subscription endpoints and keys are never returned to the dashboard (only a device's id, name and dates) or logged. Delivery failures are logged with the device id and the push service's status only.
 - The backend posts only to known push services (`fcm.googleapis.com`, `*.push.apple.com`, `*.push.services.mozilla.com`, `*.notify.windows.com` over HTTPS), so a subscription cannot make it call anything else, never following redirects.

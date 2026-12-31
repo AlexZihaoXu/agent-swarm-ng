@@ -1,12 +1,14 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import Markdown, { type Components } from 'react-markdown';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import Markdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import remarkSpoiler from 'remark-inline-spoiler';
 import { toString } from 'hast-util-to-string';
 import type { Parent, PhrasingContent } from 'mdast';
-import { Button } from '@/components/ui/button';
+import { CopyButton } from '@/components/copy-button';
+import { MessageChart } from '@/components/message-chart';
 import { remarkTicketRefs, TicketChip, useTicketScope } from '@/components/ticket-refs';
+import { chartLine, parseChart } from '@/lib/chart-block';
 import './message-markdown.css';
 
 interface SpoilerNode extends Parent {
@@ -55,33 +57,11 @@ function Spoiler({ children }: { children: ReactNode }) {
 
 // Kibo Code Block header/body/copy composition, without demo file selectors or icon packs.
 function CodeBlock({ code, language, children }: { code: string; language: string; children: ReactNode }) {
-  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  async function copyCode() {
-    clearTimeout(timer.current);
-    try {
-      await navigator.clipboard.writeText(code.replace(/\n$/, ''));
-      setCopy('copied');
-    } catch {
-      setCopy('failed');
-    }
-    timer.current = setTimeout(() => setCopy('idle'), 2000);
-  }
   return (
     <div className="message-code overflow-hidden rounded-xl border border-border bg-code text-foreground legacy:rounded-lg">
       <div className="flex items-center justify-between gap-3 border-border px-3 pt-1 legacy:border-b legacy:bg-muted/40 legacy:pb-1">
         <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{language || 'text'}</span>
-        <Button
-          type="button"
-          variant="tool"
-          size="sm"
-          className="h-7 shrink-0 border-0 px-2 text-xs text-muted-foreground legacy:text-foreground"
-          aria-label={copy === 'copied' ? 'Copied code' : 'Copy code'}
-          onClick={() => void copyCode()}
-        >
-          {copy === 'copied' ? 'Copied' : copy === 'failed' ? 'Copy failed' : 'Copy'}
-        </Button>
+        <CopyButton text={code.replace(/\n$/, '')} what="code" />
       </div>
       <pre
         tabIndex={0}
@@ -94,18 +74,28 @@ function CodeBlock({ code, language, children }: { code: string; language: strin
   );
 }
 
+/** A fenced block's language and code. */
+function fenced(node: ExtraProps['node']) {
+  const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code');
+  const classes = code?.type === 'element' ? code.properties.className : [];
+  const language = Array.isArray(classes)
+    ? String(classes.find(value => typeof value === 'string' && value.startsWith('language-')) ?? '').replace(
+        /^language-/,
+        '',
+      )
+    : '';
+  const text = node ? toString(node) : '';
+  // Anything but a valid chart (a mistake, one cut short) stays the code it is, so no data is lost.
+  return { language, text, chart: language === 'chart' ? parseChart(text) : null };
+}
+
 const components: Components = {
   pre: ({ node, children }) => {
-    const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code');
-    const classes = code?.type === 'element' ? code.properties.className : [];
-    const language = Array.isArray(classes)
-      ? String(classes.find(value => typeof value === 'string' && value.startsWith('language-')) ?? '').replace(
-          /^language-/,
-          '',
-        )
-      : '';
-    return (
-      <CodeBlock code={node ? toString(node) : ''} language={language}>
+    const { language, text, chart } = fenced(node);
+    return chart ? (
+      <MessageChart chart={chart} source={text} />
+    ) : (
+      <CodeBlock code={text} language={language}>
         {children}
       </CodeBlock>
     );
@@ -152,7 +142,10 @@ function InlineHeading({ children }: { children?: ReactNode }) {
 // Cards are buttons: flatten blocks and omit nested controls, navigation, and spoiler contents.
 const previewComponents: Components = {
   p: InlineBlock,
-  pre: InlineBlock,
+  pre: ({ node, children }) => {
+    const { chart } = fenced(node);
+    return <InlineBlock>{chart ? chartLine(chart) : children}</InlineBlock>;
+  },
   blockquote: InlineBlock,
   section: InlineBlock,
   ul: InlineBlock,

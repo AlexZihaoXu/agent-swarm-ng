@@ -20,6 +20,8 @@ it('previews a files-only message by what was sent, and accepts only well-formed
   expect(messagePreview('', [file('a')])).toBe('📎 a.txt');
   expect(messagePreview(' ', [file('a'), file('b')])).toBe('📎 2 files');
   expect(messagePreview('hi', [file('a')])).toBe('hi');
+  const chart = { type: 'bar', title: 'Builds', labels: ['Mon'], series: [{ name: 'main', values: [3] }] };
+  expect(messagePreview(`Look:\n\`\`\`chart\n${JSON.stringify(chart)}\n\`\`\``)).toBe('Look:\nBuilds: chart');
   expect(chatFiles([file('a'), { id: 1 }, null])).toHaveLength(1);
   expect(chatFiles('nope')).toBeUndefined();
 });
