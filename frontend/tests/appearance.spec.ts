@@ -9,6 +9,9 @@ test('a theme, mode and accent apply at once, survive a reload without a flash, 
   await page.goto('/settings');
   const appearance = page.getByRole('region', { name: 'Appearance' });
   await expect(root(page)).toHaveAttribute('data-look', 'modern');
+  // Dark until the reader chooses; System follows the device (light here).
+  await expect(root(page)).toHaveClass(/dark/);
+  await appearance.getByRole('radio', { name: 'System', exact: true }).click();
   await expect(root(page)).not.toHaveClass(/dark/);
   await appearance.getByRole('radio', { name: 'Neutral', exact: true }).click();
   await expect.poll(() => variable(page, '--background')).toBe('#ffffff');
@@ -33,10 +36,10 @@ test('a theme, mode and accent apply at once, survive a reload without a flash, 
     await expect(appearance.getByRole('radio', { name, exact: true })).toBeChecked();
 
   await appearance.getByRole('button', { name: 'Reset appearance' }).click();
-  for (const name of ['Default', 'System', 'Theme’s own'])
+  for (const name of ['Default', 'Dark', 'Theme’s own'])
     await expect(appearance.getByRole('radio', { name, exact: true })).toBeChecked();
-  await expect(root(page)).not.toHaveClass(/dark/);
-  await expect.poll(() => variable(page, '--background')).toBe('#f9f9f7');
+  await expect(root(page)).toHaveClass(/dark/);
+  await expect.poll(() => variable(page, '--background')).toBe('#191919');
 });
 
 test('Legacy has the header across the top, and Settings in one column', async ({ page }) => {
