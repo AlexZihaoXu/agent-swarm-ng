@@ -70,21 +70,45 @@ test('reading older messages offers a way back to the latest, which then disappe
   await expect(jump).toHaveCount(0);
 });
 
-test('the sidebar has one selection highlight, and it follows the selected conversation', async ({ page }) => {
+test('sidebar rows light up in place: hover turns into selected, and no highlight slides in behind it', async ({
+  page,
+}) => {
   await page.route('**/api/channels/long-channel/messages*', route =>
     route.fulfill({ json: { messages, nextCursor: null } }),
   );
   await page.goto('/chat/agents/avery');
-  const highlight = page.locator('[data-slot="row-selection"]');
-  await expect(highlight).toHaveCount(1);
-  await expect(
-    page.getByRole('button', { name: 'Open conversation with Avery' }).locator('[data-slot="row-selection"]'),
-  ).toHaveCount(1);
-  await page.getByRole('button', { name: 'Open conversation with Long agent' }).click();
-  await expect(highlight).toHaveCount(1);
-  await expect(
-    page.getByRole('button', { name: 'Open conversation with Long agent' }).locator('[data-slot="row-selection"]'),
-  ).toHaveCount(1);
+  const tabs = page.getByRole('tablist', { name: 'Main navigation' });
+  const chat = tabs.getByRole('tab', { name: 'Chat', exact: true });
+  const computers = tabs.getByRole('tab', { name: 'Computers' });
+  const clear = 'rgba(0, 0, 0, 0)';
+  await expect(chat).not.toHaveCSS('background-color', clear);
+  await expect(computers).toHaveCSS('background-color', clear);
+  const selected = await chat.evaluate(element => getComputedStyle(element).backgroundColor);
+  await computers.hover();
+  await expect(computers).not.toHaveCSS('background-color', clear);
+  // Nothing moves in the list at any frame after the click.
+  const moving = await computers.evaluate(async tab => {
+    const list = tab.parentElement!;
+    tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    let moving = 0;
+    for (const start = performance.now(); performance.now() - start < 350;) {
+      await new Promise(requestAnimationFrame);
+      moving += list
+        .getAnimations({ subtree: true })
+        .filter(item => item instanceof CSSTransition && /transform|translate/.test(item.transitionProperty)).length;
+    }
+    return moving;
+  });
+  expect(moving).toBe(0);
+  await expect(computers).toHaveCSS('background-color', selected);
+  await expect(chat).toHaveCSS('background-color', clear);
+
+  const row = (name: string) => page.getByRole('button', { name: `Open conversation with ${name}` });
+  await row('Avery').click();
+  await expect(row('Avery')).toHaveCSS('background-color', selected);
+  await row('Long agent').click();
+  await expect(row('Long agent')).toHaveCSS('background-color', selected);
+  await expect(row('Avery')).toHaveCSS('background-color', clear);
 });
 
 test('buttons give press feedback, and dialogs open over the shared backdrop', async ({ page }) => {
@@ -135,19 +159,18 @@ test('a tab comes in as one piece: a short fade, nothing inside it moving on its
   await expect(page.locator('[data-tab-entering]')).toHaveCount(0);
 });
 
-test('folding the sidebar takes the tab indicator along at every moment', async ({ page }) => {
+test('folding the sidebar takes the selected tab along at every moment', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/chat/agents/avery');
-  const indicator = page.getByTestId('tab-indicator');
-  await expect(indicator).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Chat', exact: true })).toBeVisible();
   const worst = await page.evaluate(async () => {
-    const list = document.querySelector('[data-testid="tab-indicator"]')!.parentElement!;
-    const pill = list.querySelector('[data-testid="tab-indicator"]')!;
+    const list = document.querySelector('[role="tablist"][aria-label="Main navigation"]')!;
+    const tab = list.querySelector('[role="tab"][data-state="active"]')!;
     document.querySelector<HTMLElement>('[aria-label="Close sidebar"]')!.click();
     let worst = 0;
     for (const start = performance.now(); performance.now() - start < 500;) {
       await new Promise(requestAnimationFrame);
-      worst = Math.max(worst, Math.abs(list.clientWidth - 16 - pill.getBoundingClientRect().width));
+      worst = Math.max(worst, Math.abs(list.clientWidth - 16 - tab.getBoundingClientRect().width));
     }
     return worst;
   });

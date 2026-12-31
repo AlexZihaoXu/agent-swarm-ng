@@ -631,7 +631,7 @@ export function App() {
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [activeTab, computerViewerOpen, ticketsOn, legacy, sidebar.collapsed]);
+  }, [activeTab, computerViewerOpen, ticketsOn, beside]);
   // Typing while focus rests elsewhere in a chat (a message, the list, the page) goes straight to the composer,
   // as in chat apps. Shortcuts, fields, dialogs and the space/enter that activate a focused control are left alone.
   useEffect(() => {
@@ -917,27 +917,25 @@ export function App() {
                 ticketsOn ? 'grid-cols-5' : 'grid-cols-4',
               )}
             >
-              <span
-                aria-hidden="true"
-                data-testid="tab-indicator"
-                className={cn(
-                  'pointer-events-none absolute left-0 top-0 ao-raised rounded-full bg-accent duration-200 ease-out motion-reduce:transition-none legacy:bg-muted',
-                  // In the sidebar it is as wide as the sidebar allows at every moment, so folding needs no catching up.
-                  indicator.back
-                    ? 'transition-opacity'
-                    : beside
-                      ? 'transition-[transform,opacity]'
-                      : 'transition-[transform,width,height,opacity]',
-                  beside ? 'md:rounded-lg md:bg-sidebar-active' : 'md:rounded-md legacy:md:bg-background',
-                )}
-                // Measured from the active tab, so tabs can be as wide as their labels (even gaps between them).
-                style={{
-                  transform: `translate(${indicator.left}px, ${indicator.top}px)`,
-                  width: beside ? 'calc(100% - 1rem)' : indicator.width,
-                  height: indicator.height,
-                  opacity: indicator.shown ? 1 : 0,
-                }}
-              />
+              {/* In the sidebar each tab colours itself, as its other rows do: under the pointer it is lit already, and a
+                  highlight sliding there would trail behind. */}
+              {!beside && (
+                <span
+                  aria-hidden="true"
+                  data-testid="tab-indicator"
+                  className={cn(
+                    'pointer-events-none absolute left-0 top-0 ao-raised rounded-full bg-accent duration-200 ease-out motion-reduce:transition-none md:rounded-md legacy:bg-muted legacy:md:bg-background',
+                    indicator.back ? 'transition-opacity' : 'transition-[transform,width,height,opacity]',
+                  )}
+                  // Measured from the active tab, so tabs can be as wide as their labels (even gaps between them).
+                  style={{
+                    transform: `translate(${indicator.left}px, ${indicator.top}px)`,
+                    width: indicator.width,
+                    height: indicator.height,
+                    opacity: indicator.shown ? 1 : 0,
+                  }}
+                />
+              )}
               {(
                 [
                   ['Dashboard', DashboardIcon],
@@ -960,7 +958,7 @@ export function App() {
                   className={cn(
                     'relative z-10 min-h-11 min-w-0 rounded-full px-0.5 py-1 text-[11px] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:text-foreground md:text-sm',
                     beside
-                      ? 'md:h-9 md:min-h-0 md:overflow-hidden md:rounded-lg md:px-2.5 md:font-normal md:text-foreground md:transition-colors md:hover:bg-sidebar-hover'
+                      ? 'md:h-9 md:min-h-0 md:overflow-hidden md:rounded-lg md:px-2.5 md:font-normal md:text-foreground md:transition-colors md:data-[state=active]:bg-sidebar-active md:data-[state=inactive]:hover:bg-sidebar-hover'
                       : 'md:min-h-0 md:rounded-md md:px-3.5',
                   )}
                 >

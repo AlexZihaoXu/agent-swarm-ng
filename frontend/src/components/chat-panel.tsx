@@ -273,7 +273,6 @@ export function ChatPanel({
                       data={{ 'data-chat-kind': item.kind, 'data-chat-id': item.id }}
                       label={`Open ${item.kind === 'group' ? 'group chat' : 'conversation with'} ${item.name}`}
                       selected={selected}
-                      selectionGroup="chat"
                       onPrefetch={() =>
                         item.kind === 'group'
                           ? void client.prefetchQuery({ ...groupMessagesOptions(client, item.id), staleTime: 10_000 })

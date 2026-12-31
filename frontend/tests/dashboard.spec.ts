@@ -304,10 +304,7 @@ test('the sidebar holds the tabs, the chats on every page and the account; it fo
 }) => {
   await page.goto('/dashboard');
   const tabs = page.getByRole('tablist', { name: 'Main navigation' });
-  const indicator = page.getByTestId('tab-indicator');
   const list = page.getByRole('complementary', { name: 'Chats', exact: true });
-  const dashboard = (await tabs.getByRole('tab', { name: 'Dashboard' }).boundingBox())!;
-  await expect.poll(async () => (await indicator.boundingBox())!.y).toBeCloseTo(dashboard.y, 0);
   // The chats are one click away from any page; none is marked open outside Chat.
   const morgan = list.getByRole('button', { name: 'Open conversation with Morgan' });
   await expect(morgan).toBeVisible();
@@ -315,8 +312,7 @@ test('the sidebar holds the tabs, the chats on every page and the account; it fo
   await morgan.click();
   await expect(page.getByLabel('Message Morgan')).toBeVisible();
   await expect(morgan).toHaveAttribute('aria-current', 'true');
-  const chat = (await tabs.getByRole('tab', { name: 'Chat', exact: true }).boundingBox())!;
-  await expect.poll(async () => (await indicator.boundingBox())!.y).toBeCloseTo(chat.y, 0);
+  await expect(tabs.getByRole('tab', { name: 'Chat', exact: true })).toHaveAttribute('aria-selected', 'true');
   // Folded, the icons stay; it is still folded after a reload.
   await page.getByRole('button', { name: 'Close sidebar' }).click();
   await expect(list).not.toBeVisible();

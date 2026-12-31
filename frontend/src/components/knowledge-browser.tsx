@@ -11,8 +11,6 @@ import { useAppearance } from '@/lib/appearance';
 import { backLink, pageFade, subpage } from '@/lib/styles';
 import { knowledgePath } from '@/lib/dashboard-location';
 import { cn } from '@/lib/utils';
-import { m } from 'motion/react';
-import { glide } from '@/lib/motion';
 
 type Topic = operations['listKnowledge']['responses'][200]['content']['application/json']['entries'][number] & {
   snippet?: string;
@@ -344,17 +342,11 @@ export function KnowledgeBrowser({
                         onClick={() => open(topic.id)}
                         className={cn(
                           'relative isolate flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left legacy:min-h-16 legacy:rounded-none legacy:px-4 legacy:py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                          id !== topic.id && 'hover:bg-sidebar-hover legacy:hover:bg-muted/60',
+                          id === topic.id
+                            ? 'bg-sidebar-active legacy:bg-muted'
+                            : 'hover:bg-sidebar-hover legacy:hover:bg-muted/60',
                         )}
                       >
-                        {id === topic.id && (
-                          <m.span
-                            aria-hidden="true"
-                            layoutId="knowledge-selection"
-                            transition={glide}
-                            className="absolute inset-0 -z-10 rounded-lg bg-sidebar-active legacy:rounded-none legacy:bg-muted"
-                          />
-                        )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">{topic.title}</span>
                           <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground legacy:mt-1 legacy:block">

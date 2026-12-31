@@ -8,8 +8,6 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Button } from '@/components/ui/button';
 import { ChevronLeftIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
 import { backLink } from '@/lib/styles';
-import { m } from 'motion/react';
-import { glide } from '@/lib/motion';
 import { computerTerminal, type TerminalRequest, type TerminalResult } from '@/lib/computer-terminals';
 import type { Computer } from './computer-card';
 import { dialogMotion, dialogOverlay } from '@/lib/styles';
@@ -192,16 +190,8 @@ export function TerminalWorkspace({
                             setNotice('');
                             setError('');
                           }}
-                          className={`relative isolate flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 pr-10 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 ${on ? 'text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground legacy:hover:bg-foreground/5'}`}
+                          className={`relative isolate flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 pr-10 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 ${on ? 'bg-accent text-foreground legacy:bg-foreground/10' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground legacy:hover:bg-foreground/5'}`}
                         >
-                          {on && (
-                            <m.span
-                              aria-hidden="true"
-                              layoutId={`terminal-session-${computer.id}`}
-                              transition={glide}
-                              className="absolute inset-0 -z-10 rounded-lg bg-accent legacy:bg-foreground/10"
-                            />
-                          )}
                           <span
                             aria-hidden="true"
                             className={`size-2 shrink-0 rounded-full ${item.alive ? 'bg-success legacy:bg-teal-400' : 'bg-muted-foreground/50'}`}
