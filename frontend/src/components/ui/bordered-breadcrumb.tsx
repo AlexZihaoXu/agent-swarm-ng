@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 
 type Crumb = { id: string; text: string; onSelect?: () => void; current?: boolean };
 
-/** Kibo breadcrumb-standard-4, shared with Settings → Swarm Knowledge. */
+/** Kibo breadcrumb-standard-4 (its border in Legacy only), shared with Settings → Swarm Knowledge. */
 export function BorderedBreadcrumb({
   label,
   items,
@@ -17,7 +17,10 @@ export function BorderedBreadcrumb({
   return (
     <nav
       aria-label={label}
-      className={cn('w-fit min-w-0 max-w-full rounded-lg border border-border px-3 py-2', className)}
+      className={cn(
+        'w-fit min-w-0 max-w-full py-1 legacy:rounded-lg legacy:border legacy:border-border legacy:px-3 legacy:py-2',
+        className,
+      )}
     >
       <ol className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
         {items.map((item, index) => (

@@ -6,7 +6,7 @@ import { BorderedBreadcrumb } from '@/components/ui/bordered-breadcrumb';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { BookIcon, ChevronLeftIcon } from '@/components/ui/icons';
-import { backLink } from '@/lib/styles';
+import { backLink, subpage, subpageHeader, subpageTitle } from '@/lib/styles';
 import { knowledgePath } from '@/lib/dashboard-location';
 import { cn } from '@/lib/utils';
 import { m } from 'motion/react';
@@ -181,10 +181,10 @@ export function KnowledgeBrowser({
     onNavigate(knowledgePath(topicId));
   };
   return (
-    <section aria-label="Swarm Knowledge" className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col md:px-6">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-0">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Swarm Knowledge</h2>
+    <section aria-label="Swarm Knowledge" className={subpage}>
+      <header className={subpageHeader}>
+        <div className={subpageTitle}>
+          <h2 className="text-base font-semibold legacy:text-lg">Swarm Knowledge</h2>
           <p className="text-xs text-muted-foreground">Read-only operator-curated reference</p>
         </div>
         <Button
@@ -201,11 +201,11 @@ export function KnowledgeBrowser({
         <aside
           aria-label="Knowledge topics"
           className={cn(
-            'phone-list-enter min-h-0 w-full shrink-0 flex-col border-border md:flex md:w-72 md:border-r',
+            'phone-list-enter min-h-0 w-full shrink-0 flex-col border-border md:flex md:w-72 md:border-r md:bg-sidebar legacy:bg-transparent',
             id ? 'hidden' : 'flex',
           )}
         >
-          <div className="space-y-3 border-b border-border px-4 py-4">
+          <div className="space-y-3 px-4 pb-2 pt-3 md:px-2.5 legacy:border-b legacy:border-border legacy:p-4">
             <label htmlFor="knowledge-search" className="sr-only">
               Search knowledge
             </label>
@@ -224,7 +224,7 @@ export function KnowledgeBrowser({
                 setSearch('');
                 onNavigate(knowledgePath());
               }}
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="px-2.5 text-xs text-muted-foreground underline-offset-4 legacy:px-0 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               All topics
             </button>
@@ -255,7 +255,7 @@ export function KnowledgeBrowser({
                   {search.trim() ? 'No matching topics.' : 'No subtopics here. Use the path to browse another level.'}
                 </p>
               )}
-              <ul className="divide-y divide-border">
+              <ul className="space-y-0.5 px-2 legacy:space-y-0 legacy:divide-y legacy:divide-border legacy:px-0">
                 {topics.map(topic => (
                   <li key={topic.id}>
                     <button
@@ -264,8 +264,8 @@ export function KnowledgeBrowser({
                       aria-current={id === topic.id ? 'page' : undefined}
                       onClick={() => open(topic.id)}
                       className={cn(
-                        'relative isolate flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                        id !== topic.id && 'hover:bg-muted/60',
+                        'relative isolate flex min-h-16 w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left legacy:rounded-none legacy:px-4 legacy:py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                        id !== topic.id && 'hover:bg-sidebar-hover legacy:hover:bg-muted/60',
                       )}
                     >
                       {id === topic.id && (
@@ -273,7 +273,7 @@ export function KnowledgeBrowser({
                           aria-hidden="true"
                           layoutId="knowledge-selection"
                           transition={glide}
-                          className="absolute inset-0 -z-10 bg-muted"
+                          className="absolute inset-0 -z-10 rounded-lg bg-sidebar-active legacy:rounded-none legacy:bg-muted"
                         />
                       )}
                       <span className="min-w-0 flex-1">
@@ -311,7 +311,7 @@ export function KnowledgeBrowser({
           <ScrollArea label="Knowledge entry content" className="min-h-0 flex-1">
             <div
               key={selected?.id ?? id ?? 'none'}
-              className="view-enter space-y-5 px-4 py-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-8"
+              className="view-enter mx-auto max-w-[50.5rem] space-y-5 px-4 legacy:max-w-none py-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-8"
             >
               {id && (
                 <button
@@ -398,16 +398,16 @@ export function KnowledgeBrowser({
                   )}
                   {(selected.related ?? []).length > 0 && (
                     <nav aria-label="Related knowledge" className="border-t border-border pt-4">
-                      <h4 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <h4 className="mb-2 text-xs font-medium text-muted-foreground legacy:uppercase legacy:tracking-wide">
                         Related
                       </h4>
-                      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+                      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card legacy:rounded-lg legacy:bg-transparent">
                         {(selected.related ?? []).map(link => (
                           <li key={link.id}>
                             <button
                               type="button"
                               onClick={() => open(link.id)}
-                              className="flex w-full cursor-pointer flex-col items-start gap-0.5 px-3 py-2 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                              className="flex w-full cursor-pointer flex-col items-start gap-0.5 px-3 py-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring legacy:hover:bg-muted/60"
                             >
                               <span className="text-sm font-medium">{link.title}</span>
                               <span className="line-clamp-1 text-xs text-muted-foreground">
@@ -448,7 +448,7 @@ function LinkedText({
         type="button"
         title={known.get(part)}
         onClick={() => onOpen(part)}
-        className="cursor-pointer rounded font-mono text-[0.92em] text-live underline decoration-live/40 underline-offset-2 outline-none hover:decoration-live focus-visible:ring-2 focus-visible:ring-ring"
+        className="cursor-pointer rounded font-mono text-[0.92em] text-link underline decoration-link/40 legacy:text-live legacy:decoration-live/40 underline-offset-2 outline-none hover:decoration-link legacy:hover:decoration-live focus-visible:ring-2 focus-visible:ring-ring"
       >
         {part}
       </button>

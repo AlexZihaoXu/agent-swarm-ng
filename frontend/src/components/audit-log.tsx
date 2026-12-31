@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { ChoiceChips } from '@/components/ui/choice-chips';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { subpage, subpageHeader, subpageTitle, tableFrame } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { fileSize } from '@/lib/computer-files';
 
@@ -178,11 +179,11 @@ export function AuditLog({ onNavigate }: { onNavigate: (path: string) => void })
   return (
     <section
       aria-label="Audit log"
-      className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)] md:px-6"
+      className={cn(subpage, 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]')}
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-0">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Audit log</h2>
+      <header className={subpageHeader}>
+        <div className={subpageTitle}>
+          <h2 className="text-base font-semibold legacy:text-lg">Audit log</h2>
           <p className="text-xs text-muted-foreground">
             Sign-ins and changes to users, agents, computers and organizations
           </p>
@@ -208,18 +209,18 @@ export function AuditLog({ onNavigate }: { onNavigate: (path: string) => void })
           </Button>
         </div>
       </header>
-      <div className="shrink-0 border-b border-border px-4 py-3 md:px-0">
+      <div className="shrink-0 px-4 pt-4 md:px-6 legacy:border-b legacy:border-border legacy:py-3 legacy:md:px-0">
         <ChoiceChips label="Show" value={category} options={CATEGORIES} onChange={setCategory} />
       </div>
       <ScrollArea label="Audit events" className="min-h-0 flex-1">
-        <div className="px-4 py-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-0 md:pb-6">
+        <div className="px-4 py-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 legacy:md:px-0">
           {error && (
             <p role="alert" className="mb-3 text-sm text-destructive">
               {error}
             </p>
           )}
           {/* Wide on phones: the table scrolls sideways inside its frame, never the page. */}
-          <div className="relative w-full overflow-x-auto rounded-md border border-border bg-background">
+          <div className={tableFrame}>
             <table className="w-full min-w-[46rem] caption-bottom text-sm">
               <thead>
                 <tr className="h-8 border-b border-border text-left text-xs text-muted-foreground">
@@ -236,7 +237,10 @@ export function AuditLog({ onNavigate }: { onNavigate: (path: string) => void })
                   const outcome = OUTCOMES[event.outcome] ?? { label: event.outcome, className: 'bg-muted' };
                   const detail = describe(event);
                   return (
-                    <tr key={event.sequence} className="h-8 border-b border-border/60 last:border-0 align-top">
+                    <tr
+                      key={event.sequence}
+                      className="h-8 border-b border-border/60 last:border-0 align-baseline legacy:align-top"
+                    >
                       <td className="whitespace-nowrap px-3 py-1.5 font-mono text-xs tabular-nums">
                         <time dateTime={event.at} title={event.at}>
                           {timeFormat.format(new Date(event.at))}

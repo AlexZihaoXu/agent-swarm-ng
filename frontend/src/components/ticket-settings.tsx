@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TicketWorkflow } from '@/components/ticket-workflow';
 import { useOrganizations, type Organization } from '@/lib/organizations';
-import { settingsInput } from '@/lib/styles';
+import { settingsAbout, settingsCard, settingsHint, settingsInput, settingsRow, settingsRows } from '@/lib/styles';
 import type { TicketSettings as Settings } from '@/lib/tickets';
 import { cn } from '@/lib/utils';
 
@@ -83,7 +83,7 @@ export function TicketSettings({ card, organization }: { card: string; organizat
         <h3 id={`${id}-title`} className="text-lg font-semibold">
           Tickets
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={settingsAbout}>
           A shared board of work for this organization's people and agents, in its own Tickets tab. Agents see and
           change tickets only with the ticket tools you grant them (Agent settings → Tickets), and only in their own
           organization.
@@ -95,9 +95,7 @@ export function TicketSettings({ card, organization }: { card: string; organizat
             <label htmlFor={`${id}-enabled`} className="cursor-pointer text-sm font-medium">
               Tickets for {organization.name}
             </label>
-            <p className="text-xs text-muted-foreground">
-              Off by default. Turning it off hides the tab and keeps the tickets.
-            </p>
+            <p className={settingsHint}>Off by default. Turning it off hides the tab and keeps the tickets.</p>
           </div>
           <Switch
             id={`${id}-enabled`}
@@ -113,14 +111,14 @@ export function TicketSettings({ card, organization }: { card: string; organizat
         </div>
         {settings.enabled && (
           <>
-            <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-background motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]">
+            <div className={cn(settingsRows, 'motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]')}>
               {OPTIONS.map(option => (
-                <div key={option.key} className="flex items-center justify-between gap-4 p-3">
+                <div key={option.key} className={settingsRow}>
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <label htmlFor={`${id}-${option.key}`} className="cursor-pointer text-sm font-medium">
                       {option.title}
                     </label>
-                    <p className="text-xs text-muted-foreground">{option.description}</p>
+                    <p className={settingsHint}>{option.description}</p>
                   </div>
                   <Switch
                     id={`${id}-${option.key}`}
@@ -130,12 +128,12 @@ export function TicketSettings({ card, organization }: { card: string; organizat
                   />
                 </div>
               ))}
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3">
-                <div className="flex min-w-0 flex-col gap-0.5">
+              <div className={cn(settingsRow, 'flex-wrap gap-y-2')}>
+                <div className="flex min-w-56 flex-1 flex-col gap-0.5 legacy:min-w-0 legacy:flex-initial">
                   <label htmlFor={`${id}-archive`} className="text-sm font-medium">
                     Archive closed tickets
                   </label>
-                  <p className="text-xs text-muted-foreground">
+                  <p className={settingsHint}>
                     Tickets in a completed or canceled state for this long leave the board (Show archived finds them).
                   </p>
                 </div>
@@ -189,7 +187,7 @@ export function TicketSettings({ card, organization }: { card: string; organizat
           </p>
         )}
       </div>
-      {settings.enabled && <TicketWorkflow card={card} organizationId={organization.id} />}
+      {settings.enabled && <TicketWorkflow card={settingsCard} organizationId={organization.id} />}
     </section>
   );
 }

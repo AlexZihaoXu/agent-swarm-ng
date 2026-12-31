@@ -137,7 +137,10 @@ export function ComputerStorageFields({
         </p>
         <ul aria-labelledby={`${id}-kept`} className="space-y-1">
           {kept.map(item => (
-            <li key={item} className="flex min-h-9 items-center gap-2 rounded-md bg-background/60 px-2">
+            <li
+              key={item}
+              className="flex min-h-9 items-center gap-2 rounded-lg bg-muted/60 px-2 legacy:rounded-md legacy:bg-background/60"
+            >
               <span className="min-w-0 flex-1 truncate font-mono text-xs">{item}</span>
               <button
                 type="button"
@@ -165,7 +168,7 @@ export function ComputerStorageFields({
             placeholder="/var/lib/postgresql"
             spellCheck={false}
             {...noAutofill}
-            className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-field px-3 font-mono legacy:rounded-md legacy:border-border legacy:bg-background text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <Button type="button" variant="outline" size="sm" disabled={!typed || invalid} onClick={add}>
             Add

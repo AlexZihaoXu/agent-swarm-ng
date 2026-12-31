@@ -55,14 +55,14 @@ export function SignIn({
     <div className="grid min-h-dvh place-items-center bg-background p-4">
       <m.section
         aria-labelledby={`${id}-title`}
-        className="w-full max-w-md rounded-xl border border-border bg-card ao-card shadow-sm"
+        className="w-full max-w-sm rounded-2xl border border-border bg-card ao-card legacy:max-w-md legacy:rounded-xl legacy:shadow-sm"
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.97 }}
         transition={surface}
       >
         <header className="space-y-1.5 p-6 pb-4">
-          <h1 id={`${id}-title`} className="font-semibold leading-none">
+          <h1 id={`${id}-title`} className="text-lg font-semibold leading-tight legacy:text-base legacy:leading-none">
             {setup ? `Set the ${session.name ?? 'Admin'} password` : 'Sign in to Agent Swarm'}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -82,7 +82,7 @@ export function SignIn({
         )}
         <form className="space-y-4 px-6 pb-6" onSubmit={submit} noValidate>
           <div className="space-y-2">
-            <label htmlFor={`${id}-name`} className="text-sm font-medium">
+            <label htmlFor={`${id}-name`} className="block text-sm font-medium legacy:inline">
               Name
             </label>
             <input
@@ -126,7 +126,7 @@ export function SignIn({
           </div>
           {setup && (
             <div className="space-y-2">
-              <label htmlFor={`${id}-confirm`} className="text-sm font-medium">
+              <label htmlFor={`${id}-confirm`} className="block text-sm font-medium legacy:inline">
                 Repeat the password
               </label>
               <input

@@ -42,7 +42,7 @@ export function OrganizationSwitcher({
   className?: string;
   /** The phone's top bar: badge and name, the menu opening below. */
   bar?: boolean;
-  /** At the top of the sidebar: the name alone, as the sidebar's title. */
+  /** At the top of the sidebar: the name, as the sidebar's title, over its counts. */
   sidebar?: boolean;
 }) {
   const { organizations, current, setCurrent, refresh } = useOrganizations();
@@ -72,7 +72,7 @@ export function OrganizationSwitcher({
           'ao-raised flex min-w-0 cursor-pointer items-center gap-2 rounded-lg text-left outline-none transition-colors hover:bg-sidebar-hover focus-visible:ring-2 focus-visible:ring-ring legacy:border legacy:border-border legacy:bg-background legacy:hover:bg-muted',
           // Beside the centred tabs only the badge fits until wide screens.
           sidebar
-            ? 'h-9 flex-1 justify-between px-1.5'
+            ? 'h-11 flex-1 justify-between px-1.5'
             : bar
               ? 'h-9 min-w-0 max-w-[60vw] px-1.5 pr-2.5'
               : 'h-10 justify-between px-2 lg:w-56',
@@ -80,7 +80,12 @@ export function OrganizationSwitcher({
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
-          {sidebar && <span className="truncate font-serif text-xl font-medium leading-7">{label}</span>}
+          {sidebar && (
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-serif text-lg font-medium leading-6">{label}</span>
+              <span className="truncate text-[11px] leading-[14px] text-muted-foreground">{counts(summary)}</span>
+            </span>
+          )}
           {!sidebar && (
             <Badge
               text={shown || organizations.length === 1 ? initialsOf(label) : '∗'}

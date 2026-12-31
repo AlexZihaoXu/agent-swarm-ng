@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { settingsCard } from '@/lib/styles';
+import { settingsAbout, settingsCard, settingsHead, settingsHeadText } from '@/lib/styles';
 import type { paths } from '@/api/schema';
 
 type Listing = paths['/api/providers/openai-codex/accounts']['get']['responses'][200]['content']['application/json'];
@@ -68,13 +68,13 @@ export function CodexConnection() {
   const accounts = listing?.accounts ?? [];
   const several = accounts.length > 1;
   return (
-    <section aria-labelledby="codex-title" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <section id="codex" aria-labelledby="codex-title" className="space-y-4">
+      <div className={settingsHead}>
+        <div className={settingsHeadText}>
           <h3 id="codex-title" className="text-lg font-semibold">
             OpenAI Codex
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className={settingsAbout}>
             Use your ChatGPT Plus or Pro subscription. No API key required. Each account is its own connection: list
             another account’s model as an agent’s fallback for when one fails or runs out.
           </p>
@@ -177,14 +177,25 @@ function AccountCard({
   const code = `codex-device-code-${account.account || 'first'}`;
   const who = [account.email, planName(account.plan)].filter(Boolean).join(' · ');
   return (
-    <div className={settingsCard} aria-label={title ?? 'ChatGPT account'} role="group">
-      {title && <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</p>}
-      <p role="status" className="text-sm">
-        {account.connected ? 'Connected to ChatGPT' : pending ? 'Waiting for sign-in…' : 'Not connected'}
-      </p>
-      {account.connected && who && <p className="mt-1 text-sm text-muted-foreground">{who}</p>}
+    <div
+      // The button beside the status; what a sign-in needs goes under both (Legacy: one under the other).
+      className={`${settingsCard} sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 legacy:sm:block`}
+      aria-label={title ?? 'ChatGPT account'}
+      role="group"
+    >
+      <div className="min-w-0">
+        {title && (
+          <p className="mb-2 text-xs font-medium text-muted-foreground legacy:uppercase legacy:tracking-wide">
+            {title}
+          </p>
+        )}
+        <p role="status" className="text-sm">
+          {account.connected ? 'Connected to ChatGPT' : pending ? 'Waiting for sign-in…' : 'Not connected'}
+        </p>
+        {account.connected && who && <p className="mt-1 text-sm text-muted-foreground">{who}</p>}
+      </div>
       {account.login.state === 'waiting' && account.login.userCode && (
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-3 sm:col-span-2">
           {/* Same labeled-field composition as the endpoint settings (Kibo field-basic-inputs-4). */}
           <label htmlFor={code} className="block text-sm font-medium">
             One-time sign-in code
@@ -211,11 +222,11 @@ function AccountCard({
         </div>
       )}
       {account.login.message && (
-        <p role="alert" className="mt-4 text-sm">
+        <p role="alert" className="mt-4 text-sm sm:col-span-2">
           {account.login.message}
         </p>
       )}
-      <div className="mt-5 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-3 sm:col-start-2 sm:row-start-1 sm:mt-0 legacy:mt-5 legacy:sm:mt-5">
         <Button
           size="sm"
           variant={account.connected || pending ? 'outline' : 'default'}

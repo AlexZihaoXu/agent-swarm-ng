@@ -3,7 +3,7 @@ import { noAutofill } from '@/lib/no-autofill';
 import type { operations } from '@/api/schema';
 import { api } from '@/api/client';
 import { Button } from '@/components/ui/button';
-import { settingsInput } from '@/lib/styles';
+import { settingsAbout, settingsHint, settingsInput } from '@/lib/styles';
 
 type Storage = operations['getComputerStorage']['responses'][200]['content']['application/json'];
 type Kind = 'keep' | 'cache';
@@ -75,12 +75,12 @@ export function ComputerStorageSettings({ card }: { card: string }) {
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-4">
+    <section id="computer-storage" aria-labelledby={`${id}-title`} className="space-y-4">
       <div>
         <h3 id={`${id}-title`} className="text-lg font-semibold">
           Computer storage
         </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={settingsAbout}>
           Where new computers keep their files on this machine. Leave a folder empty to use Docker’s own storage.
           Existing computers stay where they were created.
         </p>
@@ -123,7 +123,7 @@ export function ComputerStorageSettings({ card }: { card: string }) {
                     disabled={status === 'saving'}
                     className={`${settingsInput} font-mono`}
                   />
-                  <p className="text-xs text-muted-foreground">{field.hint}</p>
+                  <p className={settingsHint}>{field.hint}</p>
                   {value && value !== (saved[field.key] ?? '') && (
                     <p className="text-xs text-muted-foreground">
                       First create its marker on the host:{' '}
@@ -190,7 +190,10 @@ function StorageLayout({ keep, cache }: { keep: string; cache: string }) {
     return folder ? `${folder.replace(/\/+$/, '')}/computers/<computer-id>/` : null;
   };
   return (
-    <section aria-label="Where each computer's files go" className="space-y-2 rounded-lg border border-border p-3">
+    <section
+      aria-label="Where each computer's files go"
+      className="space-y-2 rounded-card border border-border bg-card p-4 legacy:rounded-lg legacy:bg-transparent legacy:p-3"
+    >
       <p className="text-xs font-medium">Where each new computer&apos;s files go</p>
       {(['keep', 'cache'] as const).map(kind => (
         <div key={kind} className="space-y-1">

@@ -4,7 +4,8 @@ import type { operations } from '@/api/schema';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { noAutofill } from '@/lib/no-autofill';
-import { settingsCard, settingsInput } from '@/lib/styles';
+import { settingsAbout, settingsFlat, settingsHead, settingsHeadText, settingsInput, tableFrame } from '@/lib/styles';
+import { cn } from '@/lib/utils';
 
 type Security = operations['getSecurity']['responses'][200]['content']['application/json'];
 const failureMessage = (error: unknown, fallback: string) =>
@@ -65,13 +66,13 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <section id="security" aria-labelledby={`${id}-title`} className="space-y-4">
+      <div className={settingsHead}>
+        <div className={settingsHeadText}>
           <h3 id={`${id}-title`} className="text-lg font-semibold">
             Security
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className={settingsAbout}>
             Name the addresses you sign in from, and trust your own: trusted addresses can still sign in during a
             lockdown.
           </p>
@@ -86,7 +87,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
           Open the access log
         </Button>
       </div>
-      <div className={`${settingsCard} space-y-4`}>
+      <div className={cn(settingsFlat, 'space-y-4 border-t-0 pt-0')}>
         {state?.lockdown && (
           <div
             role="alert"
@@ -141,7 +142,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
           </p>
         )}
         {state && state.addresses.length > 0 && (
-          <div className="relative w-full overflow-x-auto rounded-md border border-border bg-background">
+          <div className={tableFrame}>
             <table className="w-full min-w-[32rem] text-sm">
               <thead>
                 <tr className="h-8 border-b border-border text-left text-xs text-muted-foreground">
@@ -232,7 +233,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
         )}
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
           <div className="space-y-1.5">
-            <label htmlFor={`${id}-address`} className="text-sm text-muted-foreground">
+            <label htmlFor={`${id}-address`} className="block text-sm text-muted-foreground legacy:inline">
               Address or range
             </label>
             <input
@@ -246,7 +247,7 @@ export function SecuritySettings({ onNavigate }: { onNavigate: (path: string) =>
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor={`${id}-new-label`} className="text-sm text-muted-foreground">
+            <label htmlFor={`${id}-new-label`} className="block text-sm text-muted-foreground legacy:inline">
               Label
             </label>
             <input

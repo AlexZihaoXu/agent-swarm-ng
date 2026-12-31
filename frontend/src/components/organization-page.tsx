@@ -13,7 +13,7 @@ import {
 } from '@/components/organization-settings';
 import { useSignedIn } from '@/lib/auth';
 import { initialsOf, useOrganizations, type Organization } from '@/lib/organizations';
-import { settingsCard } from '@/lib/styles';
+import { settingsAbout, settingsCard, settingsFlat } from '@/lib/styles';
 
 function SectionTitle({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -21,7 +21,7 @@ function SectionTitle({ id, title, children }: { id: string; title: string; chil
       <h3 id={id} className="text-lg font-semibold">
         {title}
       </h3>
-      <p className="mt-1 text-sm text-muted-foreground">{children}</p>
+      <p className={settingsAbout}>{children}</p>
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function OrganizationPage({ onNavigate }: { onNavigate: (path: string) =>
                     <button
                       type="button"
                       onClick={() => setCurrent(org.id)}
-                      className="ao-raised flex w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                      className="ao-raised flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 text-left outline-none transition-colors hover:bg-accent legacy:rounded-lg legacy:bg-background legacy:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                     >
                       <span
                         aria-hidden="true"
@@ -144,13 +144,13 @@ function OrganizationSections({
     ['Group chats', organization.groups],
   ] as const;
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 pb-8 pt-6 md:px-6 md:pb-10">
+    <div className="mx-auto w-full max-w-[50.5rem] space-y-11 px-4 pb-8 pt-6 md:px-6 md:pb-10 legacy:max-w-3xl legacy:space-y-8">
       <section aria-labelledby={`${id}-name`} className="space-y-4">
         <SectionTitle id={`${id}-name`} title="Name">
           How it is listed in the organization switcher.
         </SectionTitle>
         <form
-          className={settingsCard}
+          className={settingsFlat}
           onSubmit={event => {
             event.preventDefault();
             if (changed && name.trim()) void rename();
@@ -195,12 +195,12 @@ function OrganizationSections({
           ))}
         </dl>
       </section>
-      <TicketSettings card={settingsCard} organization={organization} />
+      <TicketSettings card={settingsFlat} organization={organization} />
       <section aria-labelledby={`${id}-delete`} className="space-y-4">
         <SectionTitle id={`${id}-delete`} title="Delete organization">
           Only an empty organization can be deleted, and everyone keeps at least one.
         </SectionTitle>
-        <div className={`${settingsCard} flex flex-wrap items-center justify-between gap-3`}>
+        <div className={`${settingsFlat} flex flex-wrap items-center justify-between gap-3`}>
           <p className="text-sm text-muted-foreground">{blocked ?? 'It is empty and can be deleted.'}</p>
           <Button
             type="button"

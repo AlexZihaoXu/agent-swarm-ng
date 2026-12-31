@@ -311,3 +311,42 @@ test('Settings → Computer storage chooses host folders only once their marker 
     '/srv/agent-swarm/keep',
   );
 });
+
+test('wide screens list the sections beside the settings, follow the scroll, and find a setting', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/settings');
+  const list = page.getByRole('navigation', { name: 'Jump to section' });
+  const current = list.locator('[aria-current="location"]');
+  await expect(list.getByRole('link')).toHaveText([
+    ...['Account', 'Appearance'],
+    ...['OpenAI Codex', 'API endpoints', 'Discord'],
+    ...['Organizations', 'Users', 'Security', 'Swarm Knowledge', 'Audit log', 'Swarm', 'Computer storage'],
+  ]);
+  await expect(current).toHaveText('Account');
+  await list.getByRole('link', { name: 'Security' }).click();
+  await expect(current).toHaveText('Security');
+  // Clear of the title bar that stays above the page.
+  const heading = page.getByRole('heading', { name: 'Security', exact: true });
+  await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(120);
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(48);
+  await page.mouse.move(900, 500);
+  await page.mouse.wheel(0, -20_000);
+  await expect(current).toHaveText('Account');
+  // The search goes over the sections and the settings in them.
+  const search = page.getByLabel('Search settings');
+  await search.fill('time zone');
+  await expect(list.getByRole('link')).toHaveText(['Account', 'Time zone']);
+  await search.fill('keep folder');
+  await search.press('Enter');
+  await expect(page.getByLabel('Keep folder')).toBeInViewport();
+  await expect(current).toHaveText('Computer storage');
+  await search.fill('no such setting');
+  await expect(list.getByRole('status')).toHaveText('Nothing found for “no such setting”.');
+  await search.press('Escape');
+  await expect(list.getByRole('link')).toHaveCount(12);
+  // A link opens at its section; phones keep the page alone.
+  await page.goto('/settings#computer-storage');
+  await expect(page.getByRole('heading', { name: 'Computer storage' })).toBeInViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(list).toBeHidden();
+});

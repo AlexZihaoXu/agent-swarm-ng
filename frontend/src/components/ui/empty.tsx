@@ -24,7 +24,7 @@ export function EmptyMedia({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="empty-icon"
       className={cn(
-        'mb-2 flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg]:size-5',
+        'mb-2 flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground legacy:rounded-lg legacy:text-foreground [&_svg]:size-5',
         className,
       )}
       {...props}
@@ -33,7 +33,12 @@ export function EmptyMedia({ className, ...props }: ComponentProps<'div'>) {
 }
 
 export function EmptyTitle({ className, ...props }: ComponentProps<'h2'>) {
-  return <h2 className={cn('text-lg font-medium tracking-tight', className)} {...props} />;
+  return (
+    <h2
+      className={cn('text-base font-semibold legacy:text-lg legacy:font-medium legacy:tracking-tight', className)}
+      {...props}
+    />
+  );
 }
 
 export function EmptyDescription({ className, ...props }: ComponentProps<'p'>) {
