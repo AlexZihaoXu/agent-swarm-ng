@@ -37293,6 +37293,12 @@
                         ]
                       }
                     ]
+                  },
+                  "restart": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 }
               }

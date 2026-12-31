@@ -11817,6 +11817,8 @@ export interface operations {
                     confirmReplacement: true;
                     keptPaths?: string[];
                     image?: "current" | "same";
+                    /** @enum {boolean} */
+                    restart?: true;
                 };
             };
         };

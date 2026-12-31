@@ -1,5 +1,56 @@
-import type { ComputerController } from './computer-controller-client';
+import { ControllerError, type ComputerController } from './computer-controller-client';
 import { controllerName, type ComputerStore } from './computer-store';
+
+/**
+ * Powers a running computer off, applies a change that needs it off (a rebuild), and powers it on again, all in one
+ * request so a closed browser tab cannot leave it off halfway. When the change fails, the computer as it was is
+ * started again. The intent is saved as "stopped" meanwhile, so the periodic reconciliation agrees with what happens.
+ */
+export async function restartAround(
+  store: ComputerStore,
+  controller: ComputerController,
+  record: { id: string; name: string; labelName: string | null },
+  change: () => Promise<void>,
+) {
+  const name = controllerName(record);
+  const powerOn = async () => {
+    await store.setDesiredState(record.id, 'running');
+    try {
+      await controller.start(record.id, name);
+    } catch (error) {
+      // Refused (its disk is missing, say): it stays off. An unreachable controller may still start it: keep the intent.
+      if (error instanceof ControllerError && error.status === 409)
+        await store.setDesiredState(record.id, 'stopped').catch(() => {});
+      throw error;
+    }
+  };
+  const failed = (what: string, error: unknown) =>
+    new ControllerError(
+      error instanceof ControllerError ? error.status : 503,
+      `${what} ${error instanceof Error ? error.message : ''}`.trim(),
+    );
+  await store.setDesiredState(record.id, 'stopped');
+  try {
+    await controller.stop(record.id, name);
+    await change();
+  } catch (error) {
+    const back = await powerOn().then(
+      () => true,
+      () => false,
+    );
+    throw failed(
+      back
+        ? 'The computer was not rebuilt; it was started again as it was.'
+        : 'The computer was not rebuilt and could not be started again: power it on from its menu.',
+      error,
+    );
+  }
+  try {
+    await powerOn();
+  } catch (error) {
+    throw failed('The computer was rebuilt but did not start: power it on from its menu.', error);
+  }
+}
 
 /**
  * Re-apply the operator's power intent after a backend or controller restart.

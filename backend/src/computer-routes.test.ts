@@ -872,6 +872,67 @@ it('keeps computers’ files where Settings → Storage says when they are made,
   }
 });
 
+it('restarts a running computer to rebuild it, and starts it again as it was when that fails', async () => {
+  const { app, database, calls, controller, observed } = await fixture();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/computers',
+      payload: { name: 'Busy', requestKey: crypto.randomUUID() },
+    });
+    const id = created.json().id;
+    let refuse: ControllerError | null = null;
+    // Like the real controller: bad paths first, then the power state, then the rebuild itself.
+    controller.replaceStopped = async (_id, _name, _settings, options) => {
+      if (options?.keptPaths?.includes('/etc')) throw new ControllerError(400, 'That path cannot be kept.');
+      if (observed.get(id)?.status === 'running') throw new ControllerError(409, 'Power off this computer first.');
+      if (refuse) throw refuse;
+      calls.push(`rebuild:${options?.image}`);
+    };
+    const rebuild = (extra: object) =>
+      app.inject({
+        method: 'POST',
+        url: `/api/computers/${id}/settings/replacement`,
+        payload: { cpuCores: 4, memoryGiB: 4, timezone: 'America/Toronto', confirmReplacement: true, ...extra },
+      });
+    const desired = async () => (await database.client.computer.findUnique({ where: { id } }))?.desiredState;
+    calls.length = 0;
+    // Without `restart` a running computer is never touched, nor is it for a path that would be refused anyway.
+    expect((await rebuild({ image: 'current' })).statusCode).toBe(409);
+    const badPath = await rebuild({ restart: true, keptPaths: ['/etc'] });
+    expect([badPath.statusCode, badPath.json().message]).toEqual([400, 'That path cannot be kept.']);
+    expect(calls).toEqual([]);
+
+    const updated = await rebuild({ restart: true, image: 'current', keptPaths: ['/var/lib/postgresql'] });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json()).toMatchObject({ state: 'running', keptPaths: ['/home/agent', '/var/lib/postgresql'] });
+    expect(calls).toEqual([`stop:${id}:Busy`, 'rebuild:current', `start:${id}:Busy`]);
+    expect(await desired()).toBe('running');
+
+    calls.length = 0;
+    refuse = new ControllerError(503, 'Docker is busy.');
+    const failed = await rebuild({ restart: true, image: 'current' });
+    expect(failed.statusCode).toBe(503);
+    expect(failed.json().message).toBe('The computer was not rebuilt; it was started again as it was. Docker is busy.');
+    expect(calls).toEqual([`stop:${id}:Busy`, `start:${id}:Busy`]);
+    expect(await desired()).toBe('running');
+
+    // Rebuilt, but it cannot start: it says so and stays off, so it can be fixed and powered on.
+    refuse = null;
+    controller.start = async () => {
+      throw new ControllerError(409, 'The Keep folder is not ready.');
+    };
+    const stuck = await rebuild({ restart: true, image: 'current' });
+    expect(stuck.statusCode).toBe(409);
+    expect(stuck.json().message).toContain('was rebuilt but did not start');
+    expect(await desired()).toBe('stopped');
+    expect((await rebuild({ restart: true, image: 'current' })).statusCode).toBe(409);
+  } finally {
+    await app.close();
+    await database.close();
+  }
+});
+
 it('logs computers being created and deleted in the audit log', async () => {
   const { app, database } = await fixture();
   try {

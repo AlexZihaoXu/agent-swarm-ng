@@ -87,9 +87,11 @@ async function mockComputers(page: Page, initial: Computer[] = []) {
     if (path[4] === 'settings' && path[5] === 'replacement' && route.request().method() === 'POST') {
       const row = computers.find(item => item.id === id);
       if (!row) return route.fulfill({ status: 404 });
-      const { cpuCores, memoryGiB, timezone, confirmReplacement, keptPaths, image } = route.request().postDataJSON();
-      if (!confirmReplacement || row.state !== 'exited') return route.fulfill({ status: 409 });
-      storageCalls.push(`rebuild:${id}:${JSON.stringify({ keptPaths, image })}`);
+      const { cpuCores, memoryGiB, timezone, confirmReplacement, keptPaths, image, restart } = route
+        .request()
+        .postDataJSON();
+      if (!confirmReplacement || row.state !== (restart ? 'running' : 'exited')) return route.fulfill({ status: 409 });
+      storageCalls.push(`rebuild:${id}:${JSON.stringify({ keptPaths, image, restart })}`);
       if (keptPaths) Object.assign(row, { keptPaths: ['/home/agent', ...keptPaths] });
       if (image === 'current') Object.assign(row, { outdated: false });
       Object.assign(row, {
@@ -622,8 +624,8 @@ test('computer Settings from the shared menu edits live limits and warns before 
   const reopened = page.getByRole('dialog', { name: 'Settings for Settings desk' });
   await expect(reopened.getByLabel('CPU cores', { exact: true })).toHaveValue('2');
   await reopened.getByLabel('Timezone', { exact: true }).fill('Etc/UTC');
-  await expect(reopened.getByRole('alert')).toContainText('Power off the computer');
-  await expect(reopened.getByRole('button', { name: 'Power off first' })).toBeDisabled();
+  await expect(reopened.getByRole('alert')).toContainText('It is running, so it has to restart');
+  await expect(reopened.getByRole('button', { name: 'Restart and apply' })).toBeEnabled();
   await reopened.getByRole('button', { name: 'Cancel' }).click();
   await expect(page).toHaveURL(/\/computers$/);
 });
@@ -712,6 +714,55 @@ test('a computer’s settings show where its files are, clear its cache, and reb
     `rebuild:${id}:${JSON.stringify({ keptPaths: ['/var/lib/postgresql'], image: 'current' })}`,
   );
   expect(computers[0]).toMatchObject({ keptPaths: ['/home/agent', '/var/lib/postgresql'], outdated: false });
+  await expect(page.getByText('Update available')).toHaveCount(0);
+});
+
+test('a running computer is restarted and updated only after a second warning', async ({ page }) => {
+  const id = '7e6d5c4b-3a2f-4e1d-9c8b-7a6f5e4d3c2b';
+  const { computers, storageCalls } = await mockComputers(page, [
+    {
+      id,
+      name: 'Live desk',
+      state: 'running',
+      createdAt: 0,
+      cpuPercent: 1,
+      memoryBytes: 1_073_741_824,
+      memoryLimitBytes: 4 * 1024 ** 3,
+      cpuCount: 4,
+      cpuCores: 4,
+      memoryGiB: 4,
+      timezone: 'America/Toronto',
+      keepFolder: null,
+      cacheFolder: null,
+      keptPaths: ['/home/agent', '/usr/local'],
+      outdated: true,
+    },
+  ]);
+  await page.route('**/api/computers/control', route =>
+    route.fulfill({
+      json: { holders: [{ computerId: id, agent: { id: 'a1', name: 'Atlas' } }], readers: [], recordings: [] },
+    }),
+  );
+  await page.goto('/computers');
+  await page.getByRole('button', { name: 'Actions for Live desk' }).click();
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings for Live desk' });
+  await dialog.getByRole('checkbox', { name: /Update to the latest computer image/ }).check();
+  await dialog.getByRole('button', { name: 'Restart and update' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Restart and update computer?' });
+  await expect(confirm).toContainText('shuts down everything running on Live desk');
+  await expect(confirm).toContainText('Atlas is using this computer right now');
+  // Cancelling changes nothing and leaves the settings open.
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(dialog).toBeVisible();
+  expect(storageCalls).toEqual([]);
+  await dialog.getByRole('button', { name: 'Restart and update' }).click();
+  await confirm.getByRole('button', { name: 'Restart and update' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(dialog).toBeHidden();
+  expect(storageCalls).toEqual([`rebuild:${id}:${JSON.stringify({ image: 'current', restart: true })}`]);
+  expect(computers[0]).toMatchObject({ state: 'running', outdated: false });
   await expect(page.getByText('Update available')).toHaveCount(0);
 });
 

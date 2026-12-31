@@ -9,6 +9,7 @@ import { ComputerStore, ComputerStoreError, controllerName, storageOf, type Comp
 import { computerStorageFolders } from './computer-storage-routes';
 import { ControllerError, type ComputerController, type ComputerObservation } from './computer-controller-client';
 import type { ComputerUseService } from './computer-use/service';
+import { restartAround } from './computer-power';
 import { registerComputerFileRoutes } from './computer-file-routes';
 
 const idParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 80 }) });
@@ -425,7 +426,12 @@ export function registerComputerRoutes(
   );
   app.post<{
     Params: { id: string };
-    Body: ComputerSettings & { confirmReplacement: true; keptPaths?: string[]; image?: 'current' | 'same' };
+    Body: ComputerSettings & {
+      confirmReplacement: true;
+      keptPaths?: string[];
+      image?: 'current' | 'same';
+      restart?: true;
+    };
   }>(
     '/api/computers/:id/settings/replacement',
     {
@@ -442,6 +448,8 @@ export function registerComputerRoutes(
             keptPaths: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 255 }), { maxItems: 32 })),
             // 'current' rebuilds it on the current computer image (Update image).
             image: Type.Optional(Type.Union([Type.Literal('current'), Type.Literal('same')])),
+            // For a running computer: power it off, rebuild it and power it on again. Everything running on it stops.
+            restart: Type.Optional(Type.Literal(true)),
           },
           { additionalProperties: false },
         ),
@@ -454,11 +462,16 @@ export function registerComputerRoutes(
       try {
         const record = await store.get(request.params.id);
         if (!record) return reply.code(404).send({ message: 'Computer not found.' });
-        if (record.state !== 'running' || record.desiredState !== 'stopped') {
+        const restart = request.body.restart === true;
+        if (record.state !== 'running' || (!restart && record.desiredState !== 'stopped')) {
           return reply.code(409).send({ message: 'Power off this computer before rebuilding it.' });
         }
         const observed = await controller.observe();
-        if (observed.get(record.id)?.status !== 'exited') {
+        const status = observed.get(record.id)?.status;
+        if (restart && (record.desiredState !== 'running' || status !== 'running')) {
+          return reply.code(409).send({ message: 'This computer is not running, so it cannot be restarted.' });
+        }
+        if (!restart && status !== 'exited') {
           return reply
             .code(409)
             .send({ message: 'Wait for the computer to finish powering off before rebuilding it.' });
@@ -474,14 +487,30 @@ export function registerComputerRoutes(
           memoryGiB: request.body.memoryGiB,
           timezone: request.body.timezone,
         };
-        await controller.replaceStopped(record.id, controllerName(record), settings, {
-          ...(request.body.image ? { image: request.body.image } : {}),
-          ...(request.body.keptPaths ? { keptPaths: request.body.keptPaths } : {}),
-        });
+        const replace = () =>
+          controller.replaceStopped(record.id, controllerName(record), settings, {
+            ...(request.body.image ? { image: request.body.image } : {}),
+            ...(request.body.keptPaths ? { keptPaths: request.body.keptPaths } : {}),
+          });
         // As the controller keeps them: in the given order, the home folder always included.
         const given = request.body.keptPaths ? [...new Set(request.body.keptPaths)] : undefined;
         const keptPaths = given && !given.includes('/home/agent') ? ['/home/agent', ...given] : given;
-        const updated = await store.updateSettings(record.id, settings, keptPaths);
+        const apply = async () => {
+          await replace();
+          await store.updateSettings(record.id, settings, keptPaths);
+        };
+        if (restart) {
+          // The controller checks the paths before it looks at the power state: a running computer always refuses (409),
+          // but a bad path is refused as such (400), before anything on the computer is stopped.
+          if (keptPaths) {
+            const refusal = await replace().catch((error: unknown) => error);
+            if (refusal instanceof ControllerError && refusal.status === 400) throw refusal;
+          }
+          // Recordings on it are saved before it goes (its /tmp, where they are cut, does not survive).
+          await use?.recordings?.stopComputer(record.id, 'the computer was restarted').catch(() => {});
+          await restartAround(store, controller, record, apply);
+        } else await apply();
+        const updated = (await store.get(record.id))!;
         const current = await controller.observe();
         return view(updated, current.get(record.id));
       } catch (error) {

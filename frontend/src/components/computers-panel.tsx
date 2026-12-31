@@ -117,6 +117,8 @@ export function ComputersPanel({
   // Storage changes made in Settings that rebuild the computer: the paths it keeps, and Update image.
   const [keptDraft, setKeptDraft] = useState<string[] | null>(null);
   const [updateImage, setUpdateImage] = useState(false);
+  // The second confirmation before a running computer is restarted to rebuild it.
+  const [restartOpen, setRestartOpen] = useState(false);
   const suggestedSettings = limitsQuery.data ? defaultComputerSettings(limitsQuery.data) : null;
   const formSettings = settingsDraft ?? suggestedSettings;
   const parsedSettings =
@@ -168,6 +170,9 @@ export function ComputersPanel({
   );
   // These only apply by rebuilding the powered-off computer (its Keep and Cache folders stay).
   const rebuild = timezoneChanged || keptChanged || updateImage;
+  // A running computer can be restarted to rebuild it. While that runs it is briefly off: keep saying so.
+  const restartable = rebuild && (shownSettings?.state === 'running' || restartOpen);
+  const restartLabel = updateImage ? 'Restart and update' : 'Restart and apply';
   const viewing = computers.find(computer => computer.id === viewingId);
   const focusGridTab = useRef(false);
   useEffect(() => {
@@ -185,7 +190,7 @@ export function ComputersPanel({
   const [renameTarget, setRenameTarget] = useState<Computer | null>(null);
   const holders = useQuery({
     queryKey: ['computer-control'],
-    enabled: powerOffTarget !== null,
+    enabled: powerOffTarget !== null || restartOpen,
     staleTime: 0,
     queryFn: async ({ signal }) => {
       const { data } = await api.GET('/api/computers/control', { signal });
@@ -264,14 +269,9 @@ export function ComputersPanel({
       setCreateBusy(false);
     }
   };
-  const submitSettings = async () => {
-    if (
-      !settingsComputer ||
-      !parsedEdit ||
-      settingsBusy ||
-      (rebuild && (settingsComputer.state !== 'exited' || !replaceConfirmed))
-    )
-      return;
+  /** `restart`: the computer is running and the owner confirmed the restart; errors go to that confirmation. */
+  const applySettings = async (restart: boolean) => {
+    if (!settingsComputer || !parsedEdit || settingsBusy) return;
     setSettingsBusy(true);
     setSettingsError('');
     try {
@@ -283,23 +283,40 @@ export function ComputersPanel({
               confirmReplacement: true,
               ...(keptChanged && keptDraft ? { keptPaths: keptDraft } : {}),
               ...(updateImage ? { image: 'current' as const } : {}),
+              ...(restart ? { restart: true as const } : {}),
             },
           })
         : await api.PATCH('/api/computers/{id}/settings', {
             params: { path: { id: settingsComputer.id } },
             body: parsedEdit,
           });
-      if (!result.data || result.error) throw new Error(result.error?.message ?? 'Could not update computer settings.');
+      if (!result.data || result.error)
+        throw new Error(
+          result.error?.message ??
+            (restart
+              ? 'No answer from the server. The restart may still be finishing: check the computer’s card in a minute.'
+              : 'Could not update computer settings.'),
+        );
       client.setQueryData<ComputerList>(['computers'], previous => ({
         computers: (previous?.computers ?? []).map(item => (item.id === settingsComputer.id ? result.data! : item)),
       }));
       onBack();
       refresh();
     } catch (error) {
+      if (restart) {
+        refresh();
+        throw error;
+      }
       setSettingsError(error instanceof Error ? error.message : 'Could not update computer settings.');
     } finally {
       setSettingsBusy(false);
     }
+  };
+  const submitSettings = async () => {
+    if (!settingsComputer || !parsedEdit || settingsBusy) return;
+    if (rebuild && settingsComputer.state === 'running') return setRestartOpen(true);
+    if (rebuild && (settingsComputer.state !== 'exited' || !replaceConfirmed)) return;
+    await applySettings(false);
   };
   const submitDelete = async () => {
     if (!selected || deleteBusy || confirmation !== selected.name) return;
@@ -794,11 +811,13 @@ export function ComputersPanel({
                   <p role="alert">
                     {updateImage ? 'Updating the image' : keptChanged ? 'Changing what it keeps' : 'Changing timezone'}{' '}
                     rebuilds the computer.{' '}
-                    {shownSettings.state === 'exited'
-                      ? 'The computer is off: its Keep and Cache folders stay. Power it on from the menu after saving.'
-                      : 'Power off the computer from the menu first, then reopen Settings. No running desktop will be restarted automatically.'}
+                    {restartable
+                      ? 'It is running, so it has to restart: every program and service on it stops. Its Keep and Cache folders stay.'
+                      : shownSettings.state === 'exited'
+                        ? 'The computer is off: its Keep and Cache folders stay. Power it on from the menu after saving.'
+                        : 'Wait until the computer is running or off.'}
                   </p>
-                  {shownSettings.state === 'exited' && (
+                  {shownSettings.state === 'exited' && !restartable && (
                     <label className="mt-3 flex cursor-pointer items-start gap-2">
                       <input
                         type="checkbox"
@@ -836,16 +855,16 @@ export function ComputersPanel({
                   disabled={
                     settingsBusy ||
                     !parsedEdit ||
-                    (rebuild && (shownSettings.state !== 'exited' || !replaceConfirmed)) ||
+                    (rebuild && !restartable && (shownSettings.state !== 'exited' || !replaceConfirmed)) ||
                     !query.data?.controllerConnected
                   }
                 >
                   {settingsBusy
                     ? 'Saving…'
                     : rebuild
-                      ? shownSettings.state === 'exited'
-                        ? 'Rebuild stopped computer'
-                        : 'Power off first'
+                      ? restartable
+                        ? `${restartLabel}…`
+                        : 'Rebuild stopped computer'
                       : 'Save settings'}
                 </Button>
               </div>
@@ -975,6 +994,36 @@ export function ComputersPanel({
               ) : null;
             })()}
           </>
+        }
+      />
+      <ConfirmDialog
+        open={restartOpen}
+        onOpenChange={setRestartOpen}
+        title={updateImage ? 'Restart and update computer?' : 'Restart computer to apply?'}
+        confirmLabel={restartLabel}
+        busyLabel="Restarting…"
+        onConfirm={() => applySettings(true)}
+        description={
+          <div className="space-y-2">
+            <p>
+              This shuts down everything running on <strong className="text-foreground">{shownSettings?.name}</strong>:
+              open programs, terminal sessions, and services such as databases, web servers and bots. Unsaved work is
+              lost.
+            </p>
+            <p>
+              The computer is rebuilt and starts again by itself, but services you started by hand do not. Its kept
+              files stay, apt packages are reinstalled, and other system changes are reset.
+            </p>
+            {(() => {
+              const holder = holders.data?.find(item => item.computerId === shownSettings?.id);
+              return holder ? (
+                <p>
+                  <strong className="text-foreground">{holder.agent.name}</strong> is using this computer right now and
+                  will be interrupted.
+                </p>
+              ) : null;
+            })()}
+          </div>
         }
       />
       {terminalsComputer && (

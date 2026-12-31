@@ -133,7 +133,7 @@ export function ComputerStorageFields({
         <p className="text-xs text-muted-foreground">
           Its home folder is always kept. Add system folders or files to keep too, such as{' '}
           <code>/var/lib/postgresql</code> with <code>/etc/postgresql</code>. Kept paths hide what a newer image puts
-          there. Changes apply when the computer is rebuilt (power it off first).
+          there. Changes apply when the computer is rebuilt, which restarts it if it is running.
         </p>
         <ul aria-labelledby={`${id}-kept`} className="space-y-1">
           {kept.map(item => (
