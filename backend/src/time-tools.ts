@@ -1,5 +1,5 @@
 import { defineTool, type ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { classify, type AgentTool } from './tool-access';
+import { ability, classify, type AgentTool } from './tool-access';
 import { Type } from '@sinclair/typebox';
 import {
   MAX_ACTIVE_TIMERS,
@@ -62,94 +62,97 @@ export function createTimeTools(
   /** The default zone: the agent's owner's (docs/users.md#time-zone), else the platform's. */
   zone?: string,
 ): AgentTool[] {
-  return classify({ current_time: 'r', set_timer: 'w', set_reminder: 'w', list_timers: 'r', cancel_timer: 'w' }, [
-    defineTool({
-      name: 'current_time',
-      label: 'Current time',
-      description: `The current date and time (UTC, Unix ms, and local time in an IANA time zone such as "America/Toronto"; your owner's zone${zone ? ` (${zone})` : ''} by default). Use it before computing a delay for set_timer or set_reminder. Read practices/scheduling for scheduling patterns.`,
-      parameters: Type.Object(
-        { timezone: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })) },
-        { additionalProperties: false },
-      ),
-      async execute(_call, { timezone }) {
-        try {
-          return reply(currentTime(timezone ?? zone));
-        } catch {
-          return reply({ error: 'Unknown time zone; use an IANA name such as "Europe/London".' }, true);
-        }
-      },
-    }),
-    defineTool({
-      name: 'set_timer',
-      label: 'Set timer',
-      description: `Wake yourself once after a number of seconds (1..${MAX_DELAY_SECONDS}, i.e. up to 30 days; accurate to about a second). When it fires you receive a platform event with your note, in your own turn: if you are idle it starts one; if you are busy it arrives like a new message. Typical use: start something long, set_timer({seconds:60, note:"check the build in terminal X"}), then finish your turn instead of waiting. Survives restarts. At most ${MAX_ACTIVE_TIMERS} timers and reminders at once.`,
-      parameters: Type.Object(
-        { seconds: Type.Number({ minimum: 1, maximum: MAX_DELAY_SECONDS }), note: Type.Optional(note) },
-        { additionalProperties: false },
-      ),
-      async execute(_call, { seconds, note }) {
-        return guarded(() =>
-          timers.create(agentId, { kind: 'timer', delaySeconds: seconds, note, human: humanAuthority() }),
-        );
-      },
-    }),
-    defineTool({
-      name: 'set_reminder',
-      label: 'Set reminder',
-      description: `A repeating reminder: fires every every_seconds (${MIN_REMINDER_SECONDS}..${MAX_DELAY_SECONDS}), times times in all (1 or more; leave out to repeat until cancel_timer). More often than every 300 seconds, times is required and at most 360. The first firing is start_in_seconds from now (default: one interval). Each firing wakes you with your note (required, up to ${TIMER_NOTE_MAX} characters), its index/total, the previous firing time, and whether it is the last. Survives restarts; occurrences missed while the platform was offline are counted, not replayed.`,
-      parameters: Type.Object(
-        {
-          every_seconds: Type.Number({ minimum: MIN_REMINDER_SECONDS, maximum: MAX_DELAY_SECONDS }),
-          times: Type.Optional(Type.Integer({ minimum: 1 })),
-          note: Type.String({ minLength: 1, maxLength: TIMER_NOTE_MAX }),
-          start_in_seconds: Type.Optional(Type.Number({ minimum: 0, maximum: MAX_DELAY_SECONDS })),
+  return ability(
+    TIME_GUIDANCE,
+    classify({ current_time: 'r', set_timer: 'w', set_reminder: 'w', list_timers: 'r', cancel_timer: 'w' }, [
+      defineTool({
+        name: 'current_time',
+        label: 'Current time',
+        description: `The current date and time (UTC, Unix ms, and local time in an IANA time zone such as "America/Toronto"; your owner's zone${zone ? ` (${zone})` : ''} by default). Use it before computing a delay for set_timer or set_reminder. Read practices/scheduling for scheduling patterns.`,
+        parameters: Type.Object(
+          { timezone: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })) },
+          { additionalProperties: false },
+        ),
+        async execute(_call, { timezone }) {
+          try {
+            return reply(currentTime(timezone ?? zone));
+          } catch {
+            return reply({ error: 'Unknown time zone; use an IANA name such as "Europe/London".' }, true);
+          }
         },
-        { additionalProperties: false },
-      ),
-      async execute(_call, { every_seconds, times, note, start_in_seconds }) {
-        return guarded(() =>
-          timers.create(agentId, {
-            kind: 'reminder',
-            delaySeconds: start_in_seconds ?? every_seconds,
-            everySeconds: every_seconds,
-            times,
-            note,
-            human: humanAuthority(),
-          }),
-        );
-      },
-    }),
-    defineTool({
-      name: 'list_timers',
-      label: 'List timers',
-      description:
-        'Your pending timers and reminders, soonest first, with their ids, notes and next firing time, and your computer watches (watch_terminal/watch_desktop) and monitors (monitor), under watches, with their next check or output and timeout, and your recordings (start_recording).',
-      parameters: Type.Object({}, { additionalProperties: false }),
-      async execute() {
-        const watching = watches?.list(agentId) ?? [];
-        const recording = recordings?.list(agentId) ?? [];
-        return reply({
-          timers: await timers.list(agentId),
-          ...(watching.length ? { watches: watching } : {}),
-          ...(recording.length ? { recordings: recording } : {}),
-        });
-      },
-    }),
-    defineTool({
-      name: 'cancel_timer',
-      label: 'Cancel timer',
-      description:
-        'Cancel one of your timers, reminders, computer watches or monitors by id (from set_timer, set_reminder, watch_terminal, watch_desktop, monitor or list_timers).',
-      parameters: Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 }) }, { additionalProperties: false }),
-      async execute(_call, { id }) {
-        const cancelled = (await watches?.cancel(agentId, id)) || (await timers.cancel(agentId, id));
-        return reply(
-          cancelled ? { cancelled: true, id } : { error: 'No such timer, reminder, watch or monitor of yours.' },
-          !cancelled,
-        );
-      },
-    }),
-  ]);
+      }),
+      defineTool({
+        name: 'set_timer',
+        label: 'Set timer',
+        description: `Wake yourself once after a number of seconds (1..${MAX_DELAY_SECONDS}, i.e. up to 30 days; accurate to about a second). When it fires you receive a platform event with your note, in your own turn: if you are idle it starts one; if you are busy it arrives like a new message. Typical use: start something long, set_timer({seconds:60, note:"check the build in terminal X"}), then finish your turn instead of waiting. Survives restarts. At most ${MAX_ACTIVE_TIMERS} timers and reminders at once.`,
+        parameters: Type.Object(
+          { seconds: Type.Number({ minimum: 1, maximum: MAX_DELAY_SECONDS }), note: Type.Optional(note) },
+          { additionalProperties: false },
+        ),
+        async execute(_call, { seconds, note }) {
+          return guarded(() =>
+            timers.create(agentId, { kind: 'timer', delaySeconds: seconds, note, human: humanAuthority() }),
+          );
+        },
+      }),
+      defineTool({
+        name: 'set_reminder',
+        label: 'Set reminder',
+        description: `A repeating reminder: fires every every_seconds (${MIN_REMINDER_SECONDS}..${MAX_DELAY_SECONDS}), times times in all (1 or more; leave out to repeat until cancel_timer). More often than every 300 seconds, times is required and at most 360. The first firing is start_in_seconds from now (default: one interval). Each firing wakes you with your note (required, up to ${TIMER_NOTE_MAX} characters), its index/total, the previous firing time, and whether it is the last. Survives restarts; occurrences missed while the platform was offline are counted, not replayed.`,
+        parameters: Type.Object(
+          {
+            every_seconds: Type.Number({ minimum: MIN_REMINDER_SECONDS, maximum: MAX_DELAY_SECONDS }),
+            times: Type.Optional(Type.Integer({ minimum: 1 })),
+            note: Type.String({ minLength: 1, maxLength: TIMER_NOTE_MAX }),
+            start_in_seconds: Type.Optional(Type.Number({ minimum: 0, maximum: MAX_DELAY_SECONDS })),
+          },
+          { additionalProperties: false },
+        ),
+        async execute(_call, { every_seconds, times, note, start_in_seconds }) {
+          return guarded(() =>
+            timers.create(agentId, {
+              kind: 'reminder',
+              delaySeconds: start_in_seconds ?? every_seconds,
+              everySeconds: every_seconds,
+              times,
+              note,
+              human: humanAuthority(),
+            }),
+          );
+        },
+      }),
+      defineTool({
+        name: 'list_timers',
+        label: 'List timers',
+        description:
+          'Your pending timers and reminders, soonest first, with their ids, notes and next firing time, and your computer watches (watch_terminal/watch_desktop) and monitors (monitor), under watches, with their next check or output and timeout, and your recordings (start_recording).',
+        parameters: Type.Object({}, { additionalProperties: false }),
+        async execute() {
+          const watching = watches?.list(agentId) ?? [];
+          const recording = recordings?.list(agentId) ?? [];
+          return reply({
+            timers: await timers.list(agentId),
+            ...(watching.length ? { watches: watching } : {}),
+            ...(recording.length ? { recordings: recording } : {}),
+          });
+        },
+      }),
+      defineTool({
+        name: 'cancel_timer',
+        label: 'Cancel timer',
+        description:
+          'Cancel one of your timers, reminders, computer watches or monitors by id (from set_timer, set_reminder, watch_terminal, watch_desktop, monitor or list_timers).',
+        parameters: Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 }) }, { additionalProperties: false }),
+        async execute(_call, { id }) {
+          const cancelled = (await watches?.cancel(agentId, id)) || (await timers.cancel(agentId, id));
+          return reply(
+            cancelled ? { cancelled: true, id } : { error: 'No such timer, reminder, watch or monitor of yours.' },
+            !cancelled,
+          );
+        },
+      }),
+    ]),
+  );
 }
 
 export const TIME_GUIDANCE = `## Time, timers and reminders

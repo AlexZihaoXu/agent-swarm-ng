@@ -1152,7 +1152,6 @@ ${preview.text}`
         kind: connection.kind,
         channel,
         instructions: agent.instructions,
-        memoryIndex: agent.memoryIndex,
         organization: await this.organizations.name(agent.organizationId),
         owner: owner?.name,
         // Named in the prompt only when the owner chose one (the platform's fallback is not theirs).
@@ -1239,6 +1238,7 @@ ${preview.text}`
           memory: this.memory,
           deep: this.deep,
           agentId,
+          index: agent.memoryIndex,
           provenance: () => provenanceOf(inputs, channel.id),
           shown: ids => this.cues.shown(agentId, ids),
         }),

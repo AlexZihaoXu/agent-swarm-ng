@@ -4,7 +4,7 @@ import type { PlatformStore } from '../platform-store';
 import { channelAccess } from '../files/access';
 import type { FileStore } from '../files/store';
 import { neutralizeLabels } from '../message-text';
-import { classify, type AgentTool } from '../tool-access';
+import { ability, classify, type AgentTool } from '../tool-access';
 import {
   COMMENT_MAX,
   DESCRIPTION_MAX,
@@ -416,7 +416,10 @@ export function createTicketTools({
       }),
     ],
   );
-  return tools.filter(tool => granted.includes(tool.name));
+  return ability(
+    TICKET_GUIDANCE,
+    tools.filter(tool => granted.includes(tool.name)),
+  );
 }
 
 /** A stored grant, tolerating anything malformed (none). */

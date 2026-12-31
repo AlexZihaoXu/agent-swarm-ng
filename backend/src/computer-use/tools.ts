@@ -1,5 +1,5 @@
 import { defineTool, type ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { classify, type AgentTool } from '../tool-access';
+import { ability, classify, type AgentTool } from '../tool-access';
 import { Type, type TProperties } from '@sinclair/typebox';
 import { ComputerUseService } from './service';
 import { ScreenshotPool, type ScreenshotReference } from './image-pool';
@@ -95,7 +95,7 @@ export function createComputerTools(
       details: { computerImage: reference },
     };
   };
-  return [
+  return ability(COMPUTER_USE_GUIDANCE, [
     ...createCoreTools(service, images, agentId),
     ...createTerminalTools(service, agentId, images),
     ...classify(
@@ -191,7 +191,7 @@ export function createComputerTools(
       ],
       { run_actions: 'desktop' },
     ),
-  ];
+  ]);
 }
 
 export const COMPUTER_USE_GUIDANCE = `## Assigned computers and desktop use

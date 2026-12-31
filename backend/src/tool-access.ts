@@ -8,6 +8,7 @@ import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 export type ToolAccess = 'r' | 'w' | 'rw' | 'claim';
 const access = Symbol('tool access');
 const records = Symbol('recording events');
+const guidance = Symbol('guidance');
 /**
  * A second label: the tool's actions are events of agent recordings of this kind (start_recording). Desktop and
  * terminal recordings are separate: run_actions counts only for desktop recordings, terminal_run_actions only for
@@ -40,6 +41,24 @@ export function classify<Name extends string>(
 
 export function recordingEventsOf(tool: { name: string }): RecordingEvents | undefined {
   return (tool as { [records]?: RecordingEvents })[records];
+}
+
+/** What the system prompt says about an ability: fixed text, or built from the names of all tools of the session. */
+export type Guidance = string | ((names: ReadonlySet<string>) => string);
+
+/**
+ * One ability: its tools and the system prompt section that explains them, kept together so neither ships without the
+ * other. An ability with no tools in this session (nothing granted) says nothing.
+ */
+export function ability(text: Guidance, tools: AgentTool[]): AgentTool[] {
+  return tools.map(tool => Object.assign(tool, { [guidance]: text }));
+}
+
+/** The prompt sections of the abilities behind these tools, one each, in the order the tools are given. */
+export function guidanceOf(tools: { name: string }[]): string[] {
+  const names = new Set(tools.map(tool => tool.name));
+  const found = new Set(tools.flatMap(tool => (tool as { [guidance]?: Guidance })[guidance] ?? []));
+  return [...found].map(text => (typeof text === 'string' ? text : text(names)));
 }
 
 export function accessOf(tool: { name: string }): ToolAccess | undefined {

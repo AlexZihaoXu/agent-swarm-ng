@@ -1,5 +1,6 @@
 import type { PlatformStore } from '../platform-store';
 import { swarmKnowledge } from './entries';
+import { ability } from '../tool-access';
 import { createKnowledgeTools } from './tools';
 
 export const SWARM_KNOWLEDGE_GUIDANCE = `## Swarm Knowledge
@@ -10,6 +11,9 @@ export class SwarmKnowledgePlugin {
   constructor(private readonly database: PlatformStore) {}
 
   toolsFor(agentId: string) {
-    return createKnowledgeTools(swarmKnowledge, agentId, id => this.database.hasAgent(id));
+    return ability(
+      SWARM_KNOWLEDGE_GUIDANCE,
+      createKnowledgeTools(swarmKnowledge, agentId, id => this.database.hasAgent(id)),
+    );
   }
 }

@@ -1,6 +1,7 @@
 import { defineTool } from '@earendil-works/pi-coding-agent';
 import { Type } from '@earendil-works/pi-ai';
-import { classify, type AgentTool } from '../tool-access';
+import { ability, classify, type AgentTool } from '../tool-access';
+import { memoryGuidance } from './guidance';
 import { TRUST_RANK, type MemoryStore, type MemoryType, type Provenance } from './store';
 import type { DeepStorage } from './deep';
 import type { AgentMemory } from '../generated/prisma/client';
@@ -59,6 +60,8 @@ export type MemoryToolOptions = {
   memory: MemoryStore;
   deep: DeepStorage;
   agentId: string;
+  /** The agent's memory index (rebuilt when it sleeps), shown in its system prompt. */
+  index?: string;
   /** Who is causing a memory now (the turn's source), recorded with it. */
   provenance?: () => Provenance;
   /** Memories the agent just saw (recall, read_memory): cue-driven recall will not repeat them soon. */
@@ -68,7 +71,15 @@ export type MemoryToolOptions = {
 };
 
 /** The agent's long-term memory tools: reading is r (free in heartbeats), changing is w. */
-export function createMemoryTools({ memory, deep, agentId, provenance, shown, sleep }: MemoryToolOptions): AgentTool[] {
+export function createMemoryTools({
+  memory,
+  deep,
+  agentId,
+  index = '',
+  provenance,
+  shown,
+  sleep,
+}: MemoryToolOptions): AgentTool[] {
   const by = sleep ? 'sleep' : 'agent';
   const expected = (name: string) => sleep?.snapshot.get(name);
   const tools = [
@@ -244,17 +255,20 @@ export function createMemoryTools({ memory, deep, agentId, provenance, shown, sl
       },
     }),
   ];
-  return classify(
-    {
-      recall: 'r',
-      read_memory: 'r',
-      remember_when: 'r',
-      read_episode: 'r',
-      memorize: 'w',
-      revise_memory: 'w',
-      forget: 'w',
-    },
-    tools,
+  return ability(
+    memoryGuidance(index),
+    classify(
+      {
+        recall: 'r',
+        read_memory: 'r',
+        remember_when: 'r',
+        read_episode: 'r',
+        memorize: 'w',
+        revise_memory: 'w',
+        forget: 'w',
+      },
+      tools,
+    ),
   );
 }
 

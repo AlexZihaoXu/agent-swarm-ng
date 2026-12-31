@@ -1,7 +1,7 @@
 import { defineTool } from '@earendil-works/pi-coding-agent';
 import { Type } from '@earendil-works/pi-ai';
 import type { PlatformStore } from './platform-store';
-import { classify } from './tool-access';
+import { ability, classify } from './tool-access';
 
 /**
  * An agent's todo list (docs/agent-todos.md): written whole by todo_write, kept on the agent, shown live in the
@@ -72,36 +72,39 @@ export class Todos {
 }
 
 export function createTodoTools(todos: Todos, agentId: string) {
-  return classify({ todo_write: 'w' }, [
-    defineTool({
-      name: 'todo_write',
-      label: 'Todo list',
-      description: `Your todo list for multi-step work, replaced whole on every call (at most ${TODO_MAX} items of up to ${TODO_TEXT_MAX} characters). Each item: content, status "pending", "in_progress" (one at a time, the one you are on) or "completed". Mark items as you go, not all at the end; drop items that no longer apply; send [] to clear it. Your owner sees it live in the dashboard. While items are unfinished, the platform checks when your turn ends whether you should keep going.`,
-      parameters: Type.Object(
-        {
-          todos: Type.Array(
-            Type.Object(
-              {
-                content: Type.String({ minLength: 1, maxLength: TODO_TEXT_MAX }),
-                status: Type.Union(TODO_STATUSES.map(status => Type.Literal(status))),
-              },
-              { additionalProperties: false },
+  return ability(
+    names => todoGuidance(names.has('discord_set_status')),
+    classify({ todo_write: 'w' }, [
+      defineTool({
+        name: 'todo_write',
+        label: 'Todo list',
+        description: `Your todo list for multi-step work, replaced whole on every call (at most ${TODO_MAX} items of up to ${TODO_TEXT_MAX} characters). Each item: content, status "pending", "in_progress" (one at a time, the one you are on) or "completed". Mark items as you go, not all at the end; drop items that no longer apply; send [] to clear it. Your owner sees it live in the dashboard. While items are unfinished, the platform checks when your turn ends whether you should keep going.`,
+        parameters: Type.Object(
+          {
+            todos: Type.Array(
+              Type.Object(
+                {
+                  content: Type.String({ minLength: 1, maxLength: TODO_TEXT_MAX }),
+                  status: Type.Union(TODO_STATUSES.map(status => Type.Literal(status))),
+                },
+                { additionalProperties: false },
+              ),
+              { maxItems: TODO_MAX },
             ),
-            { maxItems: TODO_MAX },
-          ),
+          },
+          { additionalProperties: false },
+        ),
+        async execute(_id, { todos: input }) {
+          const saved = await todos.set(agentId, input as Todo[]);
+          const open = openTodos(saved).length;
+          const text = saved.length
+            ? `Todo list saved (${saved.length - open}/${saved.length} completed):\n${todoLines(saved)}`
+            : 'Todo list cleared.';
+          return { content: [{ type: 'text' as const, text }], details: { todos: saved } };
         },
-        { additionalProperties: false },
-      ),
-      async execute(_id, { todos: input }) {
-        const saved = await todos.set(agentId, input as Todo[]);
-        const open = openTodos(saved).length;
-        const text = saved.length
-          ? `Todo list saved (${saved.length - open}/${saved.length} completed):\n${todoLines(saved)}`
-          : 'Todo list cleared.';
-        return { content: [{ type: 'text' as const, text }], details: { todos: saved } };
-      },
-    }),
-  ]);
+      }),
+    ]),
+  );
 }
 
 /** The system prompt's section when todo_write is granted; the Discord line only for agents with a bot. */
