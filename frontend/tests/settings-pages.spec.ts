@@ -68,7 +68,8 @@ test.describe('beside the menu', () => {
     ] as const) {
       await page.goto(old);
       await expect.poll(path(page)).toBe(now);
-      await expect(current(page)).toHaveText(title);
+      // A new endpoint's page is also marked as not saved yet.
+      await expect(current(page)).toContainText(title);
       await expect(heading(page, title)).toBeVisible();
     }
   });
