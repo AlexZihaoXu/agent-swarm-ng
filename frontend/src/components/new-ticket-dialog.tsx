@@ -110,7 +110,7 @@ export function NewTicketDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
         <Dialog.Content
-          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background ao-card p-6 shadow-xl ${dialogMotion}`}
+          className={`fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-dialog ao-card p-6 shadow-xl legacy:rounded-xl ${dialogMotion}`}
         >
           <form
             className="space-y-4"
@@ -159,7 +159,7 @@ export function NewTicketDialog({
                 disabled={busy}
                 placeholder="What done looks like, where to look, anything to avoid."
                 onChange={event => setDescription(event.target.value)}
-                className="ao-inset w-full resize-y rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm"
+                className="ao-inset w-full resize-y rounded-xl legacy:rounded-lg border border-input bg-field px-3 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 sm:text-sm"
               />
             </div>
             <div className="space-y-2">

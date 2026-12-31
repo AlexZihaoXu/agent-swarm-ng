@@ -50,30 +50,30 @@ export const CATEGORIES: { key: StateCategory; label: string; hint: string }[] =
   { key: 'canceled', label: 'Canceled', hint: 'Closed without doing it; hidden from the board' },
 ];
 export const isClosed = (category: StateCategory) => category === 'completed' || category === 'canceled';
-/** The fixed palette states are coloured from (the backend checks the keys). */
+/** The fixed palette states are coloured from (the backend checks the keys); the colours, per mode, are in styles.css. */
 export type StateColorKey = NonNullable<
   operations['updateTicketState']['requestBody']['content']['application/json']['color']
 >;
-export const STATE_COLORS: { key: StateColorKey; label: string; hex: string }[] = [
-  { key: 'gray', label: 'Gray', hex: '#71717a' },
-  { key: 'silver', label: 'Silver', hex: '#d4d4d8' },
-  { key: 'slate', label: 'Slate', hex: '#52525b' },
-  { key: 'red', label: 'Red', hex: '#f87171' },
-  { key: 'orange', label: 'Orange', hex: '#fb923c' },
-  { key: 'amber', label: 'Amber', hex: '#fbbf24' },
-  { key: 'green', label: 'Green', hex: '#4ade80' },
-  { key: 'emerald', label: 'Emerald', hex: '#34d399' },
-  { key: 'teal', label: 'Teal', hex: '#2dd4bf' },
-  { key: 'sky', label: 'Sky', hex: '#38bdf8' },
-  { key: 'blue', label: 'Blue', hex: '#60a5fa' },
-  { key: 'violet', label: 'Violet', hex: '#a78bfa' },
-  { key: 'pink', label: 'Pink', hex: '#f472b6' },
+export const STATE_COLORS: { key: StateColorKey; label: string; css: string }[] = [
+  { key: 'gray', label: 'Gray', css: 'var(--ticket-gray)' },
+  { key: 'silver', label: 'Silver', css: 'var(--ticket-silver)' },
+  { key: 'slate', label: 'Slate', css: 'var(--ticket-slate)' },
+  { key: 'red', label: 'Red', css: 'var(--ticket-red)' },
+  { key: 'orange', label: 'Orange', css: 'var(--ticket-orange)' },
+  { key: 'amber', label: 'Amber', css: 'var(--ticket-amber)' },
+  { key: 'green', label: 'Green', css: 'var(--ticket-green)' },
+  { key: 'emerald', label: 'Emerald', css: 'var(--ticket-emerald)' },
+  { key: 'teal', label: 'Teal', css: 'var(--ticket-teal)' },
+  { key: 'sky', label: 'Sky', css: 'var(--ticket-sky)' },
+  { key: 'blue', label: 'Blue', css: 'var(--ticket-blue)' },
+  { key: 'violet', label: 'Violet', css: 'var(--ticket-violet)' },
+  { key: 'pink', label: 'Pink', css: 'var(--ticket-pink)' },
 ];
 /** A state's colour as CSS (an unknown key shows gray). */
-export const stateColor = (color: string) => (STATE_COLORS.find(item => item.key === color) ?? STATE_COLORS[0]!).hex;
+export const stateColor = (color: string) => (STATE_COLORS.find(item => item.key === color) ?? STATE_COLORS[0]!).css;
 export const PRIORITIES: { key: TicketPriority; label: string; tone: string }[] = [
-  { key: 'urgent', label: 'Urgent', tone: 'text-destructive' },
-  { key: 'high', label: 'High', tone: 'text-warning' },
+  { key: 'urgent', label: 'Urgent', tone: 'text-destructive legacy:text-red-300' },
+  { key: 'high', label: 'High', tone: 'text-warning legacy:text-orange-300' },
   { key: 'medium', label: 'Medium', tone: 'text-foreground/80' },
   { key: 'low', label: 'Low', tone: 'text-muted-foreground' },
   { key: 'none', label: 'No priority', tone: 'text-muted-foreground' },

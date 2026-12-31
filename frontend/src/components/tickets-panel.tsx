@@ -236,14 +236,15 @@ export function TicketsPanel({
           </Button>
         }
       />
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 md:px-6">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3 pt-1 md:px-6 legacy:border-b legacy:border-border legacy:py-2.5">
         <ChoiceChips
           label="View"
+          className="board-segments"
           value={view}
           options={VIEWS}
           onChange={next => onNavigate(`${next === 'list' ? '/tickets/list' : ticketPath()}${window.location.search}`)}
         />
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border max-sm:hidden" />
+        <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-border legacy:sm:block" />
         <TicketToolbar
           filters={filters}
           onChange={setFilters}
@@ -325,7 +326,12 @@ function List({
 }) {
   return (
     <ScrollArea label="Ticket list" className="min-h-0 flex-1">
-      <div className={cn('space-y-3 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 md:px-6 md:pb-6', entering)}>
+      <div
+        className={cn(
+          'space-y-3 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-1 legacy:pt-4 md:px-6 md:pb-6',
+          entering,
+        )}
+      >
         {states
           .filter(state => state.category !== 'canceled' || tickets.some(item => item.state.id === state.id))
           .map(state => {
@@ -334,9 +340,9 @@ function List({
               <section
                 key={state.id}
                 aria-label={state.name}
-                className="overflow-hidden rounded-lg border border-border bg-card ao-card"
+                className="overflow-hidden rounded-card border border-border bg-card ao-card"
               >
-                <h3 className="flex items-center gap-2 bg-foreground/5 px-3 py-2 text-sm font-semibold">
+                <h3 className="flex items-center gap-2 border-b border-border px-3 py-2.5 text-sm legacy:border-b-0 legacy:bg-foreground/5 legacy:py-2 font-semibold">
                   <StateDot color={state.color} />
                   {state.name}
                   <span className="text-xs font-normal text-muted-foreground">{rows.length}</span>
@@ -354,7 +360,9 @@ function List({
                             commands.leaving.has(ticket.number) && 'ticket-leaving',
                           )}
                         >
-                          <span className="font-mono text-xs text-muted-foreground">{ticket.key}</span>
+                          <span className="text-xs text-muted-foreground tabular-nums legacy:font-mono">
+                            {ticket.key}
+                          </span>
                           <span className="flex min-w-0 items-center gap-2">
                             <span className="truncate">{ticket.title}</span>
                             {isWorking(ticket, working) && <Working />}

@@ -992,3 +992,108 @@ input[data-masked='true'] {
   color: var(--violet);
   text-shadow: 0 0 3px var(--background);
 }
+
+/* Dashboard and tickets. */
+/* Ticket state colours (lib/tickets.ts stores their names): each reads as a dot on the cards and columns of its mode. */
+:root {
+  --ticket-gray: #71717a;
+  --ticket-silver: #8a8a93;
+  --ticket-slate: #3f3f46;
+  --ticket-red: #dc4437;
+  --ticket-orange: #d9581a;
+  --ticket-amber: #b07800;
+  --ticket-green: #3f9130;
+  --ticket-emerald: #0b8a5c;
+  --ticket-teal: #0c857c;
+  --ticket-sky: #1583b8;
+  --ticket-blue: #2f6fdb;
+  --ticket-violet: #6a4ce2;
+  --ticket-pink: #d0407f;
+}
+.dark {
+  --ticket-gray: #8b8b95;
+  --ticket-silver: #d4d4d8;
+  --ticket-slate: #74747e;
+  --ticket-red: #f87171;
+  --ticket-orange: #fb923c;
+  --ticket-amber: #fbbf24;
+  --ticket-green: #4ade80;
+  --ticket-emerald: #34d399;
+  --ticket-teal: #2dd4bf;
+  --ticket-sky: #38bdf8;
+  --ticket-blue: #60a5fa;
+  --ticket-violet: #a78bfa;
+  --ticket-pink: #f472b6;
+}
+[data-look='legacy'] {
+  --ticket-gray: #71717a;
+  --ticket-slate: #52525b;
+}
+/* ChoiceChips as one segmented control (Legacy: separate chips). */
+[data-look='modern'] .board-segments {
+  gap: 2px;
+  border-radius: 9999px;
+  background: var(--muted);
+  padding: 3px;
+}
+[data-look='modern'] .board-segments > button {
+  justify-content: center;
+  border-color: transparent;
+}
+[data-look='modern'] .board-segments > button[data-state='checked'] {
+  border-color: var(--border);
+  background: var(--card);
+}
+.dark[data-look='modern'] .board-segments > button[data-state='checked'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--foreground) 16%, var(--muted));
+}
+@media (max-width: 639px) {
+  [data-look='modern'] .board-segments > button {
+    flex: 1;
+    min-height: 2.375rem;
+  }
+}
+/* The Now row's dials share its width evenly; an odd last one takes the whole row on a phone. */
+[data-look='modern'] .now-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 1.25rem 1rem;
+}
+@media (max-width: 639px) {
+  [data-look='modern'] .now-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-look='modern'] .now-row > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+/* No holes: the cards of a last row that is not full share its width. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  [data-look='modern'] .live-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) {
+  [data-look='modern'] .chart-pairs > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1280px) {
+  [data-look='modern'] .live-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  [data-look='modern'] .live-grid > * {
+    grid-column: span 2;
+  }
+  /* Two left over, or four in all (two rows of two). */
+  [data-look='modern'] .live-grid > :nth-child(3n + 1):nth-last-child(2),
+  [data-look='modern'] .live-grid > :nth-child(3n + 1):nth-last-child(2) + *,
+  [data-look='modern'] .live-grid > :first-child:nth-last-child(4),
+  [data-look='modern'] .live-grid > :first-child:nth-last-child(4) ~ * {
+    grid-column: span 3;
+  }
+  [data-look='modern'] .live-grid > :nth-child(3n + 1):last-child:not(:nth-child(4)) {
+    grid-column: 1 / -1;
+  }
+}

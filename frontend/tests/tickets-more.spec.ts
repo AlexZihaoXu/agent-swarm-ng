@@ -54,8 +54,8 @@ test('tickets: a blocked mark and due dates on cards, relations and the overdue 
   await expect(card(page, 3)).toContainText('Blocked');
   await expect(card(page, 2)).not.toContainText('Blocked');
   // Overdue in red; a far date plain, with its year.
-  await expect(card(page, 3).getByText('Mar 1, 2020')).toHaveClass(/text-red-300/);
-  await expect(card(page, 2).getByText('Jun 1, 2099')).not.toHaveClass(/text-red-300/);
+  await expect(card(page, 3).getByText('Mar 1, 2020')).toHaveClass(/(^| )text-destructive/);
+  await expect(card(page, 2).getByText('Jun 1, 2099')).not.toHaveClass(/(^| )text-destructive/);
   await card(page, 3).click();
   const ticket = page.getByRole('region', { name: 'Ticket HOME-3' });
   await expect(ticket.getByText('Overdue', { exact: true })).toBeVisible();

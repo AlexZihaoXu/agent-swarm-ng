@@ -70,8 +70,8 @@ export function AlertBanner({
             className={cn(
               'flex flex-row items-start gap-3 border-b px-4 py-2.5 text-sm motion-safe:animate-[view-in_260ms_cubic-bezier(0.22,1,0.36,1)]',
               warning
-                ? 'border-warning/40 bg-warning/10 text-warning'
-                : 'border-destructive/40 bg-destructive/10 text-destructive',
+                ? 'border-warning/25 bg-warning/10 text-warning legacy:border-warning/40'
+                : 'border-destructive/25 bg-destructive/10 text-destructive legacy:border-destructive/40 legacy:text-red-300',
             )}
           >
             <svg
@@ -89,17 +89,20 @@ export function AlertBanner({
             <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-64">
                 <p className="font-medium">
-                  {alert.title} <span className="font-normal opacity-80">· {span(alert)}</span>
+                  {alert.title}{' '}
+                  <span className="font-normal text-foreground/80 legacy:text-current legacy:opacity-80">
+                    · {span(alert)}
+                  </span>
                 </p>
                 {/* Phones keep the strip short: the title and span; the logs say the rest. */}
-                <p className="opacity-80 max-md:hidden">{alert.detail}</p>
+                <p className="text-foreground/80 max-md:hidden legacy:text-current legacy:opacity-80">{alert.detail}</p>
               </div>
               <div className="flex shrink-0 gap-2">
                 {alert.logs && (
                   <Button
                     size="sm"
                     variant="outline"
-                    className="min-h-9 bg-transparent sm:min-h-0"
+                    className="min-h-9 bg-transparent text-foreground sm:min-h-0 legacy:text-current"
                     onClick={() => onNavigate(`/settings/audit?category=${alert.logs}`)}
                   >
                     View logs
@@ -109,7 +112,7 @@ export function AlertBanner({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="min-h-9 bg-transparent sm:min-h-0"
+                    className="min-h-9 bg-transparent text-foreground sm:min-h-0 legacy:text-current"
                     onClick={() => void dismiss(alert)}
                   >
                     Dismiss
@@ -123,7 +126,7 @@ export function AlertBanner({
       {alerts.length > 3 && !all && (
         <button
           type="button"
-          className="block min-h-9 w-full border-b border-destructive/40 bg-destructive/10 px-4 py-1 text-left text-xs text-destructive hover:underline sm:min-h-0"
+          className="block min-h-9 w-full border-b border-destructive/40 bg-destructive/10 px-4 py-1 text-left text-xs text-destructive hover:underline legacy:text-red-300 sm:min-h-0"
           onClick={() => setAll(true)}
         >
           Show {alerts.length - 3} more

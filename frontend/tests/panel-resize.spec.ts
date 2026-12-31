@@ -32,7 +32,7 @@ for (const [preset, handle] of [
     await page.reload();
     await expect(page.getByRole('separator', { name: handle })).toHaveAttribute('aria-valuenow', '480');
     await page.getByRole('separator', { name: handle }).dblclick();
-    await expect(page.getByRole('separator', { name: handle })).toHaveAttribute('aria-valuenow', '272');
+    await expect(page.getByRole('separator', { name: handle })).toHaveAttribute('aria-valuenow', '288');
     // The activity panel's left edge.
     await page
       .getByRole('button', { name: /activity/i })

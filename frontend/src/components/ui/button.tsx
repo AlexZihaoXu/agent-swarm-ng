@@ -13,7 +13,7 @@ const buttonVariants = cva(
         // Close (×) buttons: the outline look, without lighting.
         flat: 'border border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground legacy:border-border legacy:bg-background legacy:text-foreground',
         // Icon buttons in a bar: bare (Legacy: the outline look).
-        tool: 'ao-raised rounded-lg border border-transparent bg-transparent text-foreground/80 hover:bg-accent hover:text-foreground legacy:border-border legacy:bg-background',
+        tool: 'ao-raised rounded-lg border border-transparent bg-transparent text-foreground/80 hover:bg-accent hover:text-foreground legacy:rounded-control legacy:border-border legacy:bg-background legacy:text-foreground',
         // Deletes something for good.
         destructive: 'bg-destructive-solid text-white hover:bg-destructive-solid/90',
         // Bare icon actions (a card's … menu): no surface or lighting until hovered.
