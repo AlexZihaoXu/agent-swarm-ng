@@ -162,6 +162,7 @@ const sectionNames = [
   'Time notes',
   'Timers',
   'Tickets',
+  'Helpers',
   'Computers',
   'Scratchpad',
   'Memory',

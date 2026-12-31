@@ -200,7 +200,7 @@ test('a question can be answered in the floating chat, and in the Legacy look', 
   await page.waitForTimeout(400);
   await page.screenshot({ path: '../.scratch/shots/choices-floating.png' });
 
-  await page.goto('/settings');
+  await page.goto('/settings/appearance');
   await page.getByRole('region', { name: 'Appearance' }).getByRole('radio', { name: 'Legacy', exact: true }).click();
   await open(page);
   await emit(page, LOGO);

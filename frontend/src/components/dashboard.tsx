@@ -484,11 +484,6 @@ function recent(points: LivePoint[], pick: (point: LivePoint) => number | null |
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
-/**
- * Now: host CPU, memory and each storage area's space as rings (the computer cards' UsageDial, larger; blue, cyan and
- * greens, yellow when fairly high and red when nearly full), network now, then the last minute of readings (four a
- * second: CPU, memory, network, each physical disk's I/O) on charts that slide smoothly while the page is visible.
- */
 /** Three charts on their way, as tall as they will be. */
 function CardSkeletons() {
   return (
@@ -500,6 +495,11 @@ function CardSkeletons() {
   );
 }
 
+/**
+ * Now: host CPU, memory and each storage area's space as rings (the computer cards' UsageDial, larger; blue, cyan and
+ * greens, yellow when fairly high and red when nearly full), network now, then the last minute of readings (four a
+ * second: CPU, memory, network, each physical disk's I/O) on charts that slide smoothly while the page is visible.
+ */
 function LiveMinute({ disks }: { disks: Data['disks'] }) {
   const { live, failed, clock } = useLiveReadings();
   const points = live?.points ?? [];
@@ -521,7 +521,13 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
           Now
         </h3>
         <span role="status" className={cn('text-xs', failed ? 'text-warning' : 'text-muted-foreground')}>
-          {failed ? 'Reconnecting… these are the last readings' : 'System-wide · live, four readings a second'}
+          {failed
+            ? points.length
+              ? 'Reconnecting… these are the last readings'
+              : 'Reconnecting…'
+            : points.length
+              ? 'System-wide · live, four readings a second'
+              : 'Collecting the first readings…'}
         </span>
       </div>
       {/* Lost the stream: the last readings stay, dimmed, until it is back. */}
@@ -579,9 +585,7 @@ function LiveMinute({ disks }: { disks: Data['disks'] }) {
             <Empty>Could not load live readings.</Empty>
           </div>
         ) : (
-          <div role="status" aria-label="Collecting the first readings…">
-            <CardSkeletons />
-          </div>
+          <CardSkeletons />
         )
       ) : (
         <div className="live-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
