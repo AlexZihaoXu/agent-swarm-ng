@@ -15,6 +15,7 @@ The Activity panel is an **operator-only runtime archive**, not a channel transc
 | Tools | Call/result correlation, arguments, handler start/end and elapsed time, each progress update, final text, structured details, usage, termination flags, added tool names and ordered content-block descriptors |
 | Runtime maintenance | Compaction summaries/outcomes, SDK retry/queue/generation events, session entry IDs/types, session information and thinking-setting changes |
 | Interruption triage | Separate numbered branches containing fork inputs, model requests/responses, failed decision attempts, correction feedback and the resulting advice |
+| Helpers | One live state entry per helper and its own steps, kept apart from the agent's ([Helpers](agent-helpers.md#seeing-them)) |
 | Reaction triage | Separate reaction run IDs, queue/source information, fork traces, decisions, discarded/skipped outcomes and the scheduled ordinary run ID when applicable |
 
 A completed tool handler is not proof that the user's goal was achieved. Tool results retain their own delivery/start/truncation/error receipts. Returned `isError` flags are bridged into the native SDK result so failed tools are not presented to the model or inspector as successful calls.

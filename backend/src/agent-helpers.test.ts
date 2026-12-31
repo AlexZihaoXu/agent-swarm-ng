@@ -85,7 +85,7 @@ beforeEach(() => {
 /** This turn's tool results. */
 const results = ({ messages }: Body) =>
   messages
-    .slice(messages.findLastIndex(message => message.role === 'user'))
+    .slice(messages.map(message => message.role).lastIndexOf('user'))
     .filter(message => message.role === 'tool')
     .map(message => message.content);
 const channelOf = (body: Body) => /channel is ([\w-]+)\./.exec(JSON.stringify(body.messages[0]))![1]!;
