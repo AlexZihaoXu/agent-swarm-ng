@@ -237,7 +237,7 @@ test('IME confirmation does not send a message', async ({ page }) => {
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`new messages scroll to the bottom with motion preference: ${reducedMotion}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion });
-    await page.setViewportSize({ width: 1100, height: 240 });
+    await page.setViewportSize({ width: 1100, height: 360 });
     await page.goto('/chat/agents/avery');
     const viewport = page.getByRole('region', { name: 'Chat history', exact: true });
     await viewport.evaluate(element => {
@@ -279,11 +279,13 @@ test('scrollbar appears only when needed without changing chat width', async ({ 
 });
 
 test('chat scrollbar appears during scrolling and fades away when idle', async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 360 });
+  await page.setViewportSize({ width: 1100, height: 300 });
   await page.goto('/chat/agents/avery');
   const viewport = page.getByRole('region', { name: 'Chat history', exact: true });
   await expect(viewport).toBeVisible();
   const thumb = page.locator('[data-slot="scroll-area-thumb"]');
+  // Opened at the newest message: Home then really scrolls.
+  await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
   await page.mouse.move(20, 20);
   await expect(thumb).not.toBeVisible();
   await viewport.focus();
