@@ -51,6 +51,7 @@ import { PushSender, type PushTransport } from './push/sender';
 import { Presence } from './push/presence';
 import { PushNotifier } from './push/notifier';
 import { registerPushRoutes } from './push/routes';
+import { registerStartupRoutes } from './protected/routes';
 
 /**
  * An unexpected failure is logged and answered with a fixed message: its own text (a stack, a query, a path) never
@@ -122,6 +123,7 @@ export async function buildApp({
   app.decorate('endSessions', sessions.end);
   const endpoints = endpointStore ?? new EndpointStore();
   const connections = new Connections(endpoints, reach, codex);
+  registerStartupRoutes(app);
   registerUserRoutes(app, new Users(platform, userId => connections.forgetOwner(userId)));
   registerAudit(app, platform, audit, addresses);
   registerSecurityRoutes(app, platform, addresses, guard, alerts, audit);

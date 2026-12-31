@@ -31,6 +31,8 @@ services:
       COMPUTER_CONTROLLER_TOKEN: ${COMPUTER_CONTROLLER_TOKEN:?Set COMPUTER_CONTROLLER_TOKEN in .env (openssl rand -hex 32)}
       COMPUTER_CONTROLLER_URL: http://computer-controller:3101
       OFFICE_CONVERTER_URL: http://office-converter:3102
+      # Set: the backend asks the controller whether all of it is there before it starts (docs/protected-mode.md).
+      REQUIRED_STORAGE: ${REQUIRED_STORAGE:-}
     init: true
     volumes:
       - platform_data:/app/.local
@@ -113,6 +115,8 @@ services:
       COMPUTER_TIMEZONE: ${COMPUTER_TIMEZONE:-}
       # Extra host paths for the dashboard's disk chart (comma-separated, absolute), measured read-only.
       DASHBOARD_EXTRA_DISKS: ${DASHBOARD_EXTRA_DISKS:-}
+      # What must be there before computers start (docs/protected-mode.md).
+      REQUIRED_STORAGE: ${REQUIRED_STORAGE:-}
       # off: computers show the host's memory and CPUs in free/top (docs/computers.md#lxcfs). Needs the lxcfs service.
       COMPUTER_LXCFS: ${COMPUTER_LXCFS:-on}
     init: true

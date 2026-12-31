@@ -11,6 +11,7 @@ import { terminalSockets, type TerminalSocket } from './terminal-stream';
 import { authorized } from './auth';
 import { parseExtraDisks, validateRequestedPaths } from './disks';
 import { LxcfsBinder, lxcfsEnabled } from './lxcfs';
+import { HostStorage, StartupGate } from './startup';
 
 process.umask(0o077);
 const docker = new DockerApi();
@@ -29,7 +30,13 @@ const manager = new ComputerManager(
 );
 // Boot-time reconciliation starts only our labelled computers, always after
 // their filtered egress sidecars. No model inference or agent work is replayed.
-await manager.resume();
+// Not while something this machine must have is missing (REQUIRED_STORAGE): then a person decides.
+const startup = new StartupGate(
+  process.env.REQUIRED_STORAGE,
+  new HostStorage(folder => manager.folderReady(folder)),
+  () => manager.resume(),
+);
+await startup.open();
 // After the lxcfs service restarts, running computers' LXCFS binds are dead until they are replaced in place.
 const refreshLxcfs = () =>
   manager.refreshLxcfs().catch(error => console.error('computer-controller: LXCFS refresh failed:', String(error)));
@@ -105,6 +112,12 @@ Bun.serve<TerminalSocket>({
       if (pathname === '/health' && request.method === 'GET') {
         await docker.request('GET', '/_ping', undefined, 128, 2000);
         return json({ status: 'ok' });
+      }
+      if (pathname === '/startup' && request.method === 'GET') return json(startup.status());
+      if (pathname === '/startup/release' && request.method === 'POST') {
+        const input = await body(request);
+        const force = Boolean(input && typeof input === 'object' && 'force' in input && input.force === true);
+        return json(await startup.release(force));
       }
       if (pathname === '/computers/settings-limits' && request.method === 'GET') return json(await manager.limits());
       if (pathname === '/computers' && request.method === 'GET') return json({ computers: await manager.observe() });

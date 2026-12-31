@@ -48,6 +48,9 @@ export const RULES: Record<string, Rule> = {
   // Caddy's desktop check: the handler checks the computer in the forwarded path.
   'GET /api/auth/check': 'signed-in',
 
+  'GET /api/startup': 'signed-in',
+  'POST /api/startup/leave': 'admin',
+
   'GET /api/users': 'admin',
   'POST /api/users': 'admin',
   'PATCH /api/users/:id': 'admin',

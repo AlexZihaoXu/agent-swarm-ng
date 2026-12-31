@@ -133,6 +133,9 @@ export function streamOf(source: AsyncIterable<Uint8Array>) {
 
 export type GuestFile = { name: string; size: number; stream: AsyncIterable<Uint8Array> };
 
+/** Whether the controller holds the swarm back at start, and what is missing (docs/protected-mode.md). */
+export type StartupStatus = { protected: boolean; bootId: string; problems: { label: string; detail: string }[] };
+
 /** A rejection the controller itself explained (its ResourceError messages are operator-safe). */
 export class ControllerError extends Error {
   constructor(
@@ -182,6 +185,14 @@ export class HttpComputerController implements ComputerController {
       throw new ControllerError(response.status, message);
     }
     return response;
+  }
+  async startup() {
+    return (await (await this.request('/startup')).json()) as StartupStatus;
+  }
+  /** Leaves protected mode when nothing is missing any more, or anyway. */
+  async releaseStartup(force: boolean) {
+    const init = { method: 'POST', body: JSON.stringify({ force }) };
+    return (await (await this.request('/startup/release', init, 60_000)).json()) as StartupStatus;
   }
   async monitor(id: string, command: string, signal: AbortSignal, lifetimeMs: number) {
     const response = await this.request(

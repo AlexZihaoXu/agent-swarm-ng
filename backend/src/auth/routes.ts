@@ -67,6 +67,8 @@ const SessionState = Type.Union([
     admin: Type.Boolean(),
     /** Their IANA time zone ("" until set; the dashboard sets the browser's). */
     timeZone: Type.String(),
+    /** The swarm is in protected mode: GET /api/startup says why. */
+    protectedMode: Type.Optional(Type.Boolean()),
   }),
   Type.Object({
     signedIn: Type.Literal(false),
@@ -74,6 +76,7 @@ const SessionState = Type.Union([
     name: Type.Optional(Type.String()),
     /** Locked down, and this address is not trusted: signing in will be refused. */
     lockedDown: Type.Optional(Type.Boolean()),
+    protectedMode: Type.Optional(Type.Boolean()),
   }),
 ]);
 const Message = Type.Object({ message: Type.String() });
@@ -255,8 +258,17 @@ export function registerAuth(
     audit,
     guard,
     settings,
-  }: { requireLogin: boolean; audit?: AuditLog; guard?: SignInGuard; settings?: SwarmSettingsStore },
+    protectedMode = false,
+  }: {
+    requireLogin: boolean;
+    audit?: AuditLog;
+    guard?: SignInGuard;
+    settings?: SwarmSettingsStore;
+    /** The swarm did not start (docs/protected-mode.md): the dashboard shows why instead of itself. */
+    protectedMode?: boolean;
+  },
 ) {
+  const mode = protectedMode ? { protectedMode } : {};
   const failures = new Failures();
   const streams = new SessionStreams(accounts);
   app.addHook('onClose', async () => streams.stop());
@@ -388,11 +400,12 @@ export function registerAuth(
           name: request.signedIn.name,
           admin: request.signedIn.admin,
           timeZone: request.signedIn.timeZone,
+          ...mode,
         };
       const waiting = await accounts.awaitingSetup();
-      if (waiting) return { signedIn: false, setupRequired: true, name: waiting.name };
+      if (waiting) return { signedIn: false, setupRequired: true, name: waiting.name, ...mode };
       const lockedDown = guard ? await guard.refuses(clientAddress(request)) : false;
-      return { signedIn: false, setupRequired: false, ...(lockedDown ? { lockedDown } : {}) };
+      return { signedIn: false, setupRequired: false, ...(lockedDown ? { lockedDown } : {}), ...mode };
     },
   );
 

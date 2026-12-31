@@ -570,6 +570,15 @@ export class ComputerManager {
   private baseMount(folder: string): StorageMount {
     return { Type: 'bind', Source: folder, Target: '/base' };
   }
+  /** A host folder that is there and holds something (an unmounted disk leaves its mount point empty). */
+  async folderReady(folder: string) {
+    try {
+      await this.helper([{ ...this.baseMount(folder), ReadOnly: true }], '[ -n "$(ls -A /base | head -n 1)" ]', 30_000);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   /** Settings check: is this host folder usable as the Keep or Cache folder? */
   async checkFolder(kind: StorageClass, raw: string) {
     const folder = validateFolder(raw, kind);

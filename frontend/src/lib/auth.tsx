@@ -3,13 +3,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, m } from 'motion/react';
 import { api } from '@/api/client';
 import { surface } from '@/lib/motion';
+import { ProtectedMode } from '@/components/protected-mode';
 import { SignIn } from '@/components/sign-in';
 import { forgetThisBrowser } from '@/lib/push';
 
 export const SESSION_KEY = ['auth', 'session'] as const;
-export type AuthSession =
+/** `protectedMode`: the swarm did not start normally (docs/protected-mode.md). */
+export type AuthSession = (
   | { signedIn: true; name: string; admin: boolean; timeZone: string }
-  | { signedIn: false; setupRequired: boolean; name?: string; lockedDown?: boolean };
+  | { signedIn: false; setupRequired: boolean; name?: string; lockedDown?: boolean }
+) & { protectedMode?: boolean };
 
 const SignedInContext = createContext<{
   name: string;
@@ -37,6 +40,8 @@ if (typeof window !== 'undefined' && !(window.fetch as { swarmAuth?: true }).swa
   const original = window.fetch.bind(window);
   const watched = async (...args: Parameters<typeof fetch>) => {
     const response = await original(...args);
+    // The server came back in protected mode while this page was open.
+    if (response.headers.has('x-swarm-protected')) onSignedOut();
     if (response.status === 401) {
       const target = args[0] instanceof Request ? args[0].url : String(args[0]);
       const path = new URL(target, window.location.href).pathname;
@@ -66,6 +71,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       onSignedOut = () => {};
     };
   }, [queryClient]);
+  const state = session.data;
   // Nothing from a previous session may linger in the cache (the session query itself stays: the gate watches it).
   const switchTo = (data: AuthSession) => {
     queryClient.removeQueries({ predicate: query => query.queryKey[0] !== SESSION_KEY[0] });
@@ -82,9 +88,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
       // Blocked storage keeps nothing anyway.
     }
     await api.POST('/api/auth/logout').catch(() => undefined);
-    switchTo({ signedIn: false, setupRequired: false });
+    switchTo({ signedIn: false, setupRequired: false, protectedMode: state?.protectedMode });
   };
-  const state = session.data;
   // A person's time zone (docs/users.md#time-zone): the browser's until they choose one.
   const setTimeZone = async (timeZone: string) => {
     const { data, error } = await api.PATCH('/api/auth/account', { body: { timeZone } });
@@ -111,11 +116,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
           <SignedInContext.Provider
             value={{ name: state.name, admin: state.admin, timeZone: state.timeZone, setTimeZone, signOut }}
           >
-            {children}
+            {state.protectedMode ? <ProtectedMode admin={state.admin} onSignOut={() => void signOut()} /> : children}
           </SignedInContext.Provider>
         </m.div>
       ) : state ? (
-        <SignIn key="sign-in" session={state} onSignedIn={switchTo} />
+        <SignIn
+          key="sign-in"
+          session={state}
+          onSignedIn={next => switchTo({ ...next, protectedMode: state.protectedMode })}
+        />
       ) : session.isError ? (
         <div
           key="error"

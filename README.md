@@ -158,7 +158,7 @@ Open http://localhost:5173 (dev servers listen on this machine only). `bun run t
 | Topic | Document |
 | --- | --- |
 | Direction and concepts | [Vision](docs/vision.md) |
-| Sign-in, users, sessions, reverse proxies | [Login](docs/login.md) · [Users](docs/users.md) · [Audit log](docs/audit-log.md) · [Access log](docs/access-log.md) |
+| Sign-in, users, sessions, reverse proxies | [Login](docs/login.md) · [Users](docs/users.md) · [Audit log](docs/audit-log.md) · [Access log](docs/access-log.md) · [Protected mode](docs/protected-mode.md) |
 | Agents | [Models and fallbacks](docs/agent-models.md) · [Communication](docs/agent-communication.md) · [Memory](docs/agent-memory.md) · [Time and events](docs/agent-time.md) · [Todo lists](docs/agent-todos.md) · [Helpers](docs/agent-helpers.md) · [Activity](docs/agent-activity.md) · [Avatars](docs/agent-avatars.md) · [Files](docs/agent-files.md) · [Sessions](docs/durable-agent-sessions.md) |
 | Chats | [Chat and groups](docs/chat-and-groups.md) · [Replies](docs/message-replies.md) · [Interruptions](docs/message-interruption.md) · [Discord](docs/discord.md) · [Notifications](docs/notifications.md) |
 | Computers | [Computers](docs/computers.md) · [Agent computer use](docs/agent-computer-use.md) · [Terminals](docs/persistent-terminals.md) |
