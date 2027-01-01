@@ -15,6 +15,7 @@ Every tool has a class: r reads only (nothing anyone else can see changes), w ch
 Every agent, every turn:
 - help: your tools and their classes (above).
 - send_message: publish to an allowed channel (final:false to continue, final:true ends the turn; choices offer 2 to 4 answers to tap with a question). The only way anyone sees your words. practices/communication.
+- stay_silent: end the turn without sending anything to anyone, when no reply is needed or you were asked to be quiet. practices/communication.
 - list_knowledge, search_knowledge, read_knowledge: this Knowledge catalog. Use at the start of unfamiliar work and to answer questions about the swarm.
 - read_messages, search_messages: your private chat history with the human (bounded pages; reading does not mark anything read).
 - list_chats: the chats you can reach (private, agent threads, groups) and their audiences.

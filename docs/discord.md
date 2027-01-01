@@ -48,12 +48,16 @@ token; the owner's channel choices stay.
 - **Other messages in allowed server channels** follow the channel's policy: when a quick relevance check finds them
   relevant (the default), only when mentioned, or every message. They are saved either way and read as unread.
 - **Design goal: low latency, few decision tokens.** Messages aimed at the agent (and yours) skip any check and go
-  straight to a turn (the agent may stay silent). Only untargeted messages in "relevant" channels pay for a check: a
+  straight to a turn (the agent may stay silent, see below). Only untargeted messages in "relevant" channels pay for a check: a
   separate decision-only branch with low thinking that reads the new messages in the flow of the recent conversation
   (last 30 messages, who has been talking), may look deeper with read-only Discord tools (read, search, profile, member
   lookup), and ends in one admit/ignore decision; a failure means ignore. "Only when mentioned" channels cost nothing. A busy agent gets admitted batches in its running
   turn, where the chat's interruption triage decides. Every check shows in the activity panel ("Discord relevance
   check", with its reason). The full rules for agents are in Swarm Knowledge `concepts/discord/attention`.
+- **Staying silent is a tool call** (`stay_silent`, which every agent has). Smaller models often cannot end a turn
+  without calling something, and with only send tools to pick from they post "Staying quiet." instead. Two refusals
+  point them to it, each once a turn, and the same call sent again goes through: a message in your private chat when
+  the turn came only from Discord, and a Discord post with no words in it (a lone emoji, "...").
 - **DMs are a whitelist:** besides you and your agents, only people on the agent's **Allowed DMs** list can DM its
   bot (add them from people the bot has seen, or by Discord user ID). Anyone else's DMs are dropped unread, and
   removing someone closes the agent's DM with them.

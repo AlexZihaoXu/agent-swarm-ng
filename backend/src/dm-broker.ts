@@ -26,6 +26,7 @@ const DISCORD_CHECK_TOOLS = [
   'discord_view_profile',
   'discord_find_member',
 ];
+import { PRIVATE_FROM_DISCORD } from './stay-silent';
 import { createDiscordWriteTools } from './discord/tools-write';
 import { Routes } from 'discord-api-types/v10';
 import { runDecisionFork } from './decision-fork';
@@ -1130,6 +1131,10 @@ ${preview.text}`
     let sources: AgentMessageSource[] = incoming.source ? [incoming.source] : [];
     // The turn's current inputs: who causes a memory now (memory provenance).
     let inputs: ChannelMessage[] = [incoming];
+    // The Discord inputs whose turn was already asked whether its private post is wanted.
+    let privateChecked: ChannelMessage[] | undefined;
+    /** The inputs whose turn already had a wordless Discord post refused. */
+    let wordlessChecked: ChannelMessage[] | undefined;
     const chainFor = (recipientId: string) =>
       humanBatch ? undefined : (sources.find(source => source.agentId === recipientId)?.chainId ?? inherited);
     const peerTools = createDmTools(
@@ -1268,8 +1273,14 @@ ${preview.text}`
         // the owner's own request) may report back to them; anything else stays in its own reply channel.
         if (!humanAuthority && !(await this.answersOwner(agentId, sources)))
           throw new Error(
-            'This turn did not come from your owner’s private chat, so you cannot post there now. Reply in the input’s own reply channel (discord_send_message for Discord, the group or agent thread otherwise), or stay silent; your owner reads your private chat when they write to you.',
+            'This turn did not come from your owner’s private chat, so you cannot post there now. Reply in the input’s own reply channel (discord_send_message for Discord, the group or agent thread otherwise) only if something there needs a reply; otherwise end the turn with stay_silent. Your owner reads your private chat when they write to you.',
           );
+        // The owner wrote on Discord, not here: a stray status line ("Done.", "Staying quiet.") is stopped once, and
+        // something they did ask to get here goes through when it is sent again.
+        if (inputs !== privateChecked && inputs.every(input => input.source?.discord)) {
+          privateChecked = inputs;
+          throw new Error(PRIVATE_FROM_DISCORD);
+        }
         const upload = { channelKey: chatKey(channel.id), uploader: await this.uploader(agentId) };
         await this.files.attachable(fileIds, upload);
         const message = await this.database.appendMessage(
@@ -1352,8 +1363,16 @@ ${preview.text}`
                   return chainId;
                 },
                 presence: this.discord.presence,
+                firstWordless: () => {
+                  const first = inputs !== wordlessChecked;
+                  if (first) wordlessChecked = inputs;
+                  return first;
+                },
+                // The owner's own Discord messages too: only an input from elsewhere (the private chat, a reaction
+                // there, a timer) still has to be finished there.
                 answersTurn: discordChannelId =>
-                  !humanBatch && sources.some(source => source.channelId === `discord:${discordChannelId}`),
+                  sources.some(source => source.channelId === `discord:${discordChannelId}`) &&
+                  inputs.every(input => input.source && !input.source.reaction && !input.source.platform),
               }),
             ]
           : []),

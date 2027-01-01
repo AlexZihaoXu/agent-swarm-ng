@@ -1105,7 +1105,7 @@ describe('Pi chat and platform channel boundary', () => {
       expect(captured).toHaveLength(2);
       expect(JSON.stringify(captured[1].messages)).toContain('Automatic channel reminder:');
       expect(JSON.stringify(captured[1].messages)).toContain(
-        'If no reply was appropriate or the user requested silence, remain silent.',
+        'If no reply was appropriate or the user requested silence, call stay_silent.',
       );
       expect(channelEvents(response.body)).toEqual([{ type: 'done' }]);
       expect(

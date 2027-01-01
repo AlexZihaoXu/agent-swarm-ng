@@ -30,6 +30,7 @@ import {
   type ChannelMessage,
 } from './chat-runtime';
 import { createWebTools } from './web-tools';
+import { createStaySilentTool, STAY_SILENT } from './stay-silent';
 import type { RunContext } from './agent-runs';
 import { evaluateInterruption } from './interruption-triage';
 import { triageGate } from './triage-gate';
@@ -130,6 +131,9 @@ export async function runChat(
   const publicationTyping = createPublicationTyping(channel.agentId, emit);
   let published = 0,
     finalPublished = false,
+    // It ended the turn with stay_silent; whether every input came from elsewhere than the private chat.
+    silent = false,
+    peerOnly = false,
     lastStopReason: string | undefined;
   let web: Awaited<ReturnType<typeof createWebTools>> | undefined;
   let session: Awaited<ReturnType<typeof createChatSession>> | undefined;
@@ -168,6 +172,12 @@ export async function runChat(
         activity.record(note.kind, note.label, note.text);
       },
     };
+    const staySilent = createStaySilentTool({
+      owesReply: () => !peerOnly && published > 0 && !finalPublished,
+      silent: () => {
+        silent = true;
+      },
+    });
     session = await createChatSession(
       config,
       restored ? [] : history,
@@ -183,7 +193,7 @@ export async function runChat(
         activity.record('channel', 'Channel publication', text + offeredChoices(choices));
         emit({ type: 'channel_message', ...saved });
       },
-      [...historyTools, ...web.tools],
+      [...historyTools, ...web.tools, ...staySilent],
       subscriptionRuntime,
       manager,
       fallback,
@@ -231,7 +241,7 @@ export async function runChat(
     const access = new Map<string, ReturnType<typeof accessOf>>([
       ['send_message', 'w'],
       ['help', 'r'],
-      ...[...historyTools, ...web.tools].map(tool => [tool.name, accessOf(tool)] as const),
+      ...[...historyTools, ...web.tools, ...staySilent].map(tool => [tool.name, accessOf(tool)] as const),
     ]);
     if (hooks.wrote) {
       const before = live.agent.beforeToolCall;
@@ -473,13 +483,14 @@ export async function runChat(
     const stopReason = (): string | undefined => lastStopReason;
     // Unfinished todos when a turn ends: a read-only fork of the conversation decides whether to keep going, and
     // its note continues the main branch (at most TODO_CONTINUATIONS times in a row).
-    const reads = new Set([...access].flatMap(([name, kind]) => (kind === 'r' ? [name] : [])));
-    const todoGate = async (peerOnly: boolean) => {
+    const reads = new Set([...access].flatMap(([name, kind]) => (kind === 'r' && name !== STAY_SILENT ? [name] : [])));
+    const todoGate = async () => {
       if (!hooks.todos) return;
       for (let round = 0; round <= TODO_CONTINUATIONS; round++) {
         // A turn ends by stopping, or by delivering its final reply (send_message final:true ends it at once).
         const ended =
-          stopReason() === 'stop' || (finalPublished && !['error', 'aborted', 'length'].includes(stopReason() ?? ''));
+          stopReason() === 'stop' ||
+          ((finalPublished || silent) && !['error', 'aborted', 'length'].includes(stopReason() ?? ''));
         if (signal.aborted || main.isStreaming || inbox.hasPending() || !ended) return;
         if (heartbeat && !promoted) return;
         const todos = await hooks.todos.get().catch(() => []);
@@ -564,7 +575,7 @@ export async function runChat(
             {
               customType: 'channel-delivery-reminder',
               display: false,
-              content: `${noteLine()}Automatic channel reminder: you continued your work but sent nothing to channel ${channel.id}. Plain assistant output is internal. If you finished something the human is waiting for, report it with send_message (channelId=${JSON.stringify(channel.id)}, final:true); otherwise remain silent.`,
+              content: `${noteLine()}Automatic channel reminder: you continued your work but sent nothing to channel ${channel.id}. Plain assistant output is internal. If you finished something the human is waiting for, report it with send_message (channelId=${JSON.stringify(channel.id)}, final:true); otherwise call ${STAY_SILENT}.`,
             },
             { triggerTurn: true },
           );
@@ -580,9 +591,10 @@ export async function runChat(
       // A real message (even one that arrived before the heartbeat started) makes it a real turn before it is read.
       if (heartbeat && batch.messages.some(item => item.source?.platform !== kind))
         promote('a new message arrived', true);
-      const peerOnly = batch.messages.every(item => item.source);
+      peerOnly = batch.messages.every(item => item.source);
       published = 0;
       finalPublished = false;
+      silent = false;
       lastStopReason = undefined;
       // Every input of the batch (messages and non-chat events alike) is a cue; a turn has a ceiling of reminders.
       cued = 0;
@@ -626,12 +638,12 @@ export async function runChat(
                   noteLine() +
                   (published
                     ? `Automatic channel reminder: your earlier messages reached channel ${channel.id}, but no final reply was delivered. Plain assistant output is internal. Continue unfinished work, or deliver the actual result/limitation using send_message with channelId=${JSON.stringify(channel.id)} and final:true. Do not repeat delivered parts or the acknowledgment, or merely promise to send the result. If several sections remain, send them sequentially with final:false and use final:true only for the last part.`
-                    : `Automatic channel reminder: nothing was sent to channel ${channel.id}. Plain assistant output is internal. For an actionable task, acknowledge now with send_message and final:false, then continue working and publish the result with final:true. If the answer is already ready, deliver it now with final:true. Use channelId=${JSON.stringify(channel.id)}. If no reply was appropriate or the user requested silence, remain silent.`),
+                    : `Automatic channel reminder: nothing was sent to channel ${channel.id}. Plain assistant output is internal. For an actionable task, acknowledge now with send_message and final:false, then continue working and publish the result with final:true. If the answer is already ready, deliver it now with final:true. Use channelId=${JSON.stringify(channel.id)}. If no reply was appropriate or the user requested silence, call ${STAY_SILENT}.`),
               },
               { triggerTurn: true },
             );
           }
-          await todoGate(peerOnly);
+          await todoGate();
           // A quiet heartbeat asks once for a note before it is dropped (a restart check leaves nothing).
           if (
             heartbeat &&
@@ -718,7 +730,7 @@ export async function runChat(
         !interrupted &&
         (signal.aborted ||
           ['error', 'aborted'].includes(stopReason() ?? '') ||
-          (!peerOnly && !published && stopReason() !== 'stop'))
+          (!peerOnly && !published && !silent && stopReason() !== 'stop'))
       )
         emit({
           type: 'error',
@@ -755,11 +767,13 @@ export async function runChat(
                 ? `${published} channel message(s) published before it stopped.`
                 : 'Nothing was published: the people waiting received no reply.'
             }${problem ? ` ${problem}` : ''}`
-          : peerOnly
-            ? 'Inputs from other agents or apps processed.'
-            : published
-              ? `${published} channel message(s) published.`
-              : 'No channel message published.',
+          : silent && !published
+            ? 'It chose to stay silent.'
+            : peerOnly
+              ? 'Inputs from other agents or apps processed.'
+              : published
+                ? `${published} channel message(s) published.`
+                : 'No channel message published.',
       );
     }
     inbox.close();

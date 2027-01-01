@@ -1,5 +1,6 @@
 import { defineTool, type ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { ability, classify, type AgentTool } from '../tool-access';
+import { wordless, WORDLESS_POST } from '../stay-silent';
 import { DISCORD_GUIDANCE } from './guidance';
 import { Type } from '@sinclair/typebox';
 import { ChannelType, Routes, type APIChannel, type APIMessage, type APIThreadChannel } from 'discord-api-types/v10';
@@ -27,6 +28,8 @@ export type DiscordWriteContext = DiscordToolContext & {
    * chat does not end on a Discord post: its result still goes back to them there. Every final post ends it if absent.
    */
   answersTurn?: (channelId: string) => boolean;
+  /** True the first time in a turn (stay-silent.ts): a post without words is then refused, and passes if repeated. */
+  firstWordless?: () => boolean;
   /** The bot's status and custom status text (discord_set_status). */
   presence?: DiscordPresence;
 };
@@ -125,6 +128,7 @@ export function createDiscordWriteTools(context: DiscordWriteContext): AgentTool
           async execute(_call, args) {
             const fileIds = args.fileIds ?? [];
             if (!args.text.trim() && !fileIds.length) throw new Error('Message is empty.');
+            if (!fileIds.length && wordless(args.text) && context.firstWordless?.()) throw new Error(WORDLESS_POST);
             const final = args.final ?? true;
             const text = withChoiceList(args.text, args.choices && checkChoices(args.choices, args.text, final));
             const channel = await allowedChannel(context, args.channelId);
